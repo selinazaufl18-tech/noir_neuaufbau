@@ -151,6 +151,69 @@ function getAllCharacters() {
   return [...starterCharacters, ...characters];
 }
 
+function renderCharacters() {
+  const container = $("characterGrid");
+  if (!container) return;
+
+  const query = ($("searchInput")?.value || "").trim().toLowerCase();
+
+  const results = getAllCharacters().filter(character => {
+    const matchesCategory =
+      currentCategory === "Alle" ||
+      (currentCategory === "Eigene"
+        ? characters.some(item => item.id === character.id)
+        : character.category === currentCategory);
+
+    const searchableText = [
+      character.name,
+      character.category,
+      character.personality,
+      character.background
+    ].join(" ").toLowerCase();
+
+    return matchesCategory && searchableText.includes(query);
+  });
+
+  container.innerHTML = "";
+
+  if (!results.length) {
+    container.innerHTML = "<p>Keine Charaktere gefunden.</p>";
+    return;
+  }
+
+  results.forEach(character => {
+    const card = document.createElement("article");
+    card.className = "character-card";
+
+    const image = document.createElement("div");
+    image.className = "character-image";
+
+    if (character.image) {
+      image.style.backgroundImage = `url("${character.image}")`;
+    } else {
+      image.textContent = "✦";
+    }
+
+    const info = document.createElement("div");
+    info.className = "character-info";
+
+    const name = document.createElement("h3");
+    name.textContent = character.name;
+
+    const category = document.createElement("p");
+    category.textContent = character.category || "Eigener Charakter";
+
+    const chatButton = document.createElement("button");
+    chatButton.type = "button";
+    chatButton.textContent = "Chat starten";
+    chatButton.addEventListener("click", () => openChat(character.id));
+
+    info.append(name, category, chatButton);
+    card.append(image, info);
+    container.appendChild(card);
+  });
+}
+
 
 // 4. ANSICHTEN
 
