@@ -544,6 +544,8 @@ function bindCharacterEditor() {
 function saveCharacter(event) {
   event?.preventDefault();
 
+  const name = $("charName")?.value.trim() || "";
+
   if (!name) {
     toast("Bitte gib deinem Charakter einen Namen.");
     return;
@@ -558,7 +560,7 @@ function saveCharacter(event) {
 
   const character = {
     id: existing?.id || makeId(),
-    name,
+    name: name,
     category: $("charCategory")?.value || "Eigene",
     age: $("charAge")?.value.trim() || "",
     personality: $("charPersonality")?.value.trim() || "",
@@ -577,6 +579,7 @@ function saveCharacter(event) {
   }
 
   saveAll();
+
   dialog?.close();
 
   renderCharacters();
@@ -584,32 +587,6 @@ function saveCharacter(event) {
   renderSearchResults($("globalSearchInput")?.value || "");
 
   toast(existing ? "Charakter gespeichert." : "Charakter erstellt.");
-}
-
-function deleteCharacter(id) {
-  const character = characters.find(item => item.id === id);
-  if (!character) return;
-
-  if (!confirm(`Möchtest du „${character.name}“ wirklich löschen?`)) return;
-
-  characters = characters.filter(item => item.id !== id);
-
-  delete chats[id];
-  delete memories[id];
-  delete chatSettings[id];
-  delete storyModes[id];
-
-  chatSessions = chatSessions.filter(session => session.characterId !== id);
-
-  saveAll();
-
-  $("editorDialog")?.close();
-
-  renderCharacters();
-  renderMyCharacters();
-  renderChatList();
-
-  toast("Charakter gelöscht.");
 }
 
 
