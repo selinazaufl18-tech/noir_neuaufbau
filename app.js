@@ -1688,7 +1688,6 @@ function initializeNoir() {
 
 window.renderMyCharacters = renderMyCharacters;
 
-window.renderMyCharacters = renderMyCharacters;
 
 if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", initializeNoir);
