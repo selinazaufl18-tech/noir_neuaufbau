@@ -1294,7 +1294,10 @@ function bindEvents() {
     event.preventDefault();
     showView("home");
   });
-
+$("newChatBtn")?.addEventListener("click", () => {
+  showView("home");
+  showToast("Wähle einen Charakter aus, um einen neuen Chat zu starten.");
+});
     $("homeTab")?.addEventListener("click", () => showView("home"));
 
   $("searchTab")?.addEventListener("click", () => {
@@ -1399,7 +1402,15 @@ async function initNOIR() {
   renderGeneralSettings();
 
   await initAuth();
+if (currentUser) {
+  try {
+    await loadCloudChats();
+  } catch (error) {
+    console.error("Cloud-Chats konnten nicht geladen werden:", error);
+  }
+}
 
+renderChatList();
   console.log("NOIR AI erfolgreich initialisiert.");
 }
 
