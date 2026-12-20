@@ -690,6 +690,72 @@ function bindCharacterEditor() {
     };
   }
 }
+async function syncCharacterToCloud(character) {
+  if (!supabaseClient || !currentUser) return;
+
+  try {
+    let existingId = character.cloudId || null;
+
+    // Bereits gespeicherten Charakter finden
+    if (!existingId) {
+      const { data, error } = await supabaseClient
+        .from("characters")
+        .select("id")
+        .eq("owner_id", currentUser.id)
+        .eq("local_id", String(character.id))
+        .maybeSingle();
+
+      if (error) throw error;
+      if (data) existingId = data.id;
+    }
+
+    const cloudData = {
+      owner_id: currentUser.id,
+      local_id: String(character.id),
+      name: character.name,
+      category: character.category,
+      age: character.age,
+      personality: character.personality,
+      background: character.background,
+      greeting: character.greeting,
+      image_url: character.image || "",
+      is_public: !!character.isPublic,
+      updated_at: new Date().toISOString()
+    };
+
+    // Vorhandenen Charakter aktualisieren
+    if (existingId) {
+      const { error } = await supabaseClient
+        .from("characters")
+        .update(cloudData)
+        .eq("id", existingId);
+
+      if (error) throw error;
+
+      character.cloudId = existingId;
+    } 
+    // Neuen öffentlichen Charakter speichern
+    else if (character.isPublic) {
+      const { data, error } = await supabaseClient
+        .from("characters")
+        .insert(cloudData)
+        .select("id")
+        .single();
+
+      if (error) throw error;
+
+      character.cloudId = data.id;
+    }
+
+    saveAll();
+    console.log("NOIR: Charakter-Synchronisierung abgeschlossen.");
+
+  } catch (error) {
+    console.error("NOIR: Charakter-Synchronisierung fehlgeschlagen:", error);
+    toast("Charakter konnte nicht synchronisiert werden.");
+  }
+}
+
 function saveCharacter(event) {
   event?.preventDefault();
 
