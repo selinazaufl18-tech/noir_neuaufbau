@@ -1,0 +1,15 @@
+
+{
+  "id": "/noir_neuaufbau/",
+  "name": "NOIR AI",
+  "short_name": "NOIR",
+  "description": "Deine Charaktere. Deine Geschichten. Deine Welt.",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#09070f",
+  "theme_color": "#09070f",
+  "icons": []
+}
