@@ -312,77 +312,61 @@ function bindCharacterCards(container) {
 }
 
 function renderCharacters() {
-  const container = $("characterGrid");
-  if (!container) return;
+  const allContainer = $("characterGrid");
+  const recommendedContainer = $("recommendedGrid");
+  const trendingContainer = $("trendingGrid");
+  const popularContainer = $("popularGrid");
+  const newestContainer = $("newestGrid");
 
   const all = getAllCharacters();
 
-  container.innerHTML = all.map(characterCard).join("");
-  bindCharacterCards(container);
-}
-
-function renderMyCharacters() {
-  const container = $("myCharacterGrid");
-  if (!container) return;
-
-  const ownCharacters = characters.filter(character =>
-    !character.owner ||
-    character.owner === "local" ||
-    character.owner === currentUser?.id
-  );
-
-  if (!ownCharacters.length) {
-    container.innerHTML = `
-      <p class="empty-state">
-        Du hast noch keine eigenen Charaktere erstellt.
-      </p>
-    `;
-    return;
+  // Alle Charaktere
+  if (allContainer) {
+    allContainer.innerHTML = all.map(characterCard).join("");
+    bindCharacterCards(allContainer);
   }
 
-  container.innerHTML = ownCharacters.map(character => `
-    <article class="character-card"
-      data-character-id="${escapeHTML(character.id)}">
+  // Empfehlungen
+  if (recommendedContainer) {
+    const recommended = defaultCharacters.slice(0, 6);
+    recommendedContainer.innerHTML = recommended.map(characterCard).join("");
+    bindCharacterCards(recommendedContainer);
+  }
 
-      <div class="character-image"
-        ${character.image
-          ? `style="background-image:url('${escapeHTML(character.image)}')"`
-          : ""}>
-        ${character.image
-          ? ""
-          : escapeHTML((character.name || "?").charAt(0))}
-      </div>
+  // Öffentliche Charaktere
+  const publicCharacters = characters.filter(character =>
+    character.isPublic === true
+  );
 
-      <div class="character-info">
-        <h3>${escapeHTML(character.name)}</h3>
-        <p>${escapeHTML(character.category || "Eigene")}</p>
+  // Trending – wird später mit echten Likes sortiert
+  if (trendingContainer) {
+    trendingContainer.innerHTML = publicCharacters.length
+      ? publicCharacters.map(characterCard).join("")
+      : `<p class="empty-state">Noch keine öffentlichen Charaktere verfügbar.</p>`;
 
-        <button data-edit-character="${escapeHTML(character.id)}">
-          Bearbeiten
-        </button>
+    bindCharacterCards(trendingContainer);
+  }
 
-        <button data-chat-character="${escapeHTML(character.id)}">
-          Chat starten
-        </button>
-      </div>
-    </article>
-  `).join("");
+  // Beliebt – echte Rangliste folgt mit dem Like-System
+  if (popularContainer) {
+    popularContainer.innerHTML = publicCharacters.length
+      ? publicCharacters.map(characterCard).join("")
+      : `<p class="empty-state">Noch keine beliebten Charaktere vorhanden.</p>`;
 
-  container.querySelectorAll("[data-edit-character]").forEach(button => {
-    button.addEventListener("click", () => {
-      const character = findCharacter(button.dataset.editCharacter);
-      if (character) openCharacterEditor(character);
-    });
-  });
+    bindCharacterCards(popularContainer);
+  }
 
-  container.querySelectorAll("[data-chat-character]").forEach(button => {
-    button.addEventListener("click", () => {
-      const character = findCharacter(button.dataset.chatCharacter);
-      if (character) openChat(character);
-    });
-  });
+  // Neueste
+  if (newestContainer) {
+    const newest = [...publicCharacters].reverse();
+
+    newestContainer.innerHTML = newest.length
+      ? newest.map(characterCard).join("")
+      : `<p class="empty-state">Hier erscheinen neue öffentliche Charaktere.</p>`;
+
+    bindCharacterCards(newestContainer);
+  }
 }
-
 /* ---------- 8. SUCHE UND KATEGORIEN ---------- */
 
 function renderSearchResults(query = "") {
