@@ -524,63 +524,109 @@ function handleAvatarUpload(event) {
 }
 
 
-// 7. CHAT – lokale und dauerhafte Supabase-Speicherung
 
-// Verknüpfung zwischen Charakteren und ihren Supabase-Chats
-const cloudChatIds = {};
+// 7. CHAT – mehrere getrennte Unterhaltungen
 
-function getChatMessages(id) {
-  if (!Array.isArray(chats[id])) chats[id] = [];
-  return chats[id];
+function getChatMessages(sessionId) {
+  const record = chatRecords[sessionId];
+  if (!record) return [];
+
+  const key = record.messagesKey || sessionId;
+
+  if (!Array.isArray(chats[key])) chats[key] = [];
+  return chats[key];
 }
 
-// Einen vorhandenen Cloud-Chat finden oder neu erstellen
-async function ensureCloudChat(character) {
+// Alte Unterhaltungen übernehmen, ohne Nachrichten zu löschen
+function migrateLegacyChats() {
+  Object.keys(chats).forEach(key => {
+    if (!Array.isArray(chats[key])) return;
+
+    const character = getAllCharacters().find(
+      item => String(item.id) === String(key)
+    );
+
+    if (!character) return;
+
+    const alreadyMigrated = Object.values(chatRecords).some(
+      record => record.legacyCharacterId === key
+    );
+
+    if (alreadyMigrated) return;
+
+    const sessionId = "legacy_" + key;
+
+    chatRecords[sessionId] = {
+      id: sessionId,
+      characterId: key,
+      messagesKey: key,
+      title: "Bisheriger Chat",
+      updatedAt: Date.now(),
+      legacyCharacterId: key,
+      cloudId: null
+    };
+  });
+
+  saveAll();
+}
+
+// Neuen Chat anlegen
+function createChatRecord(character) {
+  const sessionId = makeId();
+
+  chatRecords[sessionId] = {
+    id: sessionId,
+    characterId: String(character.id),
+    messagesKey: sessionId,
+    title: character.name || "Neuer Chat",
+    updatedAt: Date.now(),
+    cloudId: null
+  };
+
+  chats[sessionId] = [];
+  saveAll();
+
+  return sessionId;
+}
+
+// Supabase-Chat für genau diese Unterhaltung erstellen
+async function ensureCloudChat(sessionId) {
   if (!supabaseClient || !currentUser) {
     throw new Error("Bitte melde dich zuerst an.");
   }
 
-  const characterId = String(character.id);
+  const record = chatRecords[sessionId];
+  if (!record) throw new Error("Chat nicht gefunden.");
 
-  if (cloudChatIds[characterId]) {
-    return cloudChatIds[characterId];
-  }
+  if (record.cloudId) return record.cloudId;
 
-  const { data: existingChat, error: searchError } = await supabaseClient
-    .from("chats")
-    .select("id")
-    .eq("user_id", currentUser.id)
-    .eq("character_id", characterId)
-    .order("updated_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
+  const character = getAllCharacters().find(
+    item => String(item.id) === String(record.characterId)
+  );
 
-  if (searchError) throw searchError;
+  if (!character) throw new Error("Charakter nicht gefunden.");
 
-  if (existingChat) {
-    cloudChatIds[characterId] = existingChat.id;
-    return existingChat.id;
-  }
-
-  const { data: newChat, error: createError } = await supabaseClient
+  const { data, error } = await supabaseClient
     .from("chats")
     .insert({
       user_id: currentUser.id,
-      character_id: characterId,
-      title: character.name || "Neuer Chat"
+      character_id: String(character.id),
+      title: record.title || character.name || "Neuer Chat"
     })
     .select("id")
     .single();
 
-  if (createError) throw createError;
+  if (error) throw error;
 
-  cloudChatIds[characterId] = newChat.id;
-  return newChat.id;
+  record.cloudId = data.id;
+  saveAll();
+
+  return data.id;
 }
 
-// Eine Nachricht dauerhaft in Supabase speichern
-async function saveCloudMessage(character, message) {
-  const chatId = await ensureCloudChat(character);
+// Nachricht in genau diesem Cloud-Chat speichern
+async function saveCloudMessage(sessionId, message) {
+  const chatId = await ensureCloudChat(sessionId);
 
   const { error } = await supabaseClient
     .from("messages")
@@ -593,88 +639,117 @@ async function saveCloudMessage(character, message) {
 
   if (error) throw error;
 
-  await supabaseClient
+  const { error: updateError } = await supabaseClient
     .from("chats")
     .update({ updated_at: new Date().toISOString() })
     .eq("id", chatId)
     .eq("user_id", currentUser.id);
+
+  if (updateError) throw updateError;
+
+  chatRecords[sessionId].updatedAt = Date.now();
+  saveAll();
 }
 
-// Nachrichten aus Supabase laden
-async function loadCloudMessages(character) {
+// Alle Cloud-Unterhaltungen laden
+async function loadCloudChats() {
   if (!supabaseClient || !currentUser) return;
 
-  const characterId = String(character.id);
-
-  const { data: cloudChat, error: searchError } = await supabaseClient
+  const { data: cloudChats, error } = await supabaseClient
     .from("chats")
-    .select("id")
+    .select("id, character_id, title, updated_at")
     .eq("user_id", currentUser.id)
-    .eq("character_id", characterId)
-    .order("updated_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
+    .order("updated_at", { ascending: false });
 
-  if (searchError) throw searchError;
+  if (error) throw error;
 
-  // Noch kein Cloud-Chat vorhanden
-  if (!cloudChat) return;
+  for (const cloudChat of cloudChats || []) {
+    const character = getAllCharacters().find(
+      item => String(item.id) === String(cloudChat.character_id)
+    );
 
-  cloudChatIds[characterId] = cloudChat.id;
+    if (!character) continue;
 
-  const { data: cloudMessages, error: messagesError } = await supabaseClient
-    .from("messages")
-    .select("id, role, content, created_at")
-    .eq("chat_id", cloudChat.id)
-    .eq("user_id", currentUser.id)
-    .order("created_at", { ascending: true });
+    let sessionId = Object.keys(chatRecords).find(
+      id => chatRecords[id].cloudId === cloudChat.id
+    );
 
-  if (messagesError) throw messagesError;
+    if (!sessionId) {
+      sessionId = "cloud_" + cloudChat.id;
 
-  // Nur den aktuell geöffneten Charakter aktualisieren
-  if (String(activeCharacter?.id) !== characterId) return;
+      chatRecords[sessionId] = {
+        id: sessionId,
+        characterId: String(cloudChat.character_id),
+        messagesKey: sessionId,
+        title: cloudChat.title || character.name,
+        updatedAt: new Date(cloudChat.updated_at).getTime(),
+        cloudId: cloudChat.id
+      };
 
-  chats[characterId] = (cloudMessages || []).map(message => ({
-    role: message.role,
-    content: message.content,
-    time: new Date(message.created_at).getTime()
-  }));
+      chats[sessionId] = [];
+    }
+
+    const record = chatRecords[sessionId];
+    record.cloudId = cloudChat.id;
+    record.title = cloudChat.title || character.name;
+    record.updatedAt = new Date(cloudChat.updated_at).getTime();
+
+    const { data: cloudMessages, error: messagesError } =
+      await supabaseClient
+        .from("messages")
+        .select("role, content, created_at")
+        .eq("chat_id", cloudChat.id)
+        .eq("user_id", currentUser.id)
+        .order("created_at", { ascending: true });
+
+    if (messagesError) {
+      console.error("Nachrichten konnten nicht geladen werden:", messagesError);
+      continue;
+    }
+
+    chats[record.messagesKey || sessionId] =
+      (cloudMessages || []).map(message => ({
+        role: message.role,
+        content: message.content,
+        time: new Date(message.created_at).getTime()
+      }));
+  }
 
   saveAll();
-  renderChatMessages();
   renderChatList();
+
+  if (activeChatId && chatRecords[activeChatId]) {
+    renderChatMessages();
+  }
 }
 
+// Chatliste anzeigen
 function renderChatList() {
   const container = $("chatList");
   if (!container) return;
 
   container.innerHTML = "";
 
-  const chatIds = Object.keys(chats)
-    .filter(id => Array.isArray(chats[id]) && chats[id].length > 0)
-    .sort((a, b) => {
-      const aMessages = chats[a];
-      const bMessages = chats[b];
+  const sessions = Object.values(chatRecords)
+    .filter(record => getAllCharacters().some(
+      character => String(character.id) === String(record.characterId)
+    ))
+    .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
 
-      return (bMessages[bMessages.length - 1]?.time || 0) -
-             (aMessages[aMessages.length - 1]?.time || 0);
-    });
-
-  if (!chatIds.length) {
+  if (!sessions.length) {
     container.innerHTML =
-      "<p>Noch keine Chats vorhanden. Starte deine erste Unterhaltung!</p>";
+      '<p class="empty-state">Noch keine Chats vorhanden. Starte deine erste Unterhaltung!</p>';
     return;
   }
 
-  chatIds.forEach(id => {
+  sessions.forEach(record => {
     const character = getAllCharacters().find(
-      item => String(item.id) === String(id)
+      item => String(item.id) === String(record.characterId)
     );
 
     if (!character) return;
 
-    const messages = chats[id];
+    const messages = getChatMessages(record.id);
     const lastMessage = messages[messages.length - 1];
 
     const button = document.createElement("button");
@@ -693,28 +768,58 @@ function renderChatList() {
     details.className = "chat-list-details";
 
     const name = document.createElement("strong");
-    name.textContent = character.name;
+    name.textContent = record.title || character.name;
 
     const preview = document.createElement("small");
-    preview.textContent =
-      (lastMessage.role === "user" ? "Du: " : "") +
-      (lastMessage.content || "Unterhaltung gestartet");
+    preview.textContent = lastMessage
+      ? (lastMessage.role === "user" ? "Du: " : "") + lastMessage.content
+      : "Noch keine Nachrichten";
 
     details.append(name, preview);
     button.append(avatar, details);
 
     button.addEventListener("click", () => {
-      openChat(character.id);
+      openChatSession(record.id);
     });
 
     container.appendChild(button);
   });
 }
 
-// Chat öffnen und gespeicherte Nachrichten laden
-async function openChat(id) {
+// Vorhandene Unterhaltung öffnen
+function openChatSession(sessionId) {
+  const record = chatRecords[sessionId];
+  if (!record) {
+    showToast("Diese Unterhaltung wurde nicht gefunden.");
+    return;
+  }
+
   const character = getAllCharacters().find(
-    item => String(item.id) === String(id)
+    item => String(item.id) === String(record.characterId)
+  );
+
+  if (!character) {
+    showToast("Der zugehörige Charakter wurde nicht gefunden.");
+    return;
+  }
+
+  activeChatId = sessionId;
+  activeCharacter = character;
+
+  $("chatName").textContent = character.name;
+  $("chatAvatar").textContent = character.image ? "" : "✦";
+  $("chatAvatar").style.backgroundImage = character.image
+    ? `url("${character.image}")`
+    : "";
+
+  renderChatMessages();
+  showView("chat");
+}
+
+// Über den Charakter immer eine neue Unterhaltung starten
+function openChat(characterId) {
+  const character = getAllCharacters().find(
+    item => String(item.id) === String(characterId)
   );
 
   if (!character) {
@@ -722,42 +827,24 @@ async function openChat(id) {
     return;
   }
 
-  activeCharacter = character;
-
-  $("chatName").textContent = character.name;
-  $("chatAvatar").textContent = character.image ? "" : "✦";
-
-  $("chatAvatar").style.backgroundImage = character.image
-    ? `url("${character.image}")`
-    : "";
-
-  renderChatMessages();
-  showView("chat");
-
-  if (!currentUser) return;
-
-  try {
-    await loadCloudMessages(character);
-  } catch (error) {
-    console.error("Chat konnte nicht geladen werden:", error);
-    showToast("Gespeicherte Nachrichten konnten nicht geladen werden.");
-  }
+  const sessionId = createChatRecord(character);
+  openChatSession(sessionId);
+  renderChatList();
 }
 
+// Nachrichten anzeigen
 function renderChatMessages() {
   const container = $("chatMessages");
-  if (!container || !activeCharacter) return;
+  if (!container || !activeCharacter || !activeChatId) return;
 
-  const messages = getChatMessages(activeCharacter.id);
+  const messages = getChatMessages(activeChatId);
   container.innerHTML = "";
 
   if (!messages.length) {
-    const greeting =
-      activeCharacter.greeting || "Hallo! Schön, dass du da bist.";
-
     const welcome = document.createElement("div");
     welcome.className = "message assistant";
-    welcome.textContent = greeting;
+    welcome.textContent =
+      activeCharacter.greeting || "Hallo! Schön, dass du da bist.";
     container.appendChild(welcome);
   } else {
     messages.forEach(message => {
@@ -765,7 +852,6 @@ function renderChatMessages() {
       bubble.className =
         "message " +
         (message.role === "user" ? "user" : "assistant");
-
       bubble.textContent = message.content;
       container.appendChild(bubble);
     });
@@ -774,6 +860,7 @@ function renderChatMessages() {
   container.scrollTop = container.scrollHeight;
 }
 
+// Einstellungen des jeweiligen Charakters
 function getCharacterPreferences(id) {
   return {
     ...settings,
@@ -805,6 +892,7 @@ Story-Modus: ${prefs.storyMode ? "Aktiv" : "Aus"}.
 `;
 }
 
+// KI-Verbindung über Supabase Edge Function
 async function noirAI(messages, temperature = 0.85) {
   if (!supabaseClient) {
     throw new Error("Supabase ist nicht verbunden. Bitte überprüfe deine Konfiguration.");
@@ -835,11 +923,11 @@ async function noirAI(messages, temperature = 0.85) {
   return data.answer;
 }
 
-// Nachricht senden, KI-Antwort erhalten und beide speichern
+// Nachricht senden und Antwort speichern
 async function sendMessage(event) {
   event.preventDefault();
 
-  if (isSending || !activeCharacter) return;
+  if (isSending || !activeCharacter || !activeChatId) return;
 
   const input = $("messageInput");
   const content = input.value.trim();
@@ -853,8 +941,8 @@ async function sendMessage(event) {
   }
 
   const character = activeCharacter;
-  const id = character.id;
-  const messages = getChatMessages(id);
+  const sessionId = activeChatId;
+  const messages = getChatMessages(sessionId);
 
   const userMessage = {
     role: "user",
@@ -863,6 +951,9 @@ async function sendMessage(event) {
   };
 
   messages.push(userMessage);
+
+  const record = chatRecords[sessionId];
+  record.updatedAt = Date.now();
 
   input.value = "";
   saveAll();
@@ -879,10 +970,9 @@ async function sendMessage(event) {
   $("chatMessages").appendChild(typing);
 
   try {
-    // Nutzernachricht zuerst dauerhaft speichern
-    await saveCloudMessage(character, userMessage);
+    await saveCloudMessage(sessionId, userMessage);
 
-    const prefs = getCharacterPreferences(id);
+    const prefs = getCharacterPreferences(character.id);
 
     const apiMessages = [
       { role: "system", content: buildSystemPrompt(character) },
@@ -904,9 +994,9 @@ async function sendMessage(event) {
     };
 
     messages.push(assistantMessage);
+    record.updatedAt = Date.now();
 
-    // KI-Antwort ebenfalls dauerhaft speichern
-    await saveCloudMessage(character, assistantMessage);
+    await saveCloudMessage(sessionId, assistantMessage);
 
     saveAll();
     renderChatList();
@@ -919,8 +1009,12 @@ async function sendMessage(event) {
     $("sendBtn").disabled = false;
     $("sendBtn").textContent = "➤";
     renderChatMessages();
+    renderChatList();
   }
 }
+
+// Alte lokale Chats übernehmen
+migrateLegacyChats();
 
 // 8. CHAT-EINSTELLUNGEN
 function renderChatSettings() {
