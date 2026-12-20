@@ -1082,7 +1082,9 @@ async function loadCloudChats() {
   }
 
   saveAll();
-  renderChatList();
+renderChatList();
+
+await loadCloudCharacters();
 }
 
 
