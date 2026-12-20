@@ -913,9 +913,24 @@ async function noirAI(messages, temperature = 0.85) {
   );
 
   if (error) {
-    console.error("NOIR Server:", error);
-    throw new Error("Die Verbindung zur KI ist fehlgeschlagen.");
+  console.error("NOIR Server:", error);
+
+  let details = "";
+
+  try {
+    if (error.context) {
+      const response = await error.context.json();
+      console.error("NOIR Server-Details:", response);
+      details = response.error || response.message || JSON.stringify(response);
+    }
+  } catch (readError) {
+    console.error("Fehlerdetails konnten nicht gelesen werden:", readError);
   }
+
+  throw new Error(
+    details || "Die Verbindung zur KI ist fehlgeschlagen. Siehe Konsole."
+  );
+}
 
   if (data?.error) throw new Error(data.error);
   if (!data?.answer) throw new Error("Die KI hat keine Antwort zurückgegeben.");
