@@ -230,6 +230,7 @@ async function loadCloudCharacters() {
     characters.push(...cloudCharacters);
 
     saveAll();
+    syncCharacterToCloud(character);
     renderCharacters();
 
     console.log("NOIR: Öffentliche Cloud-Charaktere geladen:", cloudCharacters.length);
