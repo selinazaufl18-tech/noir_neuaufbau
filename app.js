@@ -310,6 +310,61 @@ function getChatMessages(id) {
   return chats[id];
 }
 
+
+function renderChatList() {
+  const container = $("chatList");
+  if (!container) return;
+
+  container.innerHTML = "";
+
+  const chatIds = Object.keys(chats).filter(id =>
+    Array.isArray(chats[id]) && chats[id].length > 0
+  );
+
+  if (!chatIds.length) {
+    container.innerHTML = "<p>Noch keine Chats vorhanden. Entdecke einen Charakter und starte deine erste Unterhaltung.</p>";
+    return;
+  }
+
+  chatIds.forEach(id => {
+    const character = getAllCharacters().find(item => item.id === id);
+    if (!character) return;
+
+    const messages = chats[id];
+    const lastMessage = messages[messages.length - 1];
+
+    const button = document.createElement("button");
+    button.className = "chat-list-item";
+    button.type = "button";
+
+    const avatar = document.createElement("span");
+    avatar.className = "chat-list-avatar";
+    avatar.textContent = character.image ? "" : "✦";
+
+    if (character.image) {
+      avatar.style.backgroundImage = `url("${character.image}")`;
+    }
+
+    const details = document.createElement("span");
+    details.className = "chat-list-details";
+
+    const name = document.createElement("strong");
+    name.textContent = character.name;
+
+    const preview = document.createElement("small");
+    preview.textContent = lastMessage.content;
+
+    details.append(name, preview);
+    button.append(avatar, details);
+
+    button.addEventListener("click", () => {
+      openChat(id);
+    });
+
+    container.appendChild(button);
+  });
+}
+
 function openChat(id) {
   const character = getAllCharacters().find(item => item.id === id);
 
