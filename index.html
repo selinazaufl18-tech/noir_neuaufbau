@@ -75,12 +75,24 @@
       <button id="createPageBtn">+ Charakter erstellen</button>
     </section>
 
-    <!-- CHATS -->
-    <section id="chatsView" class="view">
+    
+<!-- CHATS -->
+<section id="chatsView" class="view">
+  <div class="chats-header">
+    <div>
       <h1>Deine Chats</h1>
       <p>Setze deine Geschichten fort.</p>
-      <div id="chatList"></div>
-    </section>
+    </div>
+
+    <button type="button" id="newChatBtn" class="primary-btn">
+      + Neuer Chat
+    </button>
+  </div>
+
+  <div id="chatList" class="chat-list">
+    <p class="empty-state">Deine Unterhaltungen erscheinen hier.</p>
+  </div>
+</section>
 
     <!-- PROFIL -->
     <section id="profileView" class="view">
