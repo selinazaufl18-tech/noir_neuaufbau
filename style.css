@@ -677,3 +677,55 @@ dialog::backdrop {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* NOIR AI – Chatliste mit Aktionen */
+
+.chat-list-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  margin-bottom: 10px;
+  background: #14131a;
+  border: 1px solid #292432;
+  border-radius: 14px;
+}
+
+.chat-list-open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+  background: transparent;
+  border: none;
+  color: #fff;
+  text-align: left;
+  cursor: pointer;
+}
+
+.chat-list-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.chat-rename,
+.chat-delete {
+  width: 38px;
+  height: 38px;
+  border: 1px solid #393044;
+  border-radius: 10px;
+  background: #211c2b;
+  color: #d7c2ff;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.chat-delete {
+  color: #ff7777;
+}
+
+.chat-rename:hover,
+.chat-delete:hover {
+  background: #342943;
+}
