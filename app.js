@@ -771,10 +771,28 @@ function bindEvents() {
     showView("home");
   });
 
-  $("homeTab")?.addEventListener("click", () => showView("home"));
-  $("myTab")?.addEventListener("click", () => {
+    $("homeTab")?.addEventListener("click", () => showView("home"));
+
+  $("searchTab")?.addEventListener("click", () => {
+    showView("search");
+  });
+
+  $("createTab")?.addEventListener("click", () => {
+    openCharacterEditor();
+  });
+
+  $("createPageBtn")?.addEventListener("click", () => {
+    openCharacterEditor();
+  });
+
+  $("chatsTab")?.addEventListener("click", () => {
+    renderChatList();
+    showView("chats");
+  });
+
+  $("profileTab")?.addEventListener("click", () => {
     renderMyCharacters();
-    showView("my");
+    showView("profile");
   });
 
   $("accountBtn")?.addEventListener("click", () => {
