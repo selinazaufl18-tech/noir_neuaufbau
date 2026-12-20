@@ -19,6 +19,7 @@ const supabaseClient =
 const STORAGE = {
   characters: "noir_chars",
   chats: "noir_chats",
+  chatRecords: "noir_chat_records",
   settings: "noir_settings",
   memories: "noir_memories",
   chatSettings: "noir_chat_settings"
@@ -54,6 +55,8 @@ function writeStorage(key, value) {
 
 let characters = readStorage(STORAGE.characters, []);
 let chats = readStorage(STORAGE.chats, {});
+let chatRecords = readStorage(STORAGE.chatRecords, {});
+let activeChatId = null;
 let settings = {
   ...defaultSettings,
   ...readStorage(STORAGE.settings, {})
@@ -62,6 +65,7 @@ let memories = readStorage(STORAGE.memories, {});
 let chatSettings = readStorage(STORAGE.chatSettings, {});
 
 function saveAll() {
+  writeStorage(STORAGE.chatRecords, chatRecords);
   writeStorage(STORAGE.characters, characters);
   writeStorage(STORAGE.chats, chats);
   writeStorage(STORAGE.settings, settings);
