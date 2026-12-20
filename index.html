@@ -3,185 +3,226 @@
 <html lang="de">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#09070f">
   <meta name="description" content="NOIR AI – Deine Charaktere. Deine Geschichten. Deine Welt.">
+
   <title>NOIR AI</title>
 
+  <link rel="icon" type="image/png" href="./favicon.png">
+  <link rel="apple-touch-icon" href="./favicon.png">
   <link rel="manifest" href="./manifest.json">
   <link rel="stylesheet" href="./style.css">
-  <link rel="icon" type="image/png" href="./favicon.png">
-<link rel="apple-touch-icon" href="./favicon.png">
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./app.js" defer></script>
 </head>
 
 <body>
-  <div id="app">
+<div id="app">
 
-    <header class="topbar">
-      <a href="#" class="logo" id="homeLogo">NOIR<span>AI</span></a>
+  <header class="topbar">
+    <a href="#" class="logo" id="homeLogo">NOIR<span>AI</span></a>
+    <div class="header-actions">
+      <button id="accountBtn" aria-label="Profil">👤</button>
+      <button id="settingsBtn" aria-label="Einstellungen">⚙️</button>
+    </div>
+  </header>
 
-      <div class="header-actions">
-        <button id="accountBtn" aria-label="Profil">👤</button>
-        <button id="settingsBtn" aria-label="Einstellungen">⚙️</button>
+  <main>
+
+    <!-- ENTDECKEN -->
+    <section id="homeView" class="view active">
+      <div class="hero">
+        <p class="eyebrow">YOUR WORLD. YOUR STORIES.</p>
+        <h1>Enter the <span>NOIR</span> universe.</h1>
+        <p>Entdecke Charaktere und erschaffe deine eigenen Geschichten.</p>
       </div>
-    </header>
 
-    <main>
-      <section id="homeView" class="view active">
-        <div class="hero">
-          <p class="eyebrow">YOUR WORLD. YOUR STORIES.</p>
-          <h1>Enter the <span>NOIR</span> universe.</h1>
-          <p>Entdecke Charaktere und erschaffe deine eigenen Geschichten.</p>
-        </div>
+      <div class="searchbar">
+        <input id="searchInput" type="search" placeholder="Charaktere suchen ...">
+      </div>
 
-        <div class="searchbar">
-          <input id="searchInput" type="search" placeholder="Charaktere suchen ...">
-        </div>
+      <nav id="categoryList" class="category-list">
+        <button class="category active" data-category="Alle">Alle</button>
+        <button class="category" data-category="Romance">Romance</button>
+        <button class="category" data-category="Fantasy">Fantasy</button>
+        <button class="category" data-category="Drama">Drama</button>
+        <button class="category" data-category="Anime">Anime</button>
+        <button class="category" data-category="Eigene">Eigene</button>
+      </nav>
 
-        <nav id="categoryList" class="category-list">
-          <button class="category active" data-category="Alle">Alle</button>
-          <button class="category" data-category="Romance">Romance</button>
-          <button class="category" data-category="Fantasy">Fantasy</button>
-          <button class="category" data-category="Drama">Drama</button>
-          <button class="category" data-category="Anime">Anime</button>
-          <button class="category" data-category="Eigene">Eigene</button>
-        </nav>
+      <div class="section-heading">
+        <h2>Entdecken</h2>
+        <button id="createCharBtn">+ Erstellen</button>
+      </div>
 
-        <div class="section-heading">
-          <h2>Entdecken</h2>
-          <button id="createCharBtn">+ Erstellen</button>
-        </div>
+      <div id="characterGrid" class="character-grid"></div>
+    </section>
 
-        <div id="characterGrid" class="character-grid"></div>
-      </section>
+    <!-- SUCHEN -->
+    <section id="searchView" class="view">
+      <h1>Suchen</h1>
+      <p>Finde Charaktere und Geschichten.</p>
+      <input id="globalSearchInput" type="search" placeholder="Wonach suchst du?">
+      <div id="searchResults" class="character-grid"></div>
+    </section>
 
-      <section id="chatView" class="view">
-        <header class="chat-header">
-          <button id="backHomeBtn">←</button>
-          <div class="chat-character">
-            <div id="chatAvatar">✨</div>
-            <div>
-              <h2 id="chatName">Charakter</h2>
-              <p id="chatStatus">Online</p>
-            </div>
+    <!-- ERSTELLEN -->
+    <section id="createView" class="view">
+      <h1>Erstelle deinen Charakter</h1>
+      <p>Erwecke deine eigene Geschichte zum Leben.</p>
+      <button id="createPageBtn">+ Charakter erstellen</button>
+    </section>
+
+    <!-- CHATS -->
+    <section id="chatsView" class="view">
+      <h1>Deine Chats</h1>
+      <p>Setze deine Geschichten fort.</p>
+      <div id="chatList"></div>
+    </section>
+
+    <!-- PROFIL -->
+    <section id="profileView" class="view">
+      <h1>Mein Profil</h1>
+      <div id="profileContent"></div>
+      <h2>Meine Charaktere</h2>
+      <div id="myCharacterGrid" class="character-grid"></div>
+    </section>
+
+    <!-- CHAT -->
+    <section id="chatView" class="view">
+      <header class="chat-header">
+        <button id="backHomeBtn">←</button>
+        <div class="chat-character">
+          <div id="chatAvatar">✨</div>
+          <div>
+            <h2 id="chatName">Charakter</h2>
+            <p id="chatStatus">Online</p>
           </div>
-          <button id="chatSettingsBtn">⚙️</button>
-        </header>
+        </div>
+        <button id="chatSettingsBtn">⚙️</button>
+      </header>
 
-        <div id="chatMessages" class="chat-messages"></div>
+      <div id="chatMessages" class="chat-messages"></div>
 
-        <form id="chatForm" class="chat-input-area">
-          <textarea id="messageInput" placeholder="Schreibe eine Nachricht ..." rows="1"></textarea>
-          <button type="submit" id="sendBtn">➤</button>
-        </form>
-      </section>
-
-      <section id="myView" class="view">
-        <h1>Meine Charaktere</h1>
-        <div id="myCharacterGrid" class="character-grid"></div>
-      </section>
-    </main>
-
-    <nav class="bottom-nav">
-      <button id="homeTab" class="active">⌂<span>Entdecken</span></button>
-      <button id="myTab">♡<span>Meine Charaktere</span></button>
-    </nav>
-
-    <!-- Anmeldung -->
-    <dialog id="authDialog">
-      <form id="authForm">
-        <button type="button" class="close" id="closeAuthBtn">×</button>
-        <h2>Willkommen bei NOIR</h2>
-        <p id="authStatus">Melde dich an oder erstelle ein Konto.</p>
-        <input id="authEmail" type="email" placeholder="E-Mail" required>
-        <input id="authPassword" type="password" placeholder="Passwort" required>
-        <button type="button" id="signInBtn">Anmelden</button>
-        <button type="button" id="signUpBtn">Registrieren</button>
-        <button type="button" id="googleSignInBtn">Mit Google anmelden</button>
-        <button type="button" id="signOutBtn">Abmelden</button>
+      <form id="chatForm" class="chat-input-area">
+        <textarea id="messageInput" placeholder="Schreibe eine Nachricht ..." rows="1"></textarea>
+        <button type="submit" id="sendBtn">➤</button>
       </form>
-    </dialog>
+    </section>
 
-    <!-- Charakter-Editor -->
-    <dialog id="editorDialog">
-      <form id="editorForm">
-        <button type="button" class="close closeEditor">×</button>
-        <h2 id="editorTitle">Charakter erstellen</h2>
+  </main>
 
-        <input type="hidden" id="editId">
+  <!-- UNTERE NAVIGATION -->
+  <nav class="bottom-nav">
+    <button id="homeTab" class="active" data-view="homeView">
+      <span>⌂</span><small>Entdecken</small>
+    </button>
+    <button id="searchTab" data-view="searchView">
+      <span>⌕</span><small>Suchen</small>
+    </button>
+    <button id="createTab" data-view="createView">
+      <span>＋</span><small>Erstellen</small>
+    </button>
+    <button id="chatsTab" data-view="chatsView">
+      <span>♡</span><small>Chats</small>
+    </button>
+    <button id="profileTab" data-view="profileView">
+      <span>◉</span><small>Profil</small>
+    </button>
+  </nav>
 
-        <div id="previewAvatar">✨</div>
-        <input type="file" id="avatarUpload" accept="image/*">
+  <!-- ANMELDUNG -->
+  <dialog id="authDialog">
+    <form id="authForm">
+      <button type="button" class="close" id="closeAuthBtn">×</button>
+      <h2>Willkommen bei NOIR</h2>
+      <p id="authStatus">Melde dich an oder erstelle ein Konto.</p>
+      <input id="authEmail" type="email" placeholder="E-Mail" required>
+      <input id="authPassword" type="password" placeholder="Passwort" required>
+      <button type="button" id="signInBtn">Anmelden</button>
+      <button type="button" id="signUpBtn">Registrieren</button>
+      <button type="button" id="googleSignInBtn">Mit Google anmelden</button>
+      <button type="button" id="signOutBtn">Abmelden</button>
+    </form>
+  </dialog>
 
-        <label for="charName">Name</label>
-        <input id="charName" required>
+  <!-- CHARAKTER EDITOR -->
+  <dialog id="editorDialog">
+    <form id="editorForm">
+      <button type="button" class="close closeEditor">×</button>
+      <h2 id="editorTitle">Charakter erstellen</h2>
+      <input type="hidden" id="editId">
+      <div id="previewAvatar">✨</div>
+      <input type="file" id="avatarUpload" accept="image/*">
 
-        <label for="charCategory">Kategorie</label>
-        <select id="charCategory">
-          <option>Eigene</option>
-          <option>Romance</option>
-          <option>Fantasy</option>
-          <option>Drama</option>
-          <option>Anime</option>
-        </select>
+      <label for="charName">Name</label>
+      <input id="charName" required>
 
-        <label for="charAge">Alter</label>
-        <input id="charAge" type="number" min="18" value="25">
+      <label for="charCategory">Kategorie</label>
+      <select id="charCategory">
+        <option>Eigene</option>
+        <option>Romance</option>
+        <option>Fantasy</option>
+        <option>Drama</option>
+        <option>Anime</option>
+      </select>
 
-        <label for="charPersonality">Persönlichkeit</label>
-        <textarea id="charPersonality"></textarea>
+      <label for="charAge">Alter</label>
+      <input id="charAge" type="number" min="18" value="25">
 
-        <label for="charBackground">Hintergrundgeschichte</label>
-        <textarea id="charBackground"></textarea>
+      <label for="charPersonality">Persönlichkeit</label>
+      <textarea id="charPersonality"></textarea>
 
-        <label for="charGreeting">Erste Nachricht</label>
-        <textarea id="charGreeting"></textarea>
+      <label for="charBackground">Hintergrundgeschichte</label>
+      <textarea id="charBackground"></textarea>
 
-        <label>
-          <input type="checkbox" id="charPublic">
-          Öffentlich sichtbar machen
-        </label>
+      <label for="charGreeting">Erste Nachricht</label>
+      <textarea id="charGreeting"></textarea>
 
-        <button type="submit">Speichern</button>
-        <button type="button" id="deleteChar">Löschen</button>
-      </form>
-    </dialog>
+      <label>
+        <input type="checkbox" id="charPublic">
+        Öffentlich sichtbar machen
+      </label>
 
-    <!-- Allgemeine Einstellungen -->
-    <dialog id="settingsDialog">
-      <div class="dialog-content">
-        <button class="close">×</button>
-        <h2>Einstellungen</h2>
-        <div id="generalSettings"></div>
-        <div id="adminSettings"></div>
-      </div>
-    </dialog>
+      <button type="submit">Speichern</button>
+      <button type="button" id="deleteChar">Löschen</button>
+    </form>
+  </dialog>
 
-    <!-- Chat-Einstellungen -->
-    <dialog id="chatSettingsDialog">
-      <div class="dialog-content">
-        <button class="close">×</button>
-        <h2>Chat-Einstellungen</h2>
-        <div id="chatSettingsContent"></div>
-      </div>
-    </dialog>
+  <!-- EINSTELLUNGEN -->
+  <dialog id="settingsDialog">
+    <div class="dialog-content">
+      <button class="close">×</button>
+      <h2>Einstellungen</h2>
+      <div id="generalSettings"></div>
+      <div id="adminSettings"></div>
+    </div>
+  </dialog>
 
-    <!-- Gedächtnis -->
-    <dialog id="memoryDialog">
-      <div class="dialog-content">
-        <button id="closeMemoryBtn" class="close">×</button>
-        <h2>Charakter-Gedächtnis</h2>
-        <textarea id="memoryText"></textarea>
-        <button id="saveMemoryBtn">Speichern</button>
-        <button id="deleteMemoryBtn">Löschen</button>
-      </div>
-    </dialog>
+  <!-- CHAT EINSTELLUNGEN -->
+  <dialog id="chatSettingsDialog">
+    <div class="dialog-content">
+      <button class="close">×</button>
+      <h2>Chat-Einstellungen</h2>
+      <div id="chatSettingsContent"></div>
+    </div>
+  </dialog>
 
-    <div id="toast" role="status"></div>
+  <!-- GEDÄCHTNIS -->
+  <dialog id="memoryDialog">
+    <div class="dialog-content">
+      <button id="closeMemoryBtn" class="close">×</button>
+      <h2>Charakter-Gedächtnis</h2>
+      <textarea id="memoryText"></textarea>
+      <button id="saveMemoryBtn">Speichern</button>
+      <button id="deleteMemoryBtn">Löschen</button>
+    </div>
+  </dialog>
 
-  </div>
+  <div id="toast" role="status"></div>
+
+</div>
 </body>
 </html>
