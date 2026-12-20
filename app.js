@@ -1,21 +1,22 @@
 
-/* =========================================
-   NOIR AI – Hauptprogramm
-   ========================================= */
+/* =====================================================
+   NOIR AI – HAUPTPROGRAMM
+   Version 3.0 – stabilisierte Grundversion
+   Supabase Auth + Groq KI + Chats + Charaktere
+   ===================================================== */
 
-// 1. SUPABASE VERBINDUNG
+/* 1. SUPABASE */
+
 const SUPABASE_URL = "https://ywkurhuuhgvguvfgkvac.supabase.co";
-
-// Hier deinen bisherigen Supabase Publishable Key einsetzen:
 const SUPABASE_ANON_KEY = "sb_publishable_pzppr8jGPamtpDvGQ4fxtA_MD14SdLH";
 
-const supabaseClient =
-  window.supabase?.createClient
-    ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
-    : null;
+const supabaseClient = window.supabase?.createClient
+  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+  : null;
 
 
-// 2. SPEICHER UND GRUNDDATEN
+/* 2. SPEICHER */
+
 const STORAGE = {
   characters: "noir_chars",
   chats: "noir_chats",
@@ -33,6 +34,7 @@ const defaultSettings = {
 
 let currentUser = null;
 let activeCharacter = null;
+let activeChatId = null;
 let uploadedImage = null;
 let isSending = false;
 let isAdmin = false;
@@ -44,19 +46,24 @@ function readStorage(key, fallback) {
   try {
     const value = JSON.parse(localStorage.getItem(key));
     return value ?? fallback;
-  } catch {
+  } catch (error) {
+    console.warn("Speicherfehler:", key, error);
     return fallback;
   }
 }
 
 function writeStorage(key, value) {
-  localStorage.setItem(key, JSON.stringify(value));
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch (error) {
+    console.error("Speichern fehlgeschlagen:", error);
+    showToast("Speicher voll oder nicht verfügbar.");
+  }
 }
 
 let characters = readStorage(STORAGE.characters, []);
 let chats = readStorage(STORAGE.chats, {});
 let chatRecords = readStorage(STORAGE.chatRecords, {});
-let activeChatId = null;
 let settings = {
   ...defaultSettings,
   ...readStorage(STORAGE.settings, {})
@@ -65,16 +72,17 @@ let memories = readStorage(STORAGE.memories, {});
 let chatSettings = readStorage(STORAGE.chatSettings, {});
 
 function saveAll() {
-  writeStorage(STORAGE.chatRecords, chatRecords);
   writeStorage(STORAGE.characters, characters);
   writeStorage(STORAGE.chats, chats);
+  writeStorage(STORAGE.chatRecords, chatRecords);
   writeStorage(STORAGE.settings, settings);
   writeStorage(STORAGE.memories, memories);
   writeStorage(STORAGE.chatSettings, chatSettings);
 }
 
 function makeId() {
-  return "noir_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8);
+  return "noir_" + Date.now() + "_" +
+    Math.random().toString(36).slice(2, 8);
 }
 
 function escapeHTML(value) {
@@ -89,7 +97,10 @@ function escapeHTML(value) {
 
 function showToast(message) {
   const toast = $("toast");
-  if (!toast) return;
+  if (!toast) {
+    console.log(message);
+    return;
+  }
 
   toast.textContent = message;
   toast.classList.add("show");
@@ -111,7 +122,8 @@ function closeDialog(id) {
 }
 
 
-// 3. BEISPIELCHARAKTERE
+/* 3. STARTER-CHARAKTERE */
+
 const starterCharacters = [
   {
     id: "starter_alex",
@@ -155,6 +167,62 @@ function getAllCharacters() {
   return [...starterCharacters, ...characters];
 }
 
+function findCharacter(id) {
+  return getAllCharacters().find(
+    character => String(character.id) === String(id)
+  );
+}
+
+
+/* 4. CHARAKTERKARTEN */
+
+function createCharacterCard(character, options = {}) {
+  const card = document.createElement("article");
+  card.className = "character-card";
+
+  const image = document.createElement("div");
+  image.className = "character-image";
+
+  if (character.image) {
+    image.style.backgroundImage = `url("${character.image}")`;
+    image.style.backgroundSize = "cover";
+    image.style.backgroundPosition = "center";
+  } else {
+    image.textContent = "✦";
+  }
+
+  const info = document.createElement("div");
+  info.className = "character-info";
+
+  const name = document.createElement("h3");
+  name.textContent = character.name || "Unbenannt";
+
+  const category = document.createElement("p");
+  category.textContent = character.category || "Eigener Charakter";
+
+  info.append(name, category);
+
+  if (options.edit) {
+    const editButton = document.createElement("button");
+    editButton.type = "button";
+    editButton.textContent = "Bearbeiten";
+    editButton.addEventListener("click", () => {
+      openCharacterEditor(character.id);
+    });
+    info.appendChild(editButton);
+  }
+
+  const chatButton = document.createElement("button");
+  chatButton.type = "button";
+  chatButton.textContent = "Chat starten";
+  chatButton.addEventListener("click", () => openChat(character.id));
+
+  info.appendChild(chatButton);
+  card.append(image, info);
+
+  return card;
+}
+
 function renderCharacters() {
   const container = $("characterGrid");
   if (!container) return;
@@ -168,212 +236,85 @@ function renderCharacters() {
         ? characters.some(item => item.id === character.id)
         : character.category === currentCategory);
 
-    const searchableText = [
+    const searchable = [
       character.name,
       character.category,
       character.personality,
       character.background
     ].join(" ").toLowerCase();
 
-    return matchesCategory && searchableText.includes(query);
+    return matchesCategory && searchable.includes(query);
   });
 
-  container.innerHTML = "";
+  container.replaceChildren();
 
   if (!results.length) {
-    container.innerHTML = "<p>Keine Charaktere gefunden.</p>";
+    container.innerHTML = '<p class="empty-state">Keine Charaktere gefunden.</p>';
     return;
   }
 
   results.forEach(character => {
-    const card = document.createElement("article");
-    card.className = "character-card";
-
-    const image = document.createElement("div");
-    image.className = "character-image";
-
-    if (character.image) {
-      image.style.backgroundImage = `url("${character.image}")`;
-    } else {
-      image.textContent = "✦";
-    }
-
-    const info = document.createElement("div");
-    info.className = "character-info";
-
-    const name = document.createElement("h3");
-    name.textContent = character.name;
-
-    const category = document.createElement("p");
-    category.textContent = character.category || "Eigener Charakter";
-
-    const chatButton = document.createElement("button");
-    chatButton.type = "button";
-    chatButton.textContent = "Chat starten";
-    chatButton.addEventListener("click", () => openChat(character.id));
-
-    info.append(name, category, chatButton);
-    card.append(image, info);
-    container.appendChild(card);
+    container.appendChild(createCharacterCard(character));
   });
 }
-function renderMyCharacters() {
-  const container = $("myCharacterGrid");
-  if (!container) return;
 
-  const ownCharacters = characters.filter(character =>
-    !currentUser
-      ? character.owner === "local"
-      : character.owner === currentUser.id
-  );
-
-  container.innerHTML = "";
-
-  if (!ownCharacters.length) {
-    container.innerHTML = "<p>Du hast noch keine eigenen Charaktere.</p>";
-    return;
-  }
-
-  ownCharacters.forEach(character => {
-    const card = document.createElement("article");
-    card.className = "character-card";
-
-    const image = document.createElement("div");
-    image.className = "character-image";
-
-    if (character.image) {
-      image.style.backgroundImage = `url("${character.image}")`;
-    } else {
-      image.textContent = "✦";
-    }
-
-    const info = document.createElement("div");
-    info.className = "character-info";
-
-    const name = document.createElement("h3");
-    name.textContent = character.name;
-
-    const category = document.createElement("p");
-    category.textContent = character.category || "Eigener Charakter";
-
-    const chatButton = document.createElement("button");
-    chatButton.type = "button";
-    chatButton.textContent = "Chat starten";
-    chatButton.addEventListener("click", () => openChat(character.id));
-
-    info.append(name, category, chatButton);
-    card.append(image, info);
-    container.appendChild(card);
-  });
-}
-// NOIR SUCHE
 function renderSearchResults(query = "") {
   const container = $("searchResults");
   if (!container) return;
 
   const search = query.trim().toLowerCase();
 
-  const results = characters.filter(character => {
-    const name = (character.name || "").toLowerCase();
-    const description = (character.description || "").toLowerCase();
-    const category = (character.category || "").toLowerCase();
+  const results = getAllCharacters().filter(character => {
+    const searchable = [
+      character.name,
+      character.category,
+      character.personality,
+      character.background
+    ].join(" ").toLowerCase();
 
-    return !search ||
-      name.includes(search) ||
-      description.includes(search) ||
-      category.includes(search);
+    return searchable.includes(search);
   });
 
+  container.replaceChildren();
+
   if (!results.length) {
-    container.innerHTML = `
-      <p class="empty-state">Keine Charaktere gefunden.</p>
-    `;
+    container.innerHTML = '<p class="empty-state">Keine Charaktere gefunden.</p>';
     return;
   }
 
-  container.innerHTML = results.map(character => `
-    <article class="character-card">
-      <img
-        src="${character.image || "favicon.png"}"
-        alt=""
-        class="character-image"
-      >
-      <div class="character-info">
-        <h3>${escapeHTML(character.name || "Unbenannt")}</h3>
-        <p>${escapeHTML(character.category || "Allgemein")}</p>
-        <button class="primary-btn" data-chat-id="${escapeHTML(String(character.id))}">
-          Chat starten
-        </button>
-      </div>
-    </article>
-  `).join("");
-
-  container.querySelectorAll("[data-chat-id]").forEach(button => {
-    button.addEventListener("click", () => {
-      const character = characters.find(
-        item => String(item.id) === button.dataset.chatId
-      );
-     if (character) openChat(character.id);
-    });
+  results.forEach(character => {
+    container.appendChild(createCharacterCard(character));
   });
 }
-// 4. ANSICHTEN
+
 function renderMyCharacters() {
   const container = $("myCharacterGrid");
   if (!container) return;
 
+  const ownerId = currentUser?.id || "local";
+
   const ownCharacters = characters.filter(character =>
-    character.owner === (currentUser?.id || "local")
+    character.owner === ownerId ||
+    (!currentUser && character.owner === "local")
   );
 
-  container.innerHTML = "";
+  container.replaceChildren();
 
-  if (ownCharacters.length === 0) {
-    container.innerHTML = "<p>Du hast noch keine eigenen Charaktere.</p>";
+  if (!ownCharacters.length) {
+    container.innerHTML =
+      '<p class="empty-state">Du hast noch keine eigenen Charaktere.</p>';
     return;
   }
 
   ownCharacters.forEach(character => {
-    const card = document.createElement("article");
-    card.className = "character-card";
-
-    const image = document.createElement("div");
-    image.className = "character-image";
-
-    if (character.image) {
-      image.style.backgroundImage = `url("${character.image}")`;
-    } else {
-      image.textContent = "✦";
-    }
-
-    const info = document.createElement("div");
-    info.className = "character-info";
-
-    const name = document.createElement("h3");
-    name.textContent = character.name;
-
-    const category = document.createElement("p");
-    category.textContent = character.category || "Eigener Charakter";
-
-    const editButton = document.createElement("button");
-    editButton.type = "button";
-    editButton.textContent = "Bearbeiten";
-    editButton.addEventListener("click", () => {
-      openCharacterEditor(character.id);
-    });
-
-    const chatButton = document.createElement("button");
-    chatButton.type = "button";
-    chatButton.textContent = "Chat starten";
-    chatButton.addEventListener("click", () => {
-      openChat(character.id);
-    });
-
-    info.append(name, category, editButton, chatButton);
-    card.append(image, info);
-    container.appendChild(card);
+    container.appendChild(
+      createCharacterCard(character, { edit: true })
+    );
   });
 }
+
+
+/* 5. ANSICHTEN */
 
 function showView(viewName) {
   document.querySelectorAll(".view").forEach(view => {
@@ -386,15 +327,9 @@ function showView(viewName) {
   const bottomNav = document.querySelector(".bottom-nav");
 
   if (bottomNav) {
-  const isChat = viewName === "chat";
-
-bottomNav.hidden = isChat;
-bottomNav.style.display = isChat ? "none" : "flex";
-    bottomNav.style.setProperty(
-      "display",
-      viewName === "chat" ? "none" : "flex",
-      "important"
-    );
+    const isChat = viewName === "chat";
+    bottomNav.hidden = isChat;
+    bottomNav.style.display = isChat ? "none" : "flex";
   }
 
   document.querySelectorAll(".bottom-nav button").forEach(button => {
@@ -414,25 +349,40 @@ bottomNav.style.display = isChat ? "none" : "flex";
         : "<p>Du bist noch nicht angemeldet.</p>";
     }
   }
+
+  if (viewName === "chats") renderChatList();
+  if (viewName === "home") renderCharacters();
 }
 
 
+/* 6. CHARAKTER ERSTELLEN UND BEARBEITEN */
 
-
-// 5. CHARAKTER ERSTELLEN UND BEARBEITEN
 function openCharacterEditor(id = null) {
-  const character = characters.find(item => item.id === id);
+  const character = id ? characters.find(item => item.id === id) : null;
 
-  $("editorTitle").textContent =
-    character ? "Charakter bearbeiten" : "Charakter erstellen";
+  if (id && !character) {
+    showToast("Charakter nicht gefunden.");
+    return;
+  }
 
-  $("editId").value = character?.id || "";
-  $("charName").value = character?.name || "";
-  $("charCategory").value = character?.category || "Eigene";
-  $("charAge").value = character?.age || 25;
-  $("charPersonality").value = character?.personality || "";
-  $("charBackground").value = character?.background || "";
-  $("charGreeting").value = character?.greeting || "";
+  const fields = {
+    editorTitle: character ? "Charakter bearbeiten" : "Charakter erstellen",
+    editId: character?.id || "",
+    charName: character?.name || "",
+    charCategory: character?.category || "Eigene",
+    charAge: character?.age || 25,
+    charPersonality: character?.personality || "",
+    charBackground: character?.background || "",
+    charGreeting: character?.greeting || ""
+  };
+
+  Object.entries(fields).forEach(([id, value]) => {
+    const element = $(id);
+    if (element) {
+      if (id === "editorTitle") element.textContent = value;
+      else element.value = value;
+    }
+  });
 
   const publicCheckbox = $("charPublic");
   if (publicCheckbox) {
@@ -441,14 +391,18 @@ function openCharacterEditor(id = null) {
 
   uploadedImage = character?.image || null;
 
-  if ($("previewAvatar")) {
-    $("previewAvatar").textContent = uploadedImage ? "" : "✨";
-    $("previewAvatar").style.backgroundImage = uploadedImage
+  const preview = $("previewAvatar");
+  if (preview) {
+    preview.textContent = uploadedImage ? "" : "✨";
+    preview.style.backgroundImage = uploadedImage
       ? `url("${uploadedImage}")`
       : "";
   }
 
-  $("deleteChar").style.display = character ? "block" : "none";
+  const deleteButton = $("deleteChar");
+  if (deleteButton) {
+    deleteButton.style.display = character ? "block" : "none";
+  }
 
   openDialog("editorDialog");
 }
@@ -456,72 +410,91 @@ function openCharacterEditor(id = null) {
 function saveCharacter(event) {
   event.preventDefault();
 
-  const id = $("editId").value || makeId();
+  const name = $("charName")?.value.trim() || "";
 
-  const character = {
-    id,
-    name: $("charName").value.trim(),
-    category: $("charCategory").value,
-    age: Number($("charAge").value) || 25,
-    personality: $("charPersonality").value.trim(),
-    background: $("charBackground").value.trim(),
-    greeting: $("charGreeting").value.trim(),
-    image: uploadedImage || "",
-    isPublic: !!$("charPublic")?.checked,
-    owner: currentUser?.id || "local"
-  };
-
-  if (!character.name) {
+  if (!name) {
     showToast("Bitte gib deinem Charakter einen Namen.");
     return;
   }
 
+  const id = $("editId")?.value || makeId();
+  const existing = characters.find(item => item.id === id);
+
+  const character = {
+    id,
+    name,
+    category: $("charCategory")?.value || "Eigene",
+    age: Number($("charAge")?.value) || 25,
+    personality: $("charPersonality")?.value.trim() || "",
+    background: $("charBackground")?.value.trim() || "",
+    greeting: $("charGreeting")?.value.trim() || "",
+    image: uploadedImage || "",
+    isPublic: !!$("charPublic")?.checked,
+    owner: existing?.owner || currentUser?.id || "local"
+  };
+
   const index = characters.findIndex(item => item.id === id);
 
-  if (index >= 0) {
-    characters[index] = character;
-  } else {
-    characters.push(character);
+  if (index >= 0) characters[index] = character;
+  else characters.push(character);
+
+  saveAll();
+  closeDialog("editorDialog");
+  renderCharacters();
+  renderMyCharacters();
+  renderSearchResults($("globalSearchInput")?.value || "");
+  showToast("Charakter gespeichert.");
+}
+
+function deleteCharacter() {
+  const id = $("editId")?.value;
+  if (!id) return;
+
+  if (!confirm("Möchtest du diesen Charakter wirklich löschen?")) return;
+
+  characters = characters.filter(item => String(item.id) !== String(id));
+
+  delete chats[id];
+  delete memories[id];
+  delete chatSettings[id];
+
+  Object.keys(chatRecords).forEach(sessionId => {
+    if (String(chatRecords[sessionId].characterId) === String(id)) {
+      delete chats[chatRecords[sessionId].messagesKey || sessionId];
+      delete chatRecords[sessionId];
+    }
+  });
+
+  if (activeCharacter?.id === id) {
+    activeCharacter = null;
+    activeChatId = null;
+    showView("home");
   }
 
   saveAll();
   closeDialog("editorDialog");
   renderCharacters();
   renderMyCharacters();
-  showToast("Charakter gespeichert.");
-}
-
-function deleteCharacter() {
-  const id = $("editId").value;
-  if (!id) return;
-
-  if (!confirm("Möchtest du diesen Charakter wirklich löschen?")) return;
-
-  characters = characters.filter(item => item.id !== id);
-  delete chats[id];
-  delete memories[id];
-  delete chatSettings[id];
-
-  saveAll();
-  closeDialog("editorDialog");
-  renderCharacters();
-  renderMyCharacters();
+  renderChatList();
   showToast("Charakter gelöscht.");
 }
 
 
-// 6. BILDER
+/* 7. BILDER */
+
 function handleAvatarUpload(event) {
   const file = event.target.files?.[0];
   if (!file) return;
 
   if (!file.type.startsWith("image/")) {
     showToast("Bitte wähle eine Bilddatei.");
+    event.target.value = "";
     return;
   }
 
   if (file.size > 2 * 1024 * 1024) {
     showToast("Das Bild darf maximal 2 MB groß sein.");
+    event.target.value = "";
     return;
   }
 
@@ -530,19 +503,21 @@ function handleAvatarUpload(event) {
   reader.onload = () => {
     uploadedImage = reader.result;
 
-    if ($("previewAvatar")) {
-      $("previewAvatar").textContent = "";
-      $("previewAvatar").style.backgroundImage =
-        `url("${uploadedImage}")`;
+    const preview = $("previewAvatar");
+    if (preview) {
+      preview.textContent = "";
+      preview.style.backgroundImage = `url("${uploadedImage}")`;
+      preview.style.backgroundSize = "cover";
+      preview.style.backgroundPosition = "center";
     }
   };
 
+  reader.onerror = () => showToast("Bild konnte nicht geladen werden.");
   reader.readAsDataURL(file);
 }
 
 
-
-// 7. CHAT – mehrere getrennte Unterhaltungen
+/* 8. CHAT-VERWALTUNG */
 
 function getChatMessages(sessionId) {
   const record = chatRecords[sessionId];
@@ -554,15 +529,11 @@ function getChatMessages(sessionId) {
   return chats[key];
 }
 
-// Alte Unterhaltungen übernehmen, ohne Nachrichten zu löschen
 function migrateLegacyChats() {
   Object.keys(chats).forEach(key => {
     if (!Array.isArray(chats[key])) return;
 
-    const character = getAllCharacters().find(
-      item => String(item.id) === String(key)
-    );
-
+    const character = findCharacter(key);
     if (!character) return;
 
     const alreadyMigrated = Object.values(chatRecords).some(
@@ -587,7 +558,6 @@ function migrateLegacyChats() {
   saveAll();
 }
 
-// Neuen Chat anlegen
 function createChatRecord(character) {
   const sessionId = makeId();
 
@@ -606,7 +576,9 @@ function createChatRecord(character) {
   return sessionId;
 }
 
-// Supabase-Chat für genau diese Unterhaltung erstellen
+
+/* 9. SUPABASE CHAT-SPEICHERUNG */
+
 async function ensureCloudChat(sessionId) {
   if (!supabaseClient || !currentUser) {
     throw new Error("Bitte melde dich zuerst an.");
@@ -617,10 +589,7 @@ async function ensureCloudChat(sessionId) {
 
   if (record.cloudId) return record.cloudId;
 
-  const character = getAllCharacters().find(
-    item => String(item.id) === String(record.characterId)
-  );
-
+  const character = findCharacter(record.characterId);
   if (!character) throw new Error("Charakter nicht gefunden.");
 
   const { data, error } = await supabaseClient
@@ -641,7 +610,6 @@ async function ensureCloudChat(sessionId) {
   return data.id;
 }
 
-// Nachricht in genau diesem Cloud-Chat speichern
 async function saveCloudMessage(sessionId, message) {
   const chatId = await ensureCloudChat(sessionId);
 
@@ -668,7 +636,6 @@ async function saveCloudMessage(sessionId, message) {
   saveAll();
 }
 
-// Alle Cloud-Unterhaltungen laden
 async function loadCloudChats() {
   if (!supabaseClient || !currentUser) return;
 
@@ -681,10 +648,7 @@ async function loadCloudChats() {
   if (error) throw error;
 
   for (const cloudChat of cloudChats || []) {
-    const character = getAllCharacters().find(
-      item => String(item.id) === String(cloudChat.character_id)
-    );
-
+    const character = findCharacter(cloudChat.character_id);
     if (!character) continue;
 
     let sessionId = Object.keys(chatRecords).find(
@@ -735,11 +699,11 @@ async function loadCloudChats() {
   saveAll();
   renderChatList();
 
-  if (activeChatId && chatRecords[activeChatId]) {
-    renderChatMessages();
-  }
+  if (activeChatId) renderChatMessages();
 }
 
+
+/* 10. CHATS UMBENENNEN UND LÖSCHEN */
 
 async function renameChat(sessionId) {
   const record = chatRecords[sessionId];
@@ -815,14 +779,10 @@ function renderChatList() {
   const container = $("chatList");
   if (!container) return;
 
-  container.innerHTML = "";
+  container.replaceChildren();
 
   const sessions = Object.values(chatRecords)
-    .filter(record =>
-      getAllCharacters().some(character =>
-        String(character.id) === String(record.characterId)
-      )
-    )
+    .filter(record => findCharacter(record.characterId))
     .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
 
   if (!sessions.length) {
@@ -832,9 +792,7 @@ function renderChatList() {
   }
 
   sessions.forEach(record => {
-    const character = getAllCharacters().find(
-      item => String(item.id) === String(record.characterId)
-    );
+    const character = findCharacter(record.characterId);
     if (!character) return;
 
     const messages = getChatMessages(record.id);
@@ -869,24 +827,17 @@ function renderChatList() {
 
     details.append(name, preview);
     openButton.append(avatar, details);
-
-    openButton.addEventListener("click", () => {
-      openChatSession(record.id);
-    });
+    openButton.addEventListener("click", () => openChatSession(record.id));
 
     const renameButton = document.createElement("button");
     renameButton.type = "button";
     renameButton.textContent = "Umbenennen";
-    renameButton.addEventListener("click", () => {
-      renameChat(record.id);
-    });
+    renameButton.addEventListener("click", () => renameChat(record.id));
 
     const deleteButton = document.createElement("button");
     deleteButton.type = "button";
     deleteButton.textContent = "Löschen";
-    deleteButton.addEventListener("click", () => {
-      deleteChatSession(record.id);
-    });
+    deleteButton.addEventListener("click", () => deleteChatSession(record.id));
 
     item.append(openButton, renameButton, deleteButton);
     container.appendChild(item);
@@ -900,10 +851,7 @@ function openChatSession(sessionId) {
     return;
   }
 
-  const character = getAllCharacters().find(
-    item => String(item.id) === String(record.characterId)
-  );
-
+  const character = findCharacter(record.characterId);
   if (!character) {
     showToast("Der zugehörige Charakter wurde nicht gefunden.");
     return;
@@ -912,21 +860,21 @@ function openChatSession(sessionId) {
   activeChatId = sessionId;
   activeCharacter = character;
 
-  $("chatName").textContent = character.name;
-  $("chatAvatar").textContent = character.image ? "" : "✦";
-  $("chatAvatar").style.backgroundImage = character.image
-    ? `url("${character.image}")`
-    : "";
+  if ($("chatName")) $("chatName").textContent = character.name;
+
+  if ($("chatAvatar")) {
+    $("chatAvatar").textContent = character.image ? "" : "✦";
+    $("chatAvatar").style.backgroundImage = character.image
+      ? `url("${character.image}")`
+      : "";
+  }
 
   renderChatMessages();
   showView("chat");
 }
 
-// Über den Charakter immer eine neue Unterhaltung starten
 function openChat(characterId) {
-  const character = getAllCharacters().find(
-    item => String(item.id) === String(characterId)
-  );
+  const character = findCharacter(characterId);
 
   if (!character) {
     showToast("Charakter nicht gefunden.");
@@ -938,13 +886,15 @@ function openChat(characterId) {
   renderChatList();
 }
 
-// Nachrichten anzeigen
+
+/* 11. NACHRICHTEN ANZEIGEN */
+
 function renderChatMessages() {
   const container = $("chatMessages");
   if (!container || !activeCharacter || !activeChatId) return;
 
   const messages = getChatMessages(activeChatId);
-  container.innerHTML = "";
+  container.replaceChildren();
 
   if (!messages.length) {
     const welcome = document.createElement("div");
@@ -956,8 +906,7 @@ function renderChatMessages() {
     messages.forEach(message => {
       const bubble = document.createElement("div");
       bubble.className =
-        "message " +
-        (message.role === "user" ? "user" : "assistant");
+        "message " + (message.role === "user" ? "user" : "assistant");
       bubble.textContent = message.content;
       container.appendChild(bubble);
     });
@@ -966,7 +915,9 @@ function renderChatMessages() {
   container.scrollTop = container.scrollHeight;
 }
 
-// Einstellungen des jeweiligen Charakters
+
+/* 12. CHAT-EINSTELLUNGEN UND GEDÄCHTNIS */
+
 function getCharacterPreferences(id) {
   return {
     ...settings,
@@ -976,6 +927,12 @@ function getCharacterPreferences(id) {
 
 function buildSystemPrompt(character) {
   const prefs = getCharacterPreferences(character.id);
+
+  const lengthInstructions = {
+    kurz: "Antworte kurz und knapp.",
+    normal: "Antworte mit einer natürlichen mittleren Länge.",
+    lang: "Antworte ausführlich und mit vielen Details."
+  };
 
   return `
 Du bist ${character.name}, ein fiktiver Charakter in NOIR AI.
@@ -992,152 +949,13 @@ ${memories[character.id] || "Noch keine gespeicherten Informationen."}
 Antworte auf Deutsch, sofern die Unterhaltung keine andere Sprache verlangt.
 Bleibe in deiner Rolle und reagiere natürlich und einfühlsam.
 Erfinde keine realen persönlichen Daten.
-Stil: ${prefs.style}.
-Antwortlänge: ${prefs.responseLength}.
-Story-Modus: ${prefs.storyMode ? "Aktiv" : "Aus"}.
+Schreibstil: ${prefs.style || "Natürlich"}.
+${lengthInstructions[prefs.responseLength] || lengthInstructions.normal}
+Kreativität: ${prefs.creativity}%.
+Geschichtenmodus: ${prefs.storyMode ? "Aktiv. Erzähle Szenen lebendig und atmosphärisch." : "Aus."}
 `;
 }
 
-// KI-Verbindung über Supabase Edge Function
-async function noirAI(messages, temperature = 0.85) {
-  if (!supabaseClient) {
-    throw new Error("Supabase ist nicht verbunden. Bitte überprüfe deine Konfiguration.");
-  }
-
-  if (!currentUser) {
-    throw new Error("Bitte melde dich zuerst an.");
-  }
-
-  const { data, error } = await supabaseClient.functions.invoke(
-    "noir-chat",
-    {
-      body: {
-        messages,
-        temperature: Math.min(1, Math.max(0, Number(temperature)))
-      }
-    }
-  );
-
-  if (error) {
-  console.error("NOIR Server:", error);
-
-  let details = "";
-
-  try {
-    if (error.context) {
-      const response = await error.context.json();
-      console.error("NOIR Server-Details:", response);
-      details = response.error || response.message || JSON.stringify(response);
-    }
-  } catch (readError) {
-    console.error("Fehlerdetails konnten nicht gelesen werden:", readError);
-  }
-
-  throw new Error(
-    details || "Die Verbindung zur KI ist fehlgeschlagen. Siehe Konsole."
-  );
-}
-
-  if (data?.error) throw new Error(data.error);
-  if (!data?.answer) throw new Error("Die KI hat keine Antwort zurückgegeben.");
-
-  return data.answer;
-}
-
-// Nachricht senden und Antwort speichern
-async function sendMessage(event) {
-  event.preventDefault();
-
-  if (isSending || !activeCharacter || !activeChatId) return;
-
-  const input = $("messageInput");
-  const content = input.value.trim();
-
-  if (!content) return;
-
-  if (!currentUser) {
-    showToast("Bitte melde dich an, um mit NOIR AI zu chatten.");
-    openDialog("authDialog");
-    return;
-  }
-
-  const character = activeCharacter;
-  const sessionId = activeChatId;
-  const messages = getChatMessages(sessionId);
-
-  const userMessage = {
-    role: "user",
-    content,
-    time: Date.now()
-  };
-
-  messages.push(userMessage);
-
-  const record = chatRecords[sessionId];
-  record.updatedAt = Date.now();
-
-  input.value = "";
-  saveAll();
-  renderChatMessages();
-  renderChatList();
-
-  isSending = true;
-  $("sendBtn").disabled = true;
-  $("sendBtn").textContent = "…";
-
-  const typing = document.createElement("div");
-  typing.className = "message assistant typing";
-  typing.textContent = "NOIR schreibt …";
-  $("chatMessages").appendChild(typing);
-
-  try {
-    await saveCloudMessage(sessionId, userMessage);
-
-    const prefs = getCharacterPreferences(character.id);
-
-    const apiMessages = [
-      { role: "system", content: buildSystemPrompt(character) },
-      ...messages.slice(-30).map(message => ({
-        role: message.role,
-        content: message.content
-      }))
-    ];
-
-    const answer = await noirAI(
-      apiMessages,
-      Number(prefs.creativity) / 100
-    );
-
-    const assistantMessage = {
-      role: "assistant",
-      content: answer,
-      time: Date.now()
-    };
-
-    messages.push(assistantMessage);
-    record.updatedAt = Date.now();
-
-    await saveCloudMessage(sessionId, assistantMessage);
-
-    saveAll();
-    renderChatList();
-
-  } catch (error) {
-    console.error("NOIR Chat-Fehler:", error);
-    showToast(error.message || "Ein Fehler ist aufgetreten.");
-  } finally {
-    isSending = false;
-    $("sendBtn").disabled = false;
-    $("sendBtn").textContent = "➤";
-    renderChatMessages();
-    renderChatList();
-  }
-}
-
-// Alte lokale Chats übernehmen
-migrateLegacyChats();
-
-// 8. CHAT-EINSTELLUNGEN
 function renderChatSettings() {
   if (!activeCharacter) return;
 
@@ -1174,7 +992,7 @@ function renderChatSettings() {
 
     <label>
       <input id="storyMode" type="checkbox">
-      Story-Modus aktivieren
+      Geschichtenmodus AN/AUS
     </label>
 
     <h3>Charakter-Gedächtnis</h3>
@@ -1184,8 +1002,8 @@ function renderChatSettings() {
     <button type="button" id="saveChatSettings">Einstellungen speichern</button>
   `;
 
-  $("responseLength").value = prefs.responseLength;
-  $("responseStyle").value = prefs.style;
+  $("responseLength").value = prefs.responseLength || "normal";
+  $("responseStyle").value = prefs.style || "Natürlich";
   $("storyMode").checked = !!prefs.storyMode;
   $("chatMemory").value = memories[activeCharacter.id] || "";
 
@@ -1210,7 +1028,8 @@ function renderChatSettings() {
 }
 
 
-// 9. ALLGEMEINE EINSTELLUNGEN
+/* 13. ALLGEMEINE EINSTELLUNGEN */
+
 function renderGeneralSettings() {
   const container = $("generalSettings");
   if (!container) return;
@@ -1219,7 +1038,7 @@ function renderGeneralSettings() {
     <h3>Standard-Einstellungen</h3>
 
     <label>
-      Standard-Kreativität: ${settings.creativity}%
+      Standard-Kreativität: <span id="defaultCreativityValue">${settings.creativity}</span>%
       <input id="defaultCreativity" type="range"
         min="0" max="100" value="${settings.creativity}">
     </label>
@@ -1250,6 +1069,10 @@ function renderGeneralSettings() {
   $("defaultLength").value = settings.responseLength;
   $("defaultStyle").value = settings.style;
 
+  $("defaultCreativity").addEventListener("input", event => {
+    $("defaultCreativityValue").textContent = event.target.value;
+  });
+
   $("saveGeneralSettings").onclick = () => {
     settings.creativity = Number($("defaultCreativity").value);
     settings.responseLength = $("defaultLength").value;
@@ -1262,11 +1085,175 @@ function renderGeneralSettings() {
 }
 
 
-// 10. ADMIN-STATUS
+/* 14. KI-VERBINDUNG */
+
+async function noirAI(messages, temperature = 0.85) {
+  if (!supabaseClient) {
+    throw new Error("Supabase ist nicht verbunden.");
+  }
+
+  if (!currentUser) {
+    throw new Error("Bitte melde dich zuerst an.");
+  }
+
+  const { data, error } = await supabaseClient.functions.invoke(
+    "noir-chat",
+    {
+      body: {
+        messages,
+        temperature: Math.min(1, Math.max(0, Number(temperature)))
+      }
+    }
+  );
+
+  if (error) {
+    console.error("NOIR Server:", error);
+
+    let details = "";
+
+    try {
+      if (error.context) {
+        const response = await error.context.json();
+        console.error("NOIR Server-Details:", response);
+        details = response.error || response.message || "";
+      }
+    } catch (readError) {
+      console.error("Fehlerdetails konnten nicht gelesen werden:", readError);
+    }
+
+    throw new Error(
+      details || "Die Verbindung zur KI ist fehlgeschlagen."
+    );
+  }
+
+  if (data?.error) throw new Error(data.error);
+  if (!data?.answer) {
+    throw new Error("Die KI hat keine Antwort zurückgegeben.");
+  }
+
+  return data.answer;
+}
+
+
+/* 15. NACHRICHT SENDEN */
+
+async function sendMessage(event) {
+  event.preventDefault();
+
+  if (isSending || !activeCharacter || !activeChatId) return;
+
+  const input = $("messageInput");
+  const sendButton = $("sendBtn");
+
+  if (!input || !sendButton) {
+    showToast("Chat-Eingabefeld wurde nicht gefunden.");
+    return;
+  }
+
+  const content = input.value.trim();
+  if (!content) return;
+
+  if (!currentUser) {
+    showToast("Bitte melde dich an, um mit NOIR AI zu chatten.");
+    openDialog("authDialog");
+    return;
+  }
+
+  const character = activeCharacter;
+  const sessionId = activeChatId;
+  const messages = getChatMessages(sessionId);
+
+  const userMessage = {
+    role: "user",
+    content,
+    time: Date.now()
+  };
+
+  messages.push(userMessage);
+
+  const record = chatRecords[sessionId];
+  record.updatedAt = Date.now();
+
+  input.value = "";
+  saveAll();
+  renderChatMessages();
+  renderChatList();
+
+  isSending = true;
+  sendButton.disabled = true;
+  sendButton.textContent = "…";
+
+  const typing = document.createElement("div");
+  typing.className = "message assistant typing";
+  typing.textContent = "NOIR schreibt …";
+  $("chatMessages")?.appendChild(typing);
+
+  try {
+    const prefs = getCharacterPreferences(character.id);
+
+    const apiMessages = [
+      { role: "system", content: buildSystemPrompt(character) },
+      ...messages.slice(-30).map(message => ({
+        role: message.role,
+        content: message.content
+      }))
+    ];
+
+    // KI zuerst aufrufen. Ein Speicherfehler soll den KI-Aufruf
+    // nicht verhindern.
+    const answer = await noirAI(
+      apiMessages,
+      Number(prefs.creativity) / 100
+    );
+
+    const assistantMessage = {
+      role: "assistant",
+      content: answer,
+      time: Date.now()
+    };
+
+    messages.push(assistantMessage);
+    record.updatedAt = Date.now();
+    saveAll();
+
+    // Cloud-Speicherung getrennt behandeln.
+    try {
+      await saveCloudMessage(sessionId, userMessage);
+      await saveCloudMessage(sessionId, assistantMessage);
+    } catch (cloudError) {
+      console.error("Cloud-Speicherung fehlgeschlagen:", cloudError);
+      showToast("Antwort erhalten. Cloud-Speicherung fehlgeschlagen.");
+    }
+
+  } catch (error) {
+    console.error("NOIR Chat-Fehler:", error);
+
+    // Fehlgeschlagene Anfrage aus dem lokalen Verlauf entfernen.
+    const lastIndex = messages.lastIndexOf(userMessage);
+    if (lastIndex >= 0) messages.splice(lastIndex, 1);
+
+    saveAll();
+    showToast(error.message || "Ein Fehler ist aufgetreten.");
+  } finally {
+    isSending = false;
+    sendButton.disabled = false;
+    sendButton.textContent = "➤";
+
+    renderChatMessages();
+    renderChatList();
+  }
+}
+
+
+/* 16. ADMIN */
+
 async function checkAdmin() {
   isAdmin = false;
 
-  if (!supabaseClient || !currentUser) return;
+  if (!supabaseClient || !currentUser) {
+    renderAdminSettings();
+    return;
+  }
 
   try {
     const { data, error } = await supabaseClient
@@ -1275,7 +1262,11 @@ async function checkAdmin() {
       .eq("user_id", currentUser.id)
       .maybeSingle();
 
-    if (!error && data) isAdmin = true;
+    if (error) {
+      console.warn("Admin-Prüfung:", error.message);
+    } else {
+      isAdmin = !!data;
+    }
   } catch (error) {
     console.warn("Admin-Prüfung fehlgeschlagen:", error);
   }
@@ -1287,7 +1278,7 @@ function renderAdminSettings() {
   const container = $("adminSettings");
   if (!container) return;
 
-  container.innerHTML = "";
+  container.replaceChildren();
 
   if (!isAdmin) return;
 
@@ -1295,21 +1286,23 @@ function renderAdminSettings() {
   heading.textContent = "NOIR Administration";
 
   const info = document.createElement("p");
-  info.textContent = "Du bist als Administrator angemeldet. Die zentrale KI-Verbindung wird sicher über den NOIR-Server verwaltet.";
+  info.textContent =
+    "Du bist als Administrator angemeldet.";
 
   container.append(heading, info);
 }
 
 
-// 11. ANMELDUNG
+/* 17. ANMELDUNG UND REGISTRIERUNG */
+
 async function signIn() {
   if (!supabaseClient) {
     showToast("Supabase ist nicht eingerichtet.");
     return;
   }
 
-  const email = $("authEmail").value.trim();
-  const password = $("authPassword").value;
+  const email = $("authEmail")?.value.trim();
+  const password = $("authPassword")?.value;
 
   if (!email || !password) {
     showToast("Bitte E-Mail und Passwort eingeben.");
@@ -1333,10 +1326,10 @@ async function signIn() {
 async function signUp() {
   if (!supabaseClient) return;
 
-  const email = $("authEmail").value.trim();
-  const password = $("authPassword").value;
+  const email = $("authEmail")?.value.trim();
+  const password = $("authPassword")?.value;
 
-  if (!email || password.length < 6) {
+  if (!email || !password || password.length < 6) {
     showToast("Bitte E-Mail und ein Passwort mit mindestens 6 Zeichen eingeben.");
     return;
   }
@@ -1387,49 +1380,78 @@ function updateAccountUI() {
   button.title = currentUser
     ? "Angemeldet: " + currentUser.email
     : "Anmelden";
+
+  button.setAttribute(
+    "aria-label",
+    currentUser ? "Konto – angemeldet" : "Anmelden"
+  );
 }
 
 async function initAuth() {
   if (!supabaseClient) {
+    console.error("Supabase SDK oder Konfiguration fehlt.");
     showToast("Supabase konnte nicht geladen werden.");
     return;
   }
 
-  const { data } = await supabaseClient.auth.getSession();
-  currentUser = data.session?.user || null;
+  const { data, error } = await supabaseClient.auth.getSession();
 
+  if (error) {
+    console.error("Session konnte nicht geladen werden:", error);
+  }
+
+  currentUser = data?.session?.user || null;
   updateAccountUI();
   await checkAdmin();
 
-  supabaseClient.auth.onAuthStateChange(async (_event, session) => {
+  supabaseClient.auth.onAuthStateChange((_event, session) => {
     currentUser = session?.user || null;
     updateAccountUI();
-    await checkAdmin();
+
+    // Nach dem Auth-Event keine langen Aufgaben direkt
+    // innerhalb des Auth-Callbacks ausführen.
+    setTimeout(async () => {
+      await checkAdmin();
+
+      if (currentUser) {
+        try {
+          await loadCloudChats();
+        } catch (error) {
+          console.error("Cloud-Chats:", error);
+        }
+      }
+
+      renderChatList();
+      renderMyCharacters();
+    }, 0);
   });
 }
 
 
-// 12. EVENTS
+/* 18. EVENTS */
+
 function bindEvents() {
   $("homeLogo")?.addEventListener("click", event => {
     event.preventDefault();
     showView("home");
   });
-$("newChatBtn")?.addEventListener("click", () => {
-  showView("home");
-  showToast("Wähle einen Charakter aus, um einen neuen Chat zu starten.");
-});
-    $("homeTab")?.addEventListener("click", () => showView("home"));
+
+  $("newChatBtn")?.addEventListener("click", () => {
+    showView("home");
+    showToast("Wähle einen Charakter aus, um einen neuen Chat zu starten.");
+  });
+
+  $("homeTab")?.addEventListener("click", () => showView("home"));
 
   $("searchTab")?.addEventListener("click", () => {
     renderSearchResults($("globalSearchInput")?.value || "");
     showView("search");
   });
-   
-$("globalSearchInput")?.addEventListener("input", (event) => {
-  renderSearchResults(event.target.value);
-});
-   
+
+  $("globalSearchInput")?.addEventListener("input", event => {
+    renderSearchResults(event.target.value);
+  });
+
   $("createTab")?.addEventListener("click", () => {
     openCharacterEditor();
   });
@@ -1470,7 +1492,6 @@ $("globalSearchInput")?.addEventListener("input", (event) => {
   });
 
   $("avatarUpload")?.addEventListener("change", handleAvatarUpload);
-
   $("searchInput")?.addEventListener("input", renderCharacters);
 
   $("categoryList")?.addEventListener("click", event => {
@@ -1508,31 +1529,45 @@ $("globalSearchInput")?.addEventListener("input", (event) => {
 
   document.querySelectorAll(".close").forEach(button => {
     button.addEventListener("click", () => {
-      const dialog = button.closest("dialog");
-      if (dialog) dialog.close();
+      button.closest("dialog")?.close();
     });
   });
 }
 
 
-// 13. START
-async function initNOIR() {
-  bindEvents();
-  renderCharacters();
-  renderMyCharacters();
-  renderGeneralSettings();
+/* 19. APP STARTEN */
 
-  await initAuth();
-if (currentUser) {
+async function initNOIR() {
   try {
-    await loadCloudChats();
+    migrateLegacyChats();
+
+    bindEvents();
+    renderCharacters();
+    renderMyCharacters();
+    renderGeneralSettings();
+    renderChatList();
+
+    await initAuth();
+
+    if (currentUser) {
+      try {
+        await loadCloudChats();
+      } catch (error) {
+        console.error("Cloud-Chats konnten nicht geladen werden:", error);
+      }
+    }
+
+    renderChatList();
+
+    console.log("NOIR AI erfolgreich initialisiert.");
   } catch (error) {
-    console.error("Cloud-Chats konnten nicht geladen werden:", error);
+    console.error("NOIR Startfehler:", error);
+    showToast("NOIR konnte nicht vollständig gestartet werden.");
   }
 }
 
-renderChatList();
-  console.log("NOIR AI erfolgreich initialisiert.");
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initNOIR, { once: true });
+} else {
+  initNOIR();
 }
-
-document.addEventListener("DOMContentLoaded", initNOIR);
