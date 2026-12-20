@@ -729,3 +729,12 @@ dialog::backdrop {
 .chat-delete:hover {
   background: #342943;
 }
+/* Navigation im Chat ausblenden */
+#app:has(#chatView.active) .bottom-nav {
+  display: none !important;
+}
+
+/* Navigation in den Hauptbereichen anzeigen */
+#app:not(:has(#chatView.active)) .bottom-nav {
+  display: flex;
+}
