@@ -386,8 +386,10 @@ function showView(viewName) {
   const bottomNav = document.querySelector(".bottom-nav");
 
   if (bottomNav) {
-    bottomNav.hidden = true;
-bottomNav.style.display = "none";
+  const isChat = viewName === "chat";
+
+bottomNav.hidden = isChat;
+bottomNav.style.display = isChat ? "none" : "flex";
     bottomNav.style.setProperty(
       "display",
       viewName === "chat" ? "none" : "flex",
