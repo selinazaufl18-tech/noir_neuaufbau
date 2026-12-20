@@ -738,3 +738,6 @@ dialog::backdrop {
 #app:not(:has(#chatView.active)) .bottom-nav {
   display: flex;
 }
+.bottom-nav[hidden] {
+  display: none !important;
+}
