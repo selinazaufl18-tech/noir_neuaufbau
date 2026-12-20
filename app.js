@@ -262,7 +262,57 @@ function renderMyCharacters() {
     container.appendChild(card);
   });
 }
+// NOIR SUCHE
+function renderSearchResults(query = "") {
+  const container = $("searchResults");
+  if (!container) return;
 
+  const search = query.trim().toLowerCase();
+
+  const results = characters.filter(character => {
+    const name = (character.name || "").toLowerCase();
+    const description = (character.description || "").toLowerCase();
+    const category = (character.category || "").toLowerCase();
+
+    return !search ||
+      name.includes(search) ||
+      description.includes(search) ||
+      category.includes(search);
+  });
+
+  if (!results.length) {
+    container.innerHTML = `
+      <p class="empty-state">Keine Charaktere gefunden.</p>
+    `;
+    return;
+  }
+
+  container.innerHTML = results.map(character => `
+    <article class="character-card">
+      <img
+        src="${character.image || "favicon.png"}"
+        alt=""
+        class="character-image"
+      >
+      <div class="character-info">
+        <h3>${escapeHTML(character.name || "Unbenannt")}</h3>
+        <p>${escapeHTML(character.category || "Allgemein")}</p>
+        <button class="primary-btn" data-chat-id="${escapeHTML(String(character.id))}">
+          Chat starten
+        </button>
+      </div>
+    </article>
+  `).join("");
+
+  container.querySelectorAll("[data-chat-id]").forEach(button => {
+    button.addEventListener("click", () => {
+      const character = characters.find(
+        item => String(item.id) === button.dataset.chatId
+      );
+     if (character) openChat(character.id);
+    });
+  });
+}
 // 4. ANSICHTEN
 function renderMyCharacters() {
   const container = $("myCharacterGrid");
