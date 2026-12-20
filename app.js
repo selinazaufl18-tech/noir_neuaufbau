@@ -501,19 +501,38 @@ function bindCharacterEditor() {
   const form = $("editorForm");
 
   if (form) {
-    form.addEventListener("submit", saveCharacter);
+    form.onsubmit = function(event) {
+      event.preventDefault();
+      saveCharacter(event);
+    };
+  } else {
+    console.error("NOIR: editorForm wurde nicht gefunden.");
+  }
+
+  const saveButton = form?.querySelector('button[type="submit"]');
+
+  if (saveButton) {
+    saveButton.onclick = function(event) {
+      event.preventDefault();
+
+      if (form.requestSubmit) {
+        form.requestSubmit();
+      } else {
+        saveCharacter(event);
+      }
+    };
+  } else {
+    console.error("NOIR: Speichern-Button wurde nicht gefunden.");
   }
 
   document.querySelectorAll(".closeEditor").forEach(button => {
-    button.addEventListener("click", () => {
-      $("editorDialog")?.close();
-    });
+    button.onclick = () => $("editorDialog")?.close();
   });
 
   const imageInput = $("avatarUpload");
 
   if (imageInput) {
-    imageInput.addEventListener("change", () => {
+    imageInput.onchange = () => {
       const file = imageInput.files?.[0];
       if (!file) return;
 
@@ -537,10 +556,9 @@ function bindCharacterEditor() {
       };
 
       reader.readAsDataURL(file);
-    });
+    };
   }
 }
-
 function saveCharacter(event) {
   event?.preventDefault();
 
