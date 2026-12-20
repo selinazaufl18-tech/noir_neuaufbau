@@ -213,7 +213,55 @@ function renderCharacters() {
     container.appendChild(card);
   });
 }
+function renderMyCharacters() {
+  const container = $("myCharacterGrid");
+  if (!container) return;
 
+  const ownCharacters = characters.filter(character =>
+    !currentUser
+      ? character.owner === "local"
+      : character.owner === currentUser.id
+  );
+
+  container.innerHTML = "";
+
+  if (!ownCharacters.length) {
+    container.innerHTML = "<p>Du hast noch keine eigenen Charaktere.</p>";
+    return;
+  }
+
+  ownCharacters.forEach(character => {
+    const card = document.createElement("article");
+    card.className = "character-card";
+
+    const image = document.createElement("div");
+    image.className = "character-image";
+
+    if (character.image) {
+      image.style.backgroundImage = `url("${character.image}")`;
+    } else {
+      image.textContent = "✦";
+    }
+
+    const info = document.createElement("div");
+    info.className = "character-info";
+
+    const name = document.createElement("h3");
+    name.textContent = character.name;
+
+    const category = document.createElement("p");
+    category.textContent = character.category || "Eigener Charakter";
+
+    const chatButton = document.createElement("button");
+    chatButton.type = "button";
+    chatButton.textContent = "Chat starten";
+    chatButton.addEventListener("click", () => openChat(character.id));
+
+    info.append(name, category, chatButton);
+    card.append(image, info);
+    container.appendChild(card);
+  });
+}
 
 // 4. ANSICHTEN
 
