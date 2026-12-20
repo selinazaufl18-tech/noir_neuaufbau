@@ -382,6 +382,15 @@ function showView(viewName) {
   const view = $(viewName + "View");
   if (view) view.classList.add("active");
 
+  // Navigation im Chat ausblenden
+  const bottomNav = document.querySelector(".bottom-nav");
+
+  if (bottomNav) {
+    bottomNav.style.display =
+      viewName === "chat" ? "none" : "flex";
+  }
+
+  // Aktiven Menüpunkt markieren
   document.querySelectorAll(".bottom-nav button").forEach(button => {
     button.classList.toggle(
       "active",
@@ -391,7 +400,9 @@ function showView(viewName) {
 
   if (viewName === "profile") {
     renderMyCharacters();
+
     const profile = $("profileContent");
+
     if (profile) {
       profile.innerHTML = currentUser
         ? "<p>Du bist angemeldet.</p>"
