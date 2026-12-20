@@ -533,17 +533,27 @@ function renderChatList() {
 
   container.innerHTML = "";
 
-  const chatIds = Object.keys(chats).filter(id =>
-    Array.isArray(chats[id]) && chats[id].length > 0
-  );
+  const chatIds = Object.keys(chats)
+    .filter(id => Array.isArray(chats[id]) && chats[id].length > 0)
+    .sort((a, b) => {
+      const aMessages = chats[a];
+      const bMessages = chats[b];
+
+      return (bMessages[bMessages.length - 1]?.time || 0) -
+             (aMessages[aMessages.length - 1]?.time || 0);
+    });
 
   if (!chatIds.length) {
-    container.innerHTML = "<p>Noch keine Chats vorhanden. Entdecke einen Charakter und starte deine erste Unterhaltung.</p>";
+    container.innerHTML =
+      "<p>Noch keine Chats vorhanden. Starte deine erste Unterhaltung!</p>";
     return;
   }
 
   chatIds.forEach(id => {
-    const character = getAllCharacters().find(item => item.id === id);
+    const character = getAllCharacters().find(
+      item => String(item.id) === String(id)
+    );
+
     if (!character) return;
 
     const messages = chats[id];
@@ -558,7 +568,8 @@ function renderChatList() {
     avatar.textContent = character.image ? "" : "✦";
 
     if (character.image) {
-      avatar.style.backgroundImage = `url("${character.image}")`;
+      avatar.style.backgroundImage =
+        `url("${character.image}")`;
     }
 
     const details = document.createElement("span");
@@ -568,19 +579,20 @@ function renderChatList() {
     name.textContent = character.name;
 
     const preview = document.createElement("small");
-    preview.textContent = lastMessage.content;
+    preview.textContent =
+      (lastMessage.role === "user" ? "Du: " : "") +
+      (lastMessage.content || "Unterhaltung gestartet");
 
     details.append(name, preview);
     button.append(avatar, details);
 
     button.addEventListener("click", () => {
-      openChat(id);
+      openChat(character.id);
     });
 
     container.appendChild(button);
   });
 }
-
 function openChat(id) {
   const character = getAllCharacters().find(item => item.id === id);
 
