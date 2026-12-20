@@ -310,6 +310,33 @@ function bindCharacterCards(container) {
     });
   });
 }
+window.renderMyCharacters = function() {
+  const container = document.getElementById("myCharacterGrid");
+  if (!container) return;
+
+  const starterIds = ["ghost", "konig", "soap", "price", "raven", "mia"];
+
+  const ownCharacters = characters.filter(character =>
+    !starterIds.includes(String(character.id)) &&
+    (
+      !character.owner ||
+      character.owner === "local" ||
+      character.owner === currentUser?.id
+    )
+  );
+
+  if (!ownCharacters.length) {
+    container.innerHTML = "<p class='empty-state'>Du hast noch keine eigenen Charaktere erstellt.</p>";
+    return;
+  }
+
+  container.innerHTML = ownCharacters.map(character => `
+    <article class="character-card">
+      <h3>${escapeHTML(character.name)}</h3>
+      <p>${escapeHTML(character.category || "Eigene")}</p>
+    </article>
+  `).join("");
+};
 function renderMyCharacters() {
   const container = $("myCharacterGrid");
   if (!container) return;
