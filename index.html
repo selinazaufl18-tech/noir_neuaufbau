@@ -32,33 +32,55 @@
   <main>
 
     <!-- ENTDECKEN -->
-    <section id="homeView" class="view active">
-      <div class="hero">
-        <p class="eyebrow">YOUR WORLD. YOUR STORIES.</p>
-        <h1>Enter the <span>NOIR</span> universe.</h1>
-        <p>Entdecke Charaktere und erschaffe deine eigenen Geschichten.</p>
-      </div>
+   
+<section id="homeView" class="view active">
 
-      <div class="searchbar">
-        <input id="searchInput" type="search" placeholder="Charaktere suchen ...">
-      </div>
+  <div class="hero">
+    <p class="eyebrow">YOUR WORLD. YOUR STORIES.</p>
+    <h1>Enter the <span>NOIR</span> universe.</h1>
+    <p>Entdecke Charaktere und erschaffe deine eigenen Geschichten.</p>
+  </div>
 
-      <nav id="categoryList" class="category-list">
-        <button class="category active" data-category="Alle">Alle</button>
-        <button class="category" data-category="Romance">Romance</button>
-        <button class="category" data-category="Fantasy">Fantasy</button>
-        <button class="category" data-category="Drama">Drama</button>
-        <button class="category" data-category="Anime">Anime</button>
-        <button class="category" data-category="Eigene">Eigene</button>
-      </nav>
+  <div class="searchbar">
+    <input id="searchInput" type="search" placeholder="Charaktere suchen ...">
+  </div>
 
-      <div class="section-heading">
-        <h2>Entdecken</h2>
-        <button id="createCharBtn">+ Erstellen</button>
-      </div>
+  <nav id="categoryList" class="category-list">
+    <button class="category active" data-category="Alle">Alle</button>
+    <button class="category" data-category="Romance">Romance</button>
+    <button class="category" data-category="Fantasy">Fantasy</button>
+    <button class="category" data-category="Drama">Drama</button>
+    <button class="category" data-category="Anime">Anime</button>
+    <button class="category" data-category="Eigene">Eigene</button>
+  </nav>
 
-      <div id="characterGrid" class="character-grid"></div>
-    </section>
+  <div class="section-heading">
+    <h2>Für dich</h2>
+  </div>
+  <div id="recommendedGrid" class="character-grid"></div>
+
+  <div class="section-heading">
+    <h2>Trending</h2>
+  </div>
+  <div id="trendingGrid" class="character-grid"></div>
+
+  <div class="section-heading">
+    <h2>Beliebt</h2>
+  </div>
+  <div id="popularGrid" class="character-grid"></div>
+
+  <div class="section-heading">
+    <h2>Neueste Charaktere</h2>
+  </div>
+  <div id="newestGrid" class="character-grid"></div>
+
+  <div class="section-heading">
+    <h2>Alle Charaktere</h2>
+    <button id="createCharBtn">+ Erstellen</button>
+  </div>
+  <div id="characterGrid" class="character-grid"></div>
+
+</section>
 
     <!-- SUCHEN -->
     <section id="searchView" class="view">
