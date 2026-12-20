@@ -374,6 +374,7 @@ function renderMyCharacters() {
     container.appendChild(card);
   });
 }
+
 function showView(viewName) {
   document.querySelectorAll(".view").forEach(view => {
     view.classList.remove("active");
@@ -382,15 +383,17 @@ function showView(viewName) {
   const view = $(viewName + "View");
   if (view) view.classList.add("active");
 
-  // Navigation im Chat ausblenden
   const bottomNav = document.querySelector(".bottom-nav");
 
   if (bottomNav) {
-    bottomNav.style.display =
-      viewName === "chat" ? "none" : "flex";
+    bottomNav.hidden = viewName === "chat";
+    bottomNav.style.setProperty(
+      "display",
+      viewName === "chat" ? "none" : "flex",
+      "important"
+    );
   }
 
-  // Aktiven Menüpunkt markieren
   document.querySelectorAll(".bottom-nav button").forEach(button => {
     button.classList.toggle(
       "active",
@@ -402,7 +405,6 @@ function showView(viewName) {
     renderMyCharacters();
 
     const profile = $("profileContent");
-
     if (profile) {
       profile.innerHTML = currentUser
         ? "<p>Du bist angemeldet.</p>"
@@ -410,6 +412,7 @@ function showView(viewName) {
     }
   }
 }
+
 
 
 
