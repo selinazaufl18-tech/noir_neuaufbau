@@ -520,12 +520,126 @@ function handleAvatarUpload(event) {
 }
 
 
-// 7. CHAT
+// 7. CHAT – lokale und dauerhafte Supabase-Speicherung
+
+// Verknüpfung zwischen Charakteren und ihren Supabase-Chats
+const cloudChatIds = {};
+
 function getChatMessages(id) {
   if (!Array.isArray(chats[id])) chats[id] = [];
   return chats[id];
 }
 
+// Einen vorhandenen Cloud-Chat finden oder neu erstellen
+async function ensureCloudChat(character) {
+  if (!supabaseClient || !currentUser) {
+    throw new Error("Bitte melde dich zuerst an.");
+  }
+
+  const characterId = String(character.id);
+
+  if (cloudChatIds[characterId]) {
+    return cloudChatIds[characterId];
+  }
+
+  const { data: existingChat, error: searchError } = await supabaseClient
+    .from("chats")
+    .select("id")
+    .eq("user_id", currentUser.id)
+    .eq("character_id", characterId)
+    .order("updated_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (searchError) throw searchError;
+
+  if (existingChat) {
+    cloudChatIds[characterId] = existingChat.id;
+    return existingChat.id;
+  }
+
+  const { data: newChat, error: createError } = await supabaseClient
+    .from("chats")
+    .insert({
+      user_id: currentUser.id,
+      character_id: characterId,
+      title: character.name || "Neuer Chat"
+    })
+    .select("id")
+    .single();
+
+  if (createError) throw createError;
+
+  cloudChatIds[characterId] = newChat.id;
+  return newChat.id;
+}
+
+// Eine Nachricht dauerhaft in Supabase speichern
+async function saveCloudMessage(character, message) {
+  const chatId = await ensureCloudChat(character);
+
+  const { error } = await supabaseClient
+    .from("messages")
+    .insert({
+      chat_id: chatId,
+      user_id: currentUser.id,
+      role: message.role,
+      content: message.content
+    });
+
+  if (error) throw error;
+
+  await supabaseClient
+    .from("chats")
+    .update({ updated_at: new Date().toISOString() })
+    .eq("id", chatId)
+    .eq("user_id", currentUser.id);
+}
+
+// Nachrichten aus Supabase laden
+async function loadCloudMessages(character) {
+  if (!supabaseClient || !currentUser) return;
+
+  const characterId = String(character.id);
+
+  const { data: cloudChat, error: searchError } = await supabaseClient
+    .from("chats")
+    .select("id")
+    .eq("user_id", currentUser.id)
+    .eq("character_id", characterId)
+    .order("updated_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (searchError) throw searchError;
+
+  // Noch kein Cloud-Chat vorhanden
+  if (!cloudChat) return;
+
+  cloudChatIds[characterId] = cloudChat.id;
+
+  const { data: cloudMessages, error: messagesError } = await supabaseClient
+    .from("messages")
+    .select("id, role, content, created_at")
+    .eq("chat_id", cloudChat.id)
+    .eq("user_id", currentUser.id)
+    .order("created_at", { ascending: true });
+
+  if (messagesError) throw messagesError;
+
+  // Nur den aktuell geöffneten Charakter aktualisieren
+  if (String(activeCharacter?.id) !== characterId) return;
+
+  chats[characterId] = (cloudMessages || []).map(message => ({
+    role: message.role,
+    content: message.content,
+    time: new Date(message.created_at).getTime()
+  }));
+
+  saveAll();
+  renderChatMessages();
+  renderChatList();
+}
 
 function renderChatList() {
   const container = $("chatList");
@@ -568,8 +682,7 @@ function renderChatList() {
     avatar.textContent = character.image ? "" : "✦";
 
     if (character.image) {
-      avatar.style.backgroundImage =
-        `url("${character.image}")`;
+      avatar.style.backgroundImage = `url("${character.image}")`;
     }
 
     const details = document.createElement("span");
@@ -593,8 +706,12 @@ function renderChatList() {
     container.appendChild(button);
   });
 }
-function openChat(id) {
-  const character = getAllCharacters().find(item => item.id === id);
+
+// Chat öffnen und gespeicherte Nachrichten laden
+async function openChat(id) {
+  const character = getAllCharacters().find(
+    item => String(item.id) === String(id)
+  );
 
   if (!character) {
     showToast("Charakter nicht gefunden.");
@@ -606,15 +723,21 @@ function openChat(id) {
   $("chatName").textContent = character.name;
   $("chatAvatar").textContent = character.image ? "" : "✦";
 
-  if (character.image) {
-    $("chatAvatar").style.backgroundImage =
-      `url("${character.image}")`;
-  } else {
-    $("chatAvatar").style.backgroundImage = "";
-  }
+  $("chatAvatar").style.backgroundImage = character.image
+    ? `url("${character.image}")`
+    : "";
 
   renderChatMessages();
   showView("chat");
+
+  if (!currentUser) return;
+
+  try {
+    await loadCloudMessages(character);
+  } catch (error) {
+    console.error("Chat konnte nicht geladen werden:", error);
+    showToast("Gespeicherte Nachrichten konnten nicht geladen werden.");
+  }
 }
 
 function renderChatMessages() {
@@ -625,7 +748,8 @@ function renderChatMessages() {
   container.innerHTML = "";
 
   if (!messages.length) {
-    const greeting = activeCharacter.greeting || "Hallo! Schön, dass du da bist.";
+    const greeting =
+      activeCharacter.greeting || "Hallo! Schön, dass du da bist.";
 
     const welcome = document.createElement("div");
     welcome.className = "message assistant";
@@ -634,8 +758,10 @@ function renderChatMessages() {
   } else {
     messages.forEach(message => {
       const bubble = document.createElement("div");
-      bubble.className = "message " +
+      bubble.className =
+        "message " +
         (message.role === "user" ? "user" : "assistant");
+
       bubble.textContent = message.content;
       container.appendChild(bubble);
     });
@@ -662,6 +788,9 @@ ${character.personality || "Freundlich und aufmerksam."}
 
 Hintergrund:
 ${character.background || "Keine weiteren Angaben."}
+
+Gedächtnis:
+${memories[character.id] || "Noch keine gespeicherten Informationen."}
 
 Antworte auf Deutsch, sofern die Unterhaltung keine andere Sprache verlangt.
 Bleibe in deiner Rolle und reagiere natürlich und einfühlsam.
@@ -702,6 +831,7 @@ async function noirAI(messages, temperature = 0.85) {
   return data.answer;
 }
 
+// Nachricht senden, KI-Antwort erhalten und beide speichern
 async function sendMessage(event) {
   event.preventDefault();
 
@@ -718,18 +848,22 @@ async function sendMessage(event) {
     return;
   }
 
-  const id = activeCharacter.id;
+  const character = activeCharacter;
+  const id = character.id;
   const messages = getChatMessages(id);
 
-  messages.push({
+  const userMessage = {
     role: "user",
     content,
     time: Date.now()
-  });
+  };
+
+  messages.push(userMessage);
 
   input.value = "";
   saveAll();
   renderChatMessages();
+  renderChatList();
 
   isSending = true;
   $("sendBtn").disabled = true;
@@ -741,10 +875,13 @@ async function sendMessage(event) {
   $("chatMessages").appendChild(typing);
 
   try {
+    // Nutzernachricht zuerst dauerhaft speichern
+    await saveCloudMessage(character, userMessage);
+
     const prefs = getCharacterPreferences(id);
 
     const apiMessages = [
-      { role: "system", content: buildSystemPrompt(activeCharacter) },
+      { role: "system", content: buildSystemPrompt(character) },
       ...messages.slice(-30).map(message => ({
         role: message.role,
         content: message.content
@@ -756,15 +893,22 @@ async function sendMessage(event) {
       Number(prefs.creativity) / 100
     );
 
-    messages.push({
+    const assistantMessage = {
       role: "assistant",
       content: answer,
       time: Date.now()
-    });
+    };
+
+    messages.push(assistantMessage);
+
+    // KI-Antwort ebenfalls dauerhaft speichern
+    await saveCloudMessage(character, assistantMessage);
 
     saveAll();
+    renderChatList();
+
   } catch (error) {
-    console.error(error);
+    console.error("NOIR Chat-Fehler:", error);
     showToast(error.message || "Ein Fehler ist aufgetreten.");
   } finally {
     isSending = false;
@@ -773,7 +917,6 @@ async function sendMessage(event) {
     renderChatMessages();
   }
 }
-
 
 // 8. CHAT-EINSTELLUNGEN
 function renderChatSettings() {
