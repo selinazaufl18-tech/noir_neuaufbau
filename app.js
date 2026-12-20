@@ -220,26 +220,30 @@ async function loadCloudCharacters() {
     }));
 
     const cloudIds = new Set(
-      cloudCharacters.map(character => String(character.id))
+      cloudCharacters.map(item => String(item.id))
     );
 
-    characters = characters.filter(character =>
-      !cloudIds.has(String(character.id))
+    characters = characters.filter(item =>
+      !cloudIds.has(String(item.id))
     );
 
     characters.push(...cloudCharacters);
 
     saveAll();
-    syncCharacterToCloud(character);
     renderCharacters();
 
-    console.log("NOIR: Öffentliche Cloud-Charaktere geladen:", cloudCharacters.length);
+    console.log(
+      "NOIR: Öffentliche Cloud-Charaktere geladen:",
+      cloudCharacters.length
+    );
 
   } catch (error) {
-    console.error("NOIR: Fehler beim Laden der Cloud-Charaktere:", error);
+    console.error(
+      "NOIR: Fehler beim Laden der Cloud-Charaktere:",
+      error
+    );
   }
 }
-
 /* ---------- 5. ANSICHTEN ---------- */
 
 function showView(viewName) {
