@@ -523,8 +523,8 @@ function bindCharacterEditor() {
   }
 }
 
-function saveCharacter() {
-  const name = $("charName")?.value.trim();
+function saveCharacter(event) {
+  event?.preventDefault();
 
   if (!name) {
     toast("Bitte gib deinem Charakter einen Namen.");
