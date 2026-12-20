@@ -1045,9 +1045,14 @@ function bindEvents() {
     $("homeTab")?.addEventListener("click", () => showView("home"));
 
   $("searchTab")?.addEventListener("click", () => {
+    renderSearchResults($("globalSearchInput")?.value || "");
     showView("search");
   });
-
+   
+$("globalSearchInput")?.addEventListener("input", (event) => {
+  renderSearchResults(event.target.value);
+});
+   
   $("createTab")?.addEventListener("click", () => {
     openCharacterEditor();
   });
