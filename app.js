@@ -189,7 +189,55 @@ function getAllCharacters() {
 function findCharacter(id) {
   return getAllCharacters().find(character => String(character.id) === String(id));
 }
+/* ---------- CLOUD-CHARAKTERE LADEN ---------- */
 
+async function loadCloudCharacters() {
+  if (!supabaseClient) return;
+
+  try {
+    const { data, error } = await supabaseClient
+      .from("characters")
+      .select("id, owner_id, local_id, name, category, age, personality, background, greeting, image_url, is_public, updated_at")
+      .eq("is_public", true);
+
+    if (error) {
+      console.error("NOIR: Öffentliche Charaktere konnten nicht geladen werden:", error);
+      return;
+    }
+
+    const cloudCharacters = (data || []).map(row => ({
+      id: row.local_id || row.id,
+      cloudId: row.id,
+      name: row.name,
+      category: row.category || "Eigene",
+      age: row.age || "",
+      personality: row.personality || "",
+      background: row.background || "",
+      greeting: row.greeting || "",
+      image: row.image_url || "",
+      isPublic: row.is_public,
+      owner: row.owner_id
+    }));
+
+    const cloudIds = new Set(
+      cloudCharacters.map(character => String(character.id))
+    );
+
+    characters = characters.filter(character =>
+      !cloudIds.has(String(character.id))
+    );
+
+    characters.push(...cloudCharacters);
+
+    saveAll();
+    renderCharacters();
+
+    console.log("NOIR: Öffentliche Cloud-Charaktere geladen:", cloudCharacters.length);
+
+  } catch (error) {
+    console.error("NOIR: Fehler beim Laden der Cloud-Charaktere:", error);
+  }
+}
 
 /* ---------- 5. ANSICHTEN ---------- */
 
