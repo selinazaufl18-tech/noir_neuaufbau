@@ -723,7 +723,77 @@ async function loadCloudChats() {
   }
 }
 
-// Chatliste anzeigen
+
+async function renameChat(sessionId) {
+  const record = chatRecords[sessionId];
+  if (!record) return;
+
+  const newTitle = prompt("Neuer Chatname:", record.title);
+  if (newTitle === null) return;
+
+  const title = newTitle.trim();
+  if (!title) {
+    showToast("Bitte einen Namen eingeben.");
+    return;
+  }
+
+  try {
+    if (record.cloudId && supabaseClient && currentUser) {
+      const { error } = await supabaseClient
+        .from("chats")
+        .update({ title })
+        .eq("id", record.cloudId)
+        .eq("user_id", currentUser.id);
+
+      if (error) throw error;
+    }
+
+    record.title = title;
+    record.updatedAt = Date.now();
+    saveAll();
+    renderChatList();
+    showToast("Chat umbenannt.");
+  } catch (error) {
+    console.error(error);
+    showToast("Umbenennen fehlgeschlagen.");
+  }
+}
+
+async function deleteChatSession(sessionId) {
+  const record = chatRecords[sessionId];
+  if (!record) return;
+
+  if (!confirm("Diesen Chat wirklich löschen?")) return;
+
+  try {
+    if (record.cloudId && supabaseClient && currentUser) {
+      const { error } = await supabaseClient
+        .from("chats")
+        .delete()
+        .eq("id", record.cloudId)
+        .eq("user_id", currentUser.id);
+
+      if (error) throw error;
+    }
+
+    delete chats[record.messagesKey || sessionId];
+    delete chatRecords[sessionId];
+
+    if (activeChatId === sessionId) {
+      activeChatId = null;
+      activeCharacter = null;
+      showView("chats");
+    }
+
+    saveAll();
+    renderChatList();
+    showToast("Chat gelöscht.");
+  } catch (error) {
+    console.error(error);
+    showToast("Löschen fehlgeschlagen.");
+  }
+}
+
 function renderChatList() {
   const container = $("chatList");
   if (!container) return;
@@ -731,14 +801,16 @@ function renderChatList() {
   container.innerHTML = "";
 
   const sessions = Object.values(chatRecords)
-    .filter(record => getAllCharacters().some(
-      character => String(character.id) === String(record.characterId)
-    ))
+    .filter(record =>
+      getAllCharacters().some(character =>
+        String(character.id) === String(record.characterId)
+      )
+    )
     .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
 
   if (!sessions.length) {
     container.innerHTML =
-      '<p class="empty-state">Noch keine Chats vorhanden. Starte deine erste Unterhaltung!</p>';
+      '<p class="empty-state">Noch keine Chats vorhanden.</p>';
     return;
   }
 
@@ -746,15 +818,17 @@ function renderChatList() {
     const character = getAllCharacters().find(
       item => String(item.id) === String(record.characterId)
     );
-
     if (!character) return;
 
     const messages = getChatMessages(record.id);
     const lastMessage = messages[messages.length - 1];
 
-    const button = document.createElement("button");
-    button.className = "chat-list-item";
-    button.type = "button";
+    const item = document.createElement("article");
+    item.className = "chat-list-item";
+
+    const openButton = document.createElement("button");
+    openButton.type = "button";
+    openButton.className = "chat-list-open";
 
     const avatar = document.createElement("span");
     avatar.className = "chat-list-avatar";
@@ -772,21 +846,36 @@ function renderChatList() {
 
     const preview = document.createElement("small");
     preview.textContent = lastMessage
-      ? (lastMessage.role === "user" ? "Du: " : "") + lastMessage.content
+      ? (lastMessage.role === "user" ? "Du: " : "") +
+        String(lastMessage.content || "").slice(0, 100)
       : "Noch keine Nachrichten";
 
     details.append(name, preview);
-    button.append(avatar, details);
+    openButton.append(avatar, details);
 
-    button.addEventListener("click", () => {
+    openButton.addEventListener("click", () => {
       openChatSession(record.id);
     });
 
-    container.appendChild(button);
+    const renameButton = document.createElement("button");
+    renameButton.type = "button";
+    renameButton.textContent = "Umbenennen";
+    renameButton.addEventListener("click", () => {
+      renameChat(record.id);
+    });
+
+    const deleteButton = document.createElement("button");
+    deleteButton.type = "button";
+    deleteButton.textContent = "Löschen";
+    deleteButton.addEventListener("click", () => {
+      deleteChatSession(record.id);
+    });
+
+    item.append(openButton, renameButton, deleteButton);
+    container.appendChild(item);
   });
 }
 
-// Vorhandene Unterhaltung öffnen
 function openChatSession(sessionId) {
   const record = chatRecords[sessionId];
   if (!record) {
