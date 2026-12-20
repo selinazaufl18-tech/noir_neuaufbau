@@ -364,7 +364,7 @@ function bindCharacterCards(container) {
   });
 }
 
-};
+function renderMyCharacters() {
 function renderMyCharacters() {
   const container = $("myCharacterGrid");
   if (!container) return;
