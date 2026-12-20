@@ -153,6 +153,7 @@ function getAllCharacters() {
 
 
 // 4. ANSICHTEN
+
 function showView(viewName) {
   document.querySelectorAll(".view").forEach(view => {
     view.classList.remove("active");
@@ -161,103 +162,24 @@ function showView(viewName) {
   const view = $(viewName + "View");
   if (view) view.classList.add("active");
 
-  $("homeTab")?.classList.toggle("active", viewName === "home");
-  $("myTab")?.classList.toggle("active", viewName === "my");
-}
-
-function renderCharacters() {
-  const grid = $("characterGrid");
-  if (!grid) return;
-
-  const search = ($("searchInput")?.value || "").toLowerCase();
-
-  const filtered = getAllCharacters().filter(character => {
-    const categoryMatches =
-      currentCategory === "Alle" ||
-      character.category === currentCategory;
-
-    const searchMatches =
-      character.name.toLowerCase().includes(search) ||
-      (character.personality || "").toLowerCase().includes(search);
-
-    return categoryMatches && searchMatches;
+  document.querySelectorAll(".bottom-nav button").forEach(button => {
+    button.classList.toggle(
+      "active",
+      button.dataset.view === viewName + "View"
+    );
   });
 
-  grid.innerHTML = "";
-
-  if (!filtered.length) {
-    grid.innerHTML = '<p class="empty-state">Keine Charaktere gefunden.</p>';
-    return;
+  if (viewName === "profile") {
+    renderMyCharacters();
+    const profile = $("profileContent");
+    if (profile) {
+      profile.innerHTML = currentUser
+        ? "<p>Du bist angemeldet.</p>"
+        : "<p>Du bist noch nicht angemeldet.</p>";
+    }
   }
-
-  filtered.forEach(character => {
-    const card = document.createElement("article");
-    card.className = "character-card";
-
-    const avatar = character.image
-      ? `<img src="${escapeHTML(character.image)}" alt="">`
-      : `<span>✦</span>`;
-
-    card.innerHTML = `
-      <div class="character-image">${avatar}</div>
-      <div class="character-info">
-        <span class="character-category">${escapeHTML(character.category)}</span>
-        <h3>${escapeHTML(character.name)}</h3>
-        <p>${escapeHTML(character.personality || "")}</p>
-        <button type="button" class="open-character">Chat starten</button>
-      </div>
-    `;
-
-    card.querySelector(".open-character").addEventListener("click", () => {
-      openChat(character.id);
-    });
-
-    card.querySelector(".character-image").addEventListener("click", () => {
-      openChat(character.id);
-    });
-
-    grid.appendChild(card);
-  });
 }
 
-function renderMyCharacters() {
-  const grid = $("myCharacterGrid");
-  if (!grid) return;
-
-  grid.innerHTML = "";
-
-  if (!characters.length) {
-    grid.innerHTML = "<p>Du hast noch keine eigenen Charaktere erstellt.</p>";
-    return;
-  }
-
-  characters.forEach(character => {
-    const card = document.createElement("article");
-    card.className = "character-card";
-
-    card.innerHTML = `
-      <div class="character-image">
-        ${character.image
-          ? `<img src="${escapeHTML(character.image)}" alt="">`
-          : "<span>✦</span>"}
-      </div>
-      <div class="character-info">
-        <span>${escapeHTML(character.category)}</span>
-        <h3>${escapeHTML(character.name)}</h3>
-        <button type="button" class="open-character">Chat starten</button>
-        <button type="button" class="edit-character">Bearbeiten</button>
-      </div>
-    `;
-
-    card.querySelector(".open-character").onclick =
-      () => openChat(character.id);
-
-    card.querySelector(".edit-character").onclick =
-      () => openCharacterEditor(character.id);
-
-    grid.appendChild(card);
-  });
-}
 
 
 // 5. CHARAKTER ERSTELLEN UND BEARBEITEN
