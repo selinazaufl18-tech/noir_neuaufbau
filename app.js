@@ -1538,6 +1538,8 @@ function initializeNoir() {
   console.log("NOIR AI erfolgreich initialisiert.");
 }
 
+window.renderMyCharacters = renderMyCharacters;
+
 if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", initializeNoir);
 } else {
