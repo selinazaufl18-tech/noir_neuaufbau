@@ -264,7 +264,6 @@ function renderMyCharacters() {
 }
 
 // 4. ANSICHTEN
-
 function renderMyCharacters() {
   const container = $("myCharacterGrid");
   if (!container) return;
