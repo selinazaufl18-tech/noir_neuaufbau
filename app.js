@@ -480,7 +480,19 @@ function openCharacterEditor(character = null) {
 }
 
 function bindCharacterEditor() {
-  const imageInput = $("charImage");
+  const form = $("editorForm");
+
+  if (form) {
+    form.addEventListener("submit", saveCharacter);
+  }
+
+  document.querySelectorAll(".closeEditor").forEach(button => {
+    button.addEventListener("click", () => {
+      $("editorDialog")?.close();
+    });
+  });
+
+  const imageInput = $("avatarUpload");
 
   if (imageInput) {
     imageInput.addEventListener("change", () => {
@@ -498,7 +510,8 @@ function bindCharacterEditor() {
       reader.onload = () => {
         uploadedImage = reader.result;
 
-        const preview = $("charImagePreview");
+        const preview = $("previewAvatar");
+
         if (preview) {
           preview.style.backgroundImage = `url('${uploadedImage}')`;
           preview.textContent = "";
@@ -506,16 +519,6 @@ function bindCharacterEditor() {
       };
 
       reader.readAsDataURL(file);
-    });
-  }
-
-  if ($("saveCharacter")) {
-    $("saveCharacter").addEventListener("click", saveCharacter);
-  }
-
-  if ($("closeEditor")) {
-    $("closeEditor").addEventListener("click", () => {
-      $("editorDialog")?.close();
     });
   }
 }
