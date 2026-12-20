@@ -799,7 +799,7 @@ function saveCharacter(event) {
   }
 
   saveAll();
-
+syncCharacterToCloud(character);
   dialog?.close();
 
   renderCharacters();
