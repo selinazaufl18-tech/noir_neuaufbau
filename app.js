@@ -326,25 +326,44 @@ function renderMyCharacters() {
   if (!container) return;
 
   const ownCharacters = characters.filter(character =>
-    character.owner === (currentUser?.id || "local")
+    !character.owner ||
+    character.owner === "local" ||
+    character.owner === currentUser?.id
   );
 
   if (!ownCharacters.length) {
-    container.innerHTML = `<p class="empty-state">Du hast noch keine eigenen Charaktere erstellt.</p>`;
+    container.innerHTML = `
+      <p class="empty-state">
+        Du hast noch keine eigenen Charaktere erstellt.
+      </p>
+    `;
     return;
   }
 
   container.innerHTML = ownCharacters.map(character => `
-    <article class="character-card" data-character-id="${escapeHTML(character.id)}">
+    <article class="character-card"
+      data-character-id="${escapeHTML(character.id)}">
+
       <div class="character-image"
-        ${character.image ? `style="background-image:url('${escapeHTML(character.image)}')"` : ""}>
-        ${character.image ? "" : escapeHTML((character.name || "?").charAt(0))}
+        ${character.image
+          ? `style="background-image:url('${escapeHTML(character.image)}')"`
+          : ""}>
+        ${character.image
+          ? ""
+          : escapeHTML((character.name || "?").charAt(0))}
       </div>
+
       <div class="character-info">
         <h3>${escapeHTML(character.name)}</h3>
         <p>${escapeHTML(character.category || "Eigene")}</p>
-        <button data-edit-character="${escapeHTML(character.id)}">Bearbeiten</button>
-        <button data-chat-character="${escapeHTML(character.id)}">Chat starten</button>
+
+        <button data-edit-character="${escapeHTML(character.id)}">
+          Bearbeiten
+        </button>
+
+        <button data-chat-character="${escapeHTML(character.id)}">
+          Chat starten
+        </button>
       </div>
     </article>
   `).join("");
@@ -363,7 +382,6 @@ function renderMyCharacters() {
     });
   });
 }
-
 
 /* ---------- 8. SUCHE UND KATEGORIEN ---------- */
 
