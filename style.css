@@ -586,3 +586,94 @@ dialog::backdrop {
     max-width: 90%;
   }
 }
+
+/* =====================================
+   NOIR AI – CHAT ÜBERSICHT
+   ===================================== */
+
+.chats-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+
+.chats-header h1 {
+  margin-bottom: 6px;
+}
+
+.chats-header p {
+  color: #aaa4b5;
+  margin: 0;
+}
+
+.chats-header .primary-btn {
+  background: linear-gradient(135deg, #b58aff, #7d52b5);
+  color: white;
+  border: none;
+  border-radius: 12px;
+  padding: 12px 18px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.chat-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.chat-list-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 14px;
+  border: 1px solid #30283b;
+  border-radius: 16px;
+  background: #14131a;
+  color: white;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.chat-list-item:hover {
+  background: #211b2b;
+  border-color: #9c70d5;
+}
+
+.chat-list-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background-color: #30243e;
+  background-position: center;
+  background-size: cover;
+  color: #c9a9ff;
+  font-size: 24px;
+}
+
+.chat-list-details {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.chat-list-details strong {
+  font-size: 15px;
+}
+
+.chat-list-details small {
+  color: #aaa4b5;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
