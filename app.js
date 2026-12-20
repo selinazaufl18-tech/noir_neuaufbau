@@ -310,7 +310,79 @@ function bindCharacterCards(container) {
     });
   });
 }
+function renderMyCharacters() {
+  const container = $("myCharacterGrid");
+  if (!container) return;
 
+  const starterIds = [
+    "ghost",
+    "konig",
+    "soap",
+    "price",
+    "raven",
+    "mia"
+  ];
+
+  const ownCharacters = characters.filter(character =>
+    !starterIds.includes(String(character.id)) &&
+    (
+      !character.owner ||
+      character.owner === "local" ||
+      character.owner === currentUser?.id
+    )
+  );
+
+  if (!ownCharacters.length) {
+    container.innerHTML = `
+      <p class="empty-state">
+        Du hast noch keine eigenen Charaktere erstellt.
+      </p>
+    `;
+    return;
+  }
+
+  container.innerHTML = ownCharacters.map(character => `
+    <article class="character-card"
+      data-character-id="${escapeHTML(character.id)}">
+
+      <div class="character-image"
+        ${character.image
+          ? `style="background-image:url('${escapeHTML(character.image)}')"`
+          : ""}>
+        ${character.image
+          ? ""
+          : escapeHTML((character.name || "?").charAt(0))}
+      </div>
+
+      <div class="character-info">
+        <h3>${escapeHTML(character.name)}</h3>
+        <p>${escapeHTML(character.category || "Eigene")}</p>
+
+        <button data-edit-character="${escapeHTML(character.id)}">
+          Bearbeiten
+        </button>
+
+        <button data-chat-character="${escapeHTML(character.id)}">
+          Chat starten
+        </button>
+      </div>
+    </article>
+  `).join("");
+
+  container.querySelectorAll("[data-edit-character]").forEach(button => {
+    button.addEventListener("click", () => {
+      const character = findCharacter(button.dataset.editCharacter);
+      if (character) openCharacterEditor(character);
+    });
+  });
+
+  container.querySelectorAll("[data-chat-character]").forEach(button => {
+    button.addEventListener("click", () => {
+      const character = findCharacter(button.dataset.chatCharacter);
+      if (character) openChat(character);
+    });
+  });
+}
 function renderCharacters() {
   const allContainer = $("characterGrid");
   const recommendedContainer = $("recommendedGrid");
