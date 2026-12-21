@@ -279,7 +279,14 @@ function showView(viewName) {
 
   const target = $(viewName);
 
-  if (target) target.classList.add("active");
+  if (target) {
+    target.classList.add("active");
+
+    // Die zuletzt geöffnete normale Ansicht speichern
+    if (viewName !== "chatView") {
+      localStorage.setItem("noir_last_view", viewName);
+    }
+  }
 
   document.querySelectorAll(".bottom-nav button").forEach((button) => {
     button.classList.toggle(
@@ -294,7 +301,6 @@ function showView(viewName) {
   if (viewName === "profileView") renderProfile();
   if (viewName === "createView") renderMyCharacters();
 }
-
 
 
 /* ---------- 9. CHARAKTERE AUS SUPABASE LADEN ---------- */
@@ -2111,15 +2117,16 @@ function bindDialogs() {
     $("memoryDialog")?.close();
   });
 
+  // Schließen-Buttons in allen Dialogfenstern
   document.querySelectorAll(
-    "#settingsDialog .close, #chatSettingsDialog .close"
+    "dialog [data-close-dialog], dialog button.close"
   ).forEach((button) => {
-    button.addEventListener("click", () => {
+    button.addEventListener("click", (event) => {
+      event.preventDefault();
       button.closest("dialog")?.close();
     });
   });
 }
-
 /* ---------- 40. CHAT-FORMULAR ---------- */
 
 function bindChatForm() {
@@ -2169,10 +2176,27 @@ async function initializeNoir() {
   renderProfile();
   renderGlobalSettings();
 
-  await initializeAuth();
+ await initializeAuth();
 
-  console.log("NOIR AI erfolgreich initialisiert.");
-}
+// Letzte Ansicht nach dem Aktualisieren wiederherstellen
+const savedView = localStorage.getItem("noir_last_view");
+
+const allowedViews = [
+  "homeView",
+  "searchView",
+  "createView",
+  "chatsView",
+  "favoritesView",
+  "profileView"
+];
+
+showView(
+  allowedViews.includes(savedView)
+    ? savedView
+    : "homeView"
+);
+
+console.log("NOIR AI erfolgreich initialisiert.");
 
 /* ---------- 42. START ---------- */
 
