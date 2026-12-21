@@ -519,6 +519,7 @@ let globalSettings = loadJSON(STORAGE_KEYS.global, {
 /* ---------- 4. APP-STATUS ---------- */
 
 let noirUser = null;
+let isNoirAdmin = false;
 let activeCharacter = null;
 let activeChatId = null;
 let selectedCategory = "Alle";
@@ -900,8 +901,9 @@ async function syncCharacterToCloud(character) {
 
   const localId = String(character.local_id || character.id);
 
+  const ownerId = character.owner_id || noirUser.id;
   const payload = {
-    owner_id: noirUser.id,
+    owner_id: ownerId,
     local_id: localId,
     name: character.name,
     category: character.category || "Eigene",
@@ -917,7 +919,7 @@ async function syncCharacterToCloud(character) {
   let query = supabaseClient
     .from("characters")
     .select("id")
-    .eq("owner_id", noirUser.id)
+    .eq("owner_id", ownerId)
     .eq("local_id", localId)
     .maybeSingle();
 
@@ -932,7 +934,7 @@ async function syncCharacterToCloud(character) {
       .from("characters")
       .update(payload)
       .eq("id", existing.id)
-      .eq("owner_id", noirUser.id)
+      .eq("owner_id", ownerId)
       .select()
       .single();
   } else {
@@ -953,7 +955,7 @@ async function syncCharacterToCloud(character) {
 
 /* ---------- 11. CHARAKTERBILD HOCHLADEN ---------- */
 
-async function uploadCharacterImage(file, characterId) {
+async function uploadCharacterImage(file, characterId, ownerId = noirUser?.id) {
   if (!file) return null;
 
   if (!supabaseClient || !noirUser) {
@@ -977,7 +979,7 @@ async function uploadCharacterImage(file, characterId) {
     : "jpg";
 
   const filePath =
-    `${noirUser.id}/${characterId}.${safeExtension}`;
+    `${ownerId}/${characterId}.${safeExtension}`;
 
   const { error: uploadError } = await supabaseClient
     .storage
@@ -1021,6 +1023,7 @@ function getVisibleCharacters() {
       character.owner_id === noirUser.id;
 
     if (
+      isNoirAdmin ||
       character.starter ||
       character.is_public ||
       isOwnCharacter
@@ -1251,6 +1254,11 @@ function openCharacterEditor(characterId = null) {
     ? getCharacterById(characterId)
     : null;
 
+  if (character && character.owner_id !== noirUser?.id && !isNoirAdmin) {
+    toast("Du kannst nur deine eigenen Charaktere bearbeiten.");
+    return;
+  }
+
   $("editorTitle").textContent = character
     ? "Charakter bearbeiten"
     : "Charakter erstellen";
@@ -1344,11 +1352,16 @@ async function saveCharacter(event) {
     ? String(existing.local_id || existing.id)
     : makeId();
 
+  if (existing && existing.owner_id !== noirUser.id && !isNoirAdmin) {
+    toast("Du kannst nur deine eigenen Charaktere bearbeiten.");
+    return;
+  }
+
   const character = {
     ...(existing || {}),
     id: characterId,
     local_id: characterId,
-    owner_id: noirUser.id,
+    owner_id: existing?.owner_id || noirUser.id,
     name,
     category: $("charCategory")?.value || "Eigene",
     age: String($("charAge")?.value || "25"),
@@ -1366,7 +1379,8 @@ async function saveCharacter(event) {
     if (selectedImageFile) {
       character.image_url = await uploadCharacterImage(
         selectedImageFile,
-        characterId
+        characterId,
+        character.owner_id
       );
     }
 
@@ -1410,7 +1424,7 @@ async function deleteCharacter() {
 
   if (!character) return;
 
-  if (!noirUser || character.owner_id !== noirUser.id) {
+  if (!noirUser || (character.owner_id !== noirUser.id && !isNoirAdmin)) {
     toast("Du kannst nur eigene Charaktere löschen.");
     return;
   }
@@ -1425,14 +1439,14 @@ async function deleteCharacter() {
         .from("characters")
         .delete()
         .eq("id", character.cloudId)
-        .eq("owner_id", noirUser.id);
+        .eq("owner_id", character.owner_id);
 
       if (error) throw error;
     } else {
       const { error } = await supabaseClient
         .from("characters")
         .delete()
-        .eq("owner_id", noirUser.id)
+        .eq("owner_id", character.owner_id)
         .eq("local_id", characterId);
 
       if (error) throw error;
@@ -1563,6 +1577,7 @@ function updateAuthUI() {
 
 async function afterLogin() {
   updateAuthUI();
+  await refreshNoirAdminStatus();
 
   await loadCloudCharacters();
   await loadCloudChats();
@@ -1671,6 +1686,7 @@ async function signOut() {
   }
 
   noirUser = null;
+  isNoirAdmin = false;
 
   updateAuthUI();
   renderCharacters();
@@ -1982,6 +1998,113 @@ function getSettingsForCharacter(characterId) {
   return chatSettings[id];
 }
 
+async function refreshNoirAdminStatus() {
+  isNoirAdmin = false;
+  if (!noirUser || !supabaseClient) return false;
+  try {
+    const { data, error } = await supabaseClient.rpc("is_noir_admin");
+    if (error) throw error;
+    isNoirAdmin = data === true;
+  } catch (error) {
+    console.error("NOIR Adminstatus:", error);
+    isNoirAdmin = false;
+  }
+  updateAuthUI();
+  return isNoirAdmin;
+}
+
+async function renderAdminPanel() {
+  const panel = $("adminSettings");
+  if (!panel) return;
+  panel.replaceChildren();
+  if (!isNoirAdmin) {
+    panel.hidden = true;
+    return;
+  }
+  panel.hidden = false;
+  const heading = document.createElement("h3");
+  heading.textContent = "Admin-Verwaltung";
+  const hint = document.createElement("p");
+  hint.className = "settings-note";
+  hint.textContent = "Du kannst alle Charaktere verwalten und Nutzern private Mitteilungen senden.";
+  panel.append(heading, hint);
+
+  const charactersTitle = document.createElement("h4");
+  charactersTitle.textContent = "Alle Charaktere";
+  panel.appendChild(charactersTitle);
+  const list = document.createElement("div");
+  list.className = "admin-character-list";
+  characters.filter(item => item.owner_id).forEach(character => {
+    const row = document.createElement("div");
+    row.className = "admin-character-row";
+    const name = document.createElement("span");
+    name.textContent = character.name + (character.owner_id === noirUser.id ? " (dein Charakter)" : " (Nutzercharakter)");
+    const edit = document.createElement("button");
+    edit.type = "button";
+    edit.textContent = "Bearbeiten";
+    edit.addEventListener("click", () => {
+      $("settingsDialog")?.close();
+      openCharacterEditor(character.local_id || character.id);
+    });
+    const del = document.createElement("button");
+    del.type = "button";
+    del.textContent = "Löschen";
+    del.addEventListener("click", async () => {
+      if (!confirm("Diesen Charakter wirklich löschen?")) return;
+      $("editId").value = String(character.local_id || character.id);
+      await deleteCharacter();
+      renderAdminPanel();
+    });
+    row.append(name, edit, del);
+    list.appendChild(row);
+  });
+  panel.append(charactersTitle, list);
+
+  const usersTitle = document.createElement("h4");
+  usersTitle.textContent = "Nutzern schreiben";
+  panel.appendChild(usersTitle);
+  const { data: profiles, error } = await supabaseClient
+    .from("profiles")
+    .select("user_id, display_name")
+    .order("display_name", { ascending: true });
+  if (error) {
+    const warning = document.createElement("p");
+    warning.className = "settings-note";
+    warning.textContent = "Nutzerliste nicht verfügbar. Bitte prüfe die Admin-RLS-Migration in Supabase.";
+    panel.appendChild(warning);
+    return;
+  }
+  (profiles || []).filter(profile => profile.user_id !== noirUser.id).forEach(profile => {
+    const row = document.createElement("div");
+    row.className = "admin-user-row";
+    const name = document.createElement("strong");
+    name.textContent = profile.display_name || "NOIR Nutzer";
+    const message = document.createElement("textarea");
+    message.placeholder = "Private Nachricht schreiben …";
+    const send = document.createElement("button");
+    send.type = "button";
+    send.textContent = "Nachricht senden";
+    send.addEventListener("click", async () => {
+      const body = message.value.trim();
+      if (!body) return toast("Bitte gib eine Nachricht ein.");
+      const { error: sendError } = await supabaseClient.from("noir_admin_messages").insert({
+        sender_user_id: noirUser.id,
+        recipient_user_id: profile.user_id,
+        body
+      });
+      if (sendError) {
+        console.error("Admin-Nachricht:", sendError);
+        toast("Nachricht konnte nicht gesendet werden. Prüfe die Supabase-Migration.");
+        return;
+      }
+      message.value = "";
+      toast("Nachricht wurde gesendet.");
+    });
+    row.append(name, message, send);
+    panel.appendChild(row);
+  });
+}
+
 function getGlobalSettingsHTML() {
   return `
     <div class="setting-group">
@@ -2026,6 +2149,7 @@ function renderGlobalSettings() {
   if (!container) return;
 
   container.innerHTML = getGlobalSettingsHTML();
+  renderAdminPanel();
 
   $("globalResponseLength").value =
     globalSettings.responseLength || "normal";
