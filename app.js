@@ -948,9 +948,10 @@ function bindEditor() {
 
   // Charakter erstellen
   $("createCharBtn")?.addEventListener("click", (event) => {
-    event.preventDefault();
-    openCharacterEditor();
-  });
+  event.preventDefault();
+  event.stopPropagation();
+  openCharacterEditor();
+});
 
   // Zur Erstellen-Seite wechseln
   $("createPageBtn")?.addEventListener("click", (event) => {
