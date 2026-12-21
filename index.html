@@ -21,10 +21,10 @@
   <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png">
 
   <link rel="manifest" href="./manifest.json">
-  <link rel="stylesheet" href="./style.css?v=20261222-08">
+  <link rel="stylesheet" href="./style.css?v=20261222-09">
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="./app.js?v=20261222-08" defer></script>
+  <script src="./app.js?v=20261222-09" defer></script>
 </head>
 
 <body>
@@ -79,61 +79,32 @@
     </section>
 
     <!-- ERSTELLEN -->
-    <section id="createView" class="view">
-
-      <div class="page-heading">
-        <p class="eyebrow">ERSCHAFFE DEINE WELT</p>
-        <h1>Erstellen</h1>
-        <p>Erwecke deine eigenen Charaktere und Geschichten zum Leben.</p>
-      </div>
-
-      <div class="create-switch">
-        <button type="button" class="create-option active" data-create-mode="character">
-          Charakter
-        </button>
-        <button type="button" class="create-option" data-create-mode="story">
-          Geschichte
-        </button>
-      </div>
-
-      <div class="create-cards">
-
-        <article class="create-card">
-          <div class="create-card-icon">✦</div>
-          <h2>Charakter erstellen</h2>
-          <p>Gestalte Persönlichkeit, Aussehen, Hintergrund und erste Nachricht.</p>
-          <button type="button" id="createPageBtn" class="primary-btn">
-            Charakter erstellen
-          </button>
-        </article>
-
-        <article class="create-card">
-          <div class="create-card-icon">📖</div>
-          <h2>Geschichte erstellen</h2>
-          <p>Entwickle eine eigene Welt mit Schauplatz, Handlung und Figuren.</p>
-          <button type="button" id="createStoryBtn" class="secondary-btn">
-            Geschichte erstellen
-          </button>
-        </article>
-
-      </div>
-
-      <div class="section-heading">
-        <h2>Meine Kreationen</h2>
-      </div>
-      <div id="myCharacterGrid" class="character-grid"></div>
-
-      <div class="section-heading">
-        <h2>Meine Geschichten</h2>
-      </div>
-      <div id="myStoryList" class="story-library-list"></div>
-
-      <div class="section-heading">
-        <h2>Meine Personas</h2>
-        <button type="button" id="createPersonaBtn" class="secondary-btn">＋ Persona erstellen</button>
-      </div>
-      <div id="personaGrid" class="persona-grid"></div>
-
+    <section id="createView" class="view noir-create-view">
+      <div class="create-page-heading"><p class="eyebrow">ERSCHAFFE DEINE WELT</p><h1>Erstellen</h1><p>Was möchtest du zum Leben erwecken?</p></div>
+      <div class="create-mode-switch" role="tablist" aria-label="Erstelltyp"><button type="button" class="create-mode-button active" data-create-mode="story" aria-selected="true">▣ Geschichte</button><button type="button" class="create-mode-button" data-create-mode="character" aria-selected="false">♙ Charakter</button></div>
+      <form id="newStoryForm" class="creation-form" novalidate>
+        <div class="upload-options-row"><label class="creation-upload-box" for="storyCoverUpload"><span class="upload-symbol">▧</span><strong>Bild einfügen</strong><small>Klicke hier oder ziehe ein Bild hinein (max. 2 MB)</small><input id="storyCoverUpload" type="file" accept="image/*"></label><div class="creation-toggles"><label class="creation-toggle"><span>Wasserzeichen</span><input id="storyWatermark" type="checkbox"><i></i><small>Aus / Ein</small></label><label class="creation-toggle"><span>Dynamisches Cover</span><input id="storyDynamicCover" type="checkbox"><i></i><small>Aus / Ein</small></label></div></div>
+        <label class="creation-field"><span>Name der Geschichte <b>*</b><small class="counter" data-count-for="storyNameNew">0 / 50</small></span><input id="storyNameNew" maxlength="50" required placeholder="Gib deiner Geschichte einen Namen …"></label>
+        <label class="creation-field"><span>Hintergrund <b>*</b><small class="counter" data-count-for="storyBackgroundNew">0 / 1.000.000</small></span><textarea id="storyBackgroundNew" maxlength="1000000" required placeholder="Lege Schauplatz, Charaktere und wichtige Beziehung deiner Geschichte fest. Füge Handlungsideen, eigene Prompts oder Regeln hinzu. Diese Details bestimmen, wie sich die Geschichte entwickelt."></textarea></label>
+        <div class="creation-field"><span>Charaktere</span><p class="creation-hint">Füge mindestens 2 Charaktere hinzu und lege Aussehen und Persönlichkeit jedes Charakters fest.</p><div id="storyCharactersList" class="story-characters-list"></div><div class="creation-two-buttons"><button type="button" id="importStoryCharacter" class="outline-btn">⇧ Importieren</button><button type="button" id="addStoryCharacter" class="outline-btn">＋ Hinzufügen</button></div><input id="storyCharacterImport" type="file" accept=".json,application/json" hidden></div>
+        <label class="creation-field"><span>Einführung <b>*</b><small class="counter" data-count-for="storyIntroNew">0 / 100.000</small></span><textarea id="storyIntroNew" maxlength="100000" required placeholder="Stelle deinen Charakter, deine Geschichte oder beides vor. Dieser Text wird oben im Chat angezeigt und nicht an die KI gesendet."></textarea></label>
+        <label class="creation-field"><span>Eröffnung <b>*</b><small class="counter" data-count-for="storyOpeningNew">0 / 20.000</small></span><textarea id="storyOpeningNew" maxlength="20000" required placeholder="Schreibe die Eröffnungsszene. Nutze Anführungszeichen für Dialoge und Sternchen für Handlungen/Erzählungen, z. B. *Sie sieht auf.* „Du bist zu früh.“"></textarea></label>
+        <button type="submit" class="primary-btn creation-submit">✓ Geschichte erstellen</button>
+      </form>
+      <form id="newCharacterForm" class="creation-form" hidden novalidate>
+        <div class="upload-options-row"><label class="creation-upload-box" for="characterCoverUpload"><span class="upload-symbol">▧</span><strong>Bild einfügen</strong><small>Klicke hier oder ziehe ein Bild hinein (max. 2 MB)</small><input id="characterCoverUpload" type="file" accept="image/*"></label><div class="creation-toggles"><label class="creation-toggle"><span>Wasserzeichen</span><input id="characterWatermark" type="checkbox"><i></i><small>Aus / Ein</small></label><label class="creation-toggle"><span>Dynamisches Cover</span><input id="characterDynamicCover" type="checkbox"><i></i><small>Aus / Ein</small></label></div></div>
+        <label class="creation-field"><span>Name <b>*</b><small class="counter" data-count-for="newCharName">0 / 50</small></span><input id="newCharName" maxlength="50" required placeholder="Gib den Namen des Charakters ein …"></label>
+        <label class="creation-field"><span>Geschlecht <b>*</b></span><select id="newCharGender" required><option value="">Bitte auswählen …</option><option>Weiblich</option><option>Männlich</option><option>Divers</option><option>Keine Angabe</option></select></label>
+        <label class="creation-field"><span>Hintergrund <b>*</b><small class="counter" data-count-for="newCharBackground">0 / 1.000.000</small></span><textarea id="newCharBackground" maxlength="1000000" required placeholder="Beschreibe Aussehen, Persönlichkeit, Vergangenheit und wichtige Beziehungen deines Charakters …"></textarea></label>
+        <div class="creation-field"><span>Referenzbild des Charakters (optional)</span><p class="creation-hint">Für spätere Bild- oder Videogenerierung.</p><label class="creation-upload-wide" for="characterReferenceUpload">⇧ Referenzbild hochladen<input id="characterReferenceUpload" type="file" accept="image/*"></label></div>
+        <label class="creation-field"><span>Einführung <b>*</b><small class="counter" data-count-for="newCharIntro">0 / 100.000</small></span><textarea id="newCharIntro" maxlength="100000" required placeholder="Stelle deinen Charakter vor. Dieser Text wird oben im Chat angezeigt und nicht an die KI gesendet."></textarea></label>
+        <label class="creation-toggle html-style-toggle"><span>HTML-Styling</span><input id="newCharHtml" type="checkbox"><i></i><small>Aus / Ein</small></label>
+        <label class="creation-field"><span>Beschreibung <b>*</b><small class="counter" data-count-for="newCharDescription">0 / 100.000</small></span><textarea id="newCharDescription" maxlength="100000" required placeholder="Beschreibe deinen Charakter ausführlich. Dieses Feld ist erforderlich."></textarea></label>
+        <label class="creation-field"><span>Eröffnung <b>*</b><small class="counter" data-count-for="newCharOpening">0 / 20.000</small></span><textarea id="newCharOpening" maxlength="20000" required placeholder="Schreibe die Eröffnungsszene mit deinem Charakter …"></textarea></label>
+        <div class="creation-field"><span>Charakter-Intro-Video (optional)</span><label class="creation-upload-wide" for="characterIntroVideo">▶ Intro-Video hochladen<input id="characterIntroVideo" type="file" accept="video/mp4,video/webm,video/quicktime"></label></div>
+        <p class="creation-recommend-note">ⓘ Auf der Startseite empfohlen werden</p><button type="submit" id="createPageBtn" class="primary-btn creation-submit">✓ Charakter erstellen</button>
+      </form>
+      <div class="section-heading"><h2>Meine Kreationen</h2></div><div id="myCharacterGrid" class="character-grid"></div><div class="section-heading"><h2>Meine Geschichten</h2></div><div id="myStoryList" class="story-library-list"></div><div class="section-heading"><h2>Meine Personas</h2><button type="button" id="createPersonaBtn" class="secondary-btn">＋ Persona erstellen</button></div><div id="personaGrid" class="persona-grid"></div>
     </section>
 
     <!-- CHATS -->
