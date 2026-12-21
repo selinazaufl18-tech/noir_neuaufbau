@@ -1181,9 +1181,45 @@ async function initializeAuth() {
 
 /* ---------- 24. PROFIL ---------- */
 
-function renderProfile() {
-  const content = $("profileContent");
 
+/* ---------- NOIR PROFIL ---------- */
+
+async function loadNoirProfile() {
+  if (!noirUser) return null;
+
+  const { data, error } = await supabaseClient
+    .from("profiles")
+    .select("*")
+    .eq("user_id", noirUser.id)
+    .maybeSingle();
+
+  if (error) {
+    console.error("Profil laden:", error);
+    return null;
+  }
+
+  if (data) return data;
+
+  const { data: created, error: insertError } = await supabaseClient
+    .from("profiles")
+    .insert({
+      user_id: noirUser.id,
+      display_name: noirUser.email?.split("@")[0] || "",
+      bio: ""
+    })
+    .select()
+    .single();
+
+  if (insertError) {
+    console.error("Profil erstellen:", insertError);
+    return null;
+  }
+
+  return created;
+}
+
+async function renderProfile() {
+  const content = $("profileContent");
   if (!content) return;
 
   if (!noirUser) {
@@ -1202,11 +1238,24 @@ function renderProfile() {
     return;
   }
 
+  const profile = await loadNoirProfile();
+
+  if (!profile) {
+    content.innerHTML = "<p>Profil konnte nicht geladen werden.</p>";
+    return;
+  }
+
+  $("profileName").textContent =
+    profile.display_name || noirUser.email || "NOIR Nutzer";
+
+  $("profileBio").textContent =
+    profile.bio || "Noch keine Biografie vorhanden.";
+
   content.innerHTML = `
     <div class="profile-info">
       <p><strong>E-Mail:</strong> ${escapeHTML(noirUser.email || "")}</p>
       <p><strong>Eigene Charaktere:</strong>
-        ${characters.filter((item) => item.owner_id === noirUser.id).length}
+        ${characters.filter(item => item.owner_id === noirUser.id).length}
       </p>
     </div>
   `;
@@ -1214,6 +1263,53 @@ function renderProfile() {
   renderMyCharacters();
 }
 
+async function editNoirProfile() {
+  if (!noirUser) return;
+
+  const profile = await loadNoirProfile();
+  if (!profile) return;
+
+  $("profileDisplayName").value = profile.display_name || "";
+  $("profileBioInput").value = profile.bio || "";
+
+  $("profileDialog")?.showModal();
+}
+
+async function saveNoirProfile() {
+  if (!noirUser) return;
+
+  const displayName = $("profileDisplayName").value.trim();
+  const bio = $("profileBioInput").value.trim();
+
+  const { error } = await supabaseClient
+    .from("profiles")
+    .upsert({
+      user_id: noirUser.id,
+      display_name: displayName,
+      bio: bio,
+      updated_at: new Date().toISOString()
+    }, {
+      onConflict: "user_id"
+    });
+
+  if (error) {
+    console.error("Profil speichern:", error);
+    toast("Profil konnte nicht gespeichert werden.");
+    return;
+  }
+
+  $("profileDialog")?.close();
+
+  await renderProfile();
+
+  toast("Profil erfolgreich gespeichert!");
+}
+
+/* Profil-Buttons verbinden */
+function bindProfile() {
+  $("editProfileBtn")?.addEventListener("click", editNoirProfile);
+  $("saveProfileBtn")?.addEventListener("click", saveNoirProfile);
+}
 
 /* ---------- 25. CHAT-EINSTELLUNGEN ---------- */
 
@@ -2192,10 +2288,12 @@ async function initializeNoir() {
 
   appInitialized = true;
 
-  bindNavigation();
-  bindDialogs();
-  bindEditor();
-   document.getElementById("createCharBtn")?.addEventListener("click", (event) => {
+ bindNavigation();
+bindDialogs();
+bindEditor();
+bindProfile();
+
+document.getElementById("createCharBtn")?.addEventListener("click", (event) => {
   event.preventDefault();
 
   const dialog = document.getElementById("editorDialog");
