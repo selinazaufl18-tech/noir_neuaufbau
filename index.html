@@ -24,7 +24,7 @@
   <link rel="stylesheet" href="./style.css">
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="./app.js?v=20261222-01" defer></script>
+  <script src="./app.js?v=20261222-02" defer></script>
 </head>
 
 <body>
@@ -148,6 +148,19 @@
         <h1>Chats</h1>
         <p>Setze deine Unterhaltungen fort.</p>
       </div>
+
+      <section class="chat-notifications" aria-labelledby="chatNotificationsTitle">
+        <div class="chat-notifications-heading">
+          <div>
+            <p class="eyebrow">NOIR UPDATES</p>
+            <h2 id="chatNotificationsTitle">Benachrichtigungen</h2>
+          </div>
+          <span id="chatNotificationCount" class="notification-count" hidden>0</span>
+        </div>
+        <div id="chatNotificationsList" class="chat-notifications-list">
+          <p class="empty-state">Benachrichtigungen werden geladen …</p>
+        </div>
+      </section>
 
       <button type="button" id="newChatBtn" class="primary-btn">
         ＋ Neuer Chat
