@@ -405,7 +405,12 @@
         aria-label="Emoji auswählen">☺</button>
     </div>
 
-    <emoji-picker id="profileEmojiPicker" hidden></emoji-picker>
+  <emoji-picker
+  id="profileEmojiPicker"
+  locale="de"
+  data-source="https://cdn.jsdelivr.net/npm/emoji-picker-element-data@^1/de/emojibase/data.json"
+  hidden>
+</emoji-picker>
 
     <button type="button" id="saveProfileBtn" class="primary-btn">
       Speichern
@@ -488,5 +493,14 @@
 
 </div>
  <script type="module" src="https://cdn.jsdelivr.net/npm/emoji-picker-element@^1/index.js"></script>
+  <script type="module">
+  import de from "https://cdn.jsdelivr.net/npm/emoji-picker-element@^1/i18n/de.js";
+
+  const picker = document.getElementById("profileEmojiPicker");
+
+  if (picker) {
+    picker.i18n = de;
+  }
+</script>
 </body>
 </html>
