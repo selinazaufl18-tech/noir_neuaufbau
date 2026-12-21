@@ -449,6 +449,12 @@ function renderStories() {
     details.className = "story-library-details";
     details.textContent = story.background || "";
 
+    const play = document.createElement("button");
+    play.type = "button";
+    play.className = "primary-btn";
+    play.textContent = "Mit dieser Geschichte spielen";
+    play.addEventListener("click", () => startStoryWithCharacter(story.id));
+
     const remove = document.createElement("button");
     remove.type = "button";
     remove.className = "danger-btn";
@@ -461,9 +467,45 @@ function renderStories() {
       toast("Geschichte gelöscht.");
     });
 
-    card.append(title, description, details, remove);
+    card.append(title, description, details, play, remove);
     container.appendChild(card);
   });
+}
+
+async function startStoryWithCharacter(storyId) {
+  const story = stories.find((item) => String(item.id) === String(storyId));
+  if (!story) return;
+
+  const available = getVisibleCharacters();
+  if (!available.length) {
+    toast("Es sind keine Charaktere verfügbar.");
+    return;
+  }
+
+  const choice = prompt(
+    "Mit welchem Charakter möchtest du diese Geschichte spielen?\\n\\n" +
+    available.map((character, index) => `${index + 1}. ${character.name}`).join("\\n")
+  );
+  if (choice === null || choice.trim() === "") return;
+
+  const index = Number(choice) - 1;
+  if (!Number.isInteger(index) || index < 0 || index >= available.length) {
+    toast("Ungültige Auswahl.");
+    return;
+  }
+
+  const character = available[index];
+  try {
+    const session = await createChatSession(character);
+    session.storyId = story.id;
+    session.title = `${story.name} · ${character.name}`;
+    session.updatedAt = new Date().toISOString();
+    saveSessions();
+    await openChat(character.local_id || character.id, session.id);
+  } catch (error) {
+    console.error("NOIR Geschichte starten:", error);
+    toast("Die Geschichte konnte nicht gestartet werden.");
+  }
 }
 
 function saveStoryFromEditor() {
@@ -2228,6 +2270,28 @@ function buildSystemPrompt(character, session = null) {
     Literarisch: "Schreibe bildhaft und literarisch."
   };
 
+  const story = session?.storyId
+    ? stories.find((item) => String(item.id) === String(session.storyId))
+    : null;
+
+  const storyInstructions = story
+    ? `
+AKTIVE INTERAKTIVE GESCHICHTE:
+Titel: ${story.name}
+Beschreibung: ${story.description || "Keine zusätzliche Beschreibung."}
+Hintergrund und Welt: ${story.background || "Keine weitere Weltbeschreibung."}
+
+Einstieg / Auftakt:
+${story.greeting || "Beginne die Szene passend zur Charakterbegrüßung."}
+
+Regeln:
+- Führe die Handlung innerhalb dieser Welt und Ausgangslage fort.
+- Beziehe den User aktiv in die Handlung ein.
+- Bewahre Kontinuität bei Orten, Ereignissen und Nebenfiguren.
+- Entscheide nicht über Gedanken, Gefühle oder Handlungen des Users.
+`
+    : "";
+
   const personaInstructions = persona
     ? `
 AKTUELLE PERSONA DES USERS:
@@ -2264,6 +2328,8 @@ Persönlichkeit: ${character.personality || "Keine Angabe"}
 Hintergrund: ${character.background || "Keine Angabe"}
 
 ${personaInstructions}
+
+${storyInstructions}
 
 VERHALTEN:
 - Bleibe konsequent in deiner Rolle.
@@ -2582,8 +2648,13 @@ async function openChat(characterId, sessionId = null) {
   showView("chatView");
   renderMessages();
 
-  if (getActiveMessages().length === 0 && character.greeting) {
-    const greeting = addMessage("assistant", character.greeting);
+  const activeStory = session.storyId
+    ? stories.find((item) => String(item.id) === String(session.storyId))
+    : null;
+  const openingMessage = activeStory?.greeting || character.greeting;
+
+  if (getActiveMessages().length === 0 && openingMessage) {
+    const greeting = addMessage("assistant", openingMessage);
 
     if (greeting) {
       await saveCloudMessage(session, greeting);
