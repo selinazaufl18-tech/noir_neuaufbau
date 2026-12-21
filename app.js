@@ -85,6 +85,7 @@ let characters = loadJSON(STORAGE_KEYS.characters, []);
 let chats = loadJSON(STORAGE_KEYS.chats, {});
 let chatSessions = loadJSON(STORAGE_KEYS.sessions, []);
 let memories = loadJSON(STORAGE_KEYS.memories, {});
+let autoMemories = loadJSON("noir_auto_memories", {});
 let favorites = loadJSON(STORAGE_KEYS.favorites, []);
 let chatSettings = loadJSON(STORAGE_KEYS.settings, {});
 let chatModes = loadJSON(STORAGE_KEYS.modes, {});
