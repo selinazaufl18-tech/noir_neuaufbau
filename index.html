@@ -24,7 +24,7 @@
   <link rel="stylesheet" href="./style.css">
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="./app.js?v=20261222-02" defer></script>
+  <script src="./app.js?v=20261222-03" defer></script>
 </head>
 
 <body>
@@ -141,35 +141,21 @@
     </section>
 
     <!-- CHATS -->
-    <section id="chatsView" class="view">
-
-      <div class="page-heading">
-        <p class="eyebrow">DEINE GESCHICHTEN</p>
-        <h1>Chats</h1>
-        <p>Setze deine Unterhaltungen fort.</p>
-      </div>
-
-      <section class="chat-notifications" aria-labelledby="chatNotificationsTitle">
-        <div class="chat-notifications-heading">
-          <div>
-            <p class="eyebrow">NOIR UPDATES</p>
-            <h2 id="chatNotificationsTitle">Benachrichtigungen</h2>
-          </div>
+    <section id="chatsView" class="view chat-hub-view">
+      <div class="chat-section-tabs" role="tablist" aria-label="Chatbereich">
+        <button type="button" class="chat-section-tab active" id="chatTabButton" role="tab" aria-selected="true" aria-controls="chatPanel" data-chat-tab="chats">Chat</button>
+        <button type="button" class="chat-section-tab" id="notificationsTabButton" role="tab" aria-selected="false" aria-controls="notificationsPanel" data-chat-tab="notifications">
+          <span class="chat-tab-bell" aria-hidden="true">♧</span> Benachrichtigungen
           <span id="chatNotificationCount" class="notification-count" hidden>0</span>
-        </div>
-        <div id="chatNotificationsList" class="chat-notifications-list">
-          <p class="empty-state">Benachrichtigungen werden geladen …</p>
-        </div>
-      </section>
-
-      <button type="button" id="newChatBtn" class="primary-btn">
-        ＋ Neuer Chat
-      </button>
-
-      <div id="chatList" class="chat-list">
-        <p class="empty-state">Deine Unterhaltungen erscheinen hier.</p>
+        </button>
       </div>
-
+      <section id="chatPanel" class="chat-section-panel active" role="tabpanel" aria-labelledby="chatTabButton">
+        <button type="button" id="newChatBtn" class="primary-btn">＋ Neuer Chat</button>
+        <div id="chatList" class="chat-list"><p class="empty-state">Deine Unterhaltungen erscheinen hier.</p></div>
+      </section>
+      <section id="notificationsPanel" class="chat-section-panel" role="tabpanel" aria-labelledby="notificationsTabButton" hidden>
+        <div id="chatNotificationsList" class="chat-notifications-list"><p class="empty-state">Benachrichtigungen werden geladen …</p></div>
+      </section>
     </section>
 
     <!-- PROFIL -->
