@@ -831,7 +831,7 @@ function showView(viewName) {
     );
   });
 
-  if (viewName === "homeView") renderCharacters();
+  if (viewName === "homeView") loadCommunityFeed();
   if (viewName === "chatsView") renderChatList();
   if (viewName === "favoritesView") renderFavorites();
   if (viewName === "profileView") renderProfile();
@@ -3434,6 +3434,130 @@ async function startNewChat() {
   openNewChatDialog();
 }
 
+
+/* ---------- COMMUNITY VIDEO FEED ---------- */
+let communityPosts = [];
+let activeCommentPostId = null;
+
+function feedUsername(user = noirUser) {
+  const meta = user?.user_metadata || {};
+  return meta.username || meta.user_name || meta.full_name || user?.email?.split("@")[0] || "NOIR User";
+}
+function feedUserAvatar(user = noirUser) {
+  const meta = user?.user_metadata || {};
+  return meta.avatar_url || meta.picture || "";
+}
+function openFeedUpload() {
+  if (!noirUser) { $("authDialog")?.showModal(); toast("Bitte melde dich an, um ein Video hochzuladen."); return; }
+  const select = $("feedCharacterSelect");
+  const list = getVisibleCharacters().filter(ch => String(ch.owner_id || "") === String(noirUser.id) || ch.starter || ch.is_public);
+  select.replaceChildren();
+  list.forEach(ch => { const o=document.createElement("option"); o.value=String(ch.local_id||ch.id); o.textContent=ch.name; select.append(o); });
+  if (!list.length) { toast("Erstelle zuerst einen Charakter."); return; }
+  $("feedUploadDialog")?.showModal();
+}
+async function loadCommunityFeed() {
+  const root=$("communityFeed"); if(!root) return;
+  if(!supabaseClient) { root.innerHTML='<div class="feed-empty"><strong>Feed nicht erreichbar</strong><p>Die Verbindung zur Community fehlt.</p></div>'; return; }
+  try {
+    const {data,error}=await supabaseClient.from("noir_community_posts").select("*").order("created_at",{ascending:false}).limit(30);
+    if(error) throw error;
+    communityPosts=data||[];
+    renderCommunityFeed();
+  } catch(error) {
+    console.error("NOIR Community Feed:",error);
+    root.innerHTML='<div class="feed-empty"><strong>Community-Feed wird eingerichtet</strong><p>Bitte führe zuerst die Community-Feed-SQL-Migration in Supabase aus.</p></div>';
+  }
+}
+function renderCommunityFeed() {
+  const root=$("communityFeed"); if(!root) return;
+  if(!communityPosts.length) {
+    root.innerHTML='<div class="feed-empty"><strong>Noch keine Videos</strong><p>Sei die erste Person, die eine Geschichte teilt.</p><button type="button" id="feedEmptyUploadBtn">＋ Video hochladen</button></div>';
+    $("feedEmptyUploadBtn")?.addEventListener("click",openFeedUpload);
+    return;
+  }
+  root.innerHTML=communityPosts.map(post=>{
+    const avatar=post.creator_avatar ? '<img src="'+escapeHTML(post.creator_avatar)+'" alt="">' : '<span>◉</span>';
+    return '<article class="feed-post" data-post-id="'+escapeHTML(post.id)+'">'+
+      '<video class="feed-video" src="'+escapeHTML(post.video_url)+'" playsinline loop autoplay muted></video>'+
+      '<button class="feed-mute" data-feed-action="mute" aria-label="Ton ein- oder ausschalten">🔇</button>'+
+      '<div class="feed-gradient"></div>'+
+      (post.caption?'<p class="feed-caption">'+escapeHTML(post.caption)+'</p>':'')+
+      '<button class="feed-story-btn" data-feed-action="story">✦ &nbsp;Lass deine Geschichte beginnen</button>'+
+      '<div class="feed-bottom-row"><button class="feed-creator" data-feed-action="profile">'+
+      '<span class="feed-avatar">'+avatar+'</span><span class="feed-creator-text"><strong>'+escapeHTML(post.character_name)+'</strong><small>'+escapeHTML(post.creator_username)+'</small></span></button>'+
+      '<div class="feed-actions"><button data-feed-action="like" aria-label="Gefällt mir">♡<small>'+Number(post.like_count||0)+'</small></button><button data-feed-action="comments" aria-label="Kommentare">▢</button><button data-feed-action="share" aria-label="Teilen">➦</button></div></div></article>';
+  }).join("");
+}
+async function publishCommunityVideo(event) {
+  event.preventDefault();
+  if(!noirUser||!supabaseClient) { $("authDialog")?.showModal(); return; }
+  const file=$("feedVideoFile")?.files?.[0], character=getCharacterById($("feedCharacterSelect")?.value);
+  if(!file||!character) { toast("Bitte wähle ein Video und einen Charakter."); return; }
+  if(!/^video\/(mp4|webm|quicktime)$/.test(file.type)||file.size>50*1024*1024) { toast("Bitte MP4, WebM oder MOV bis maximal 50 MB verwenden."); return; }
+  const button=$("feedPublishBtn"); button.disabled=true; button.textContent="Wird hochgeladen …";
+  try {
+    const postId=makeId(), ext=(file.name.split(".").pop()||"mp4").toLowerCase(), path=noirUser.id+"/"+postId+"."+ext;
+    const upload=await supabaseClient.storage.from("noir-community-videos").upload(path,file,{contentType:file.type,upsert:false});
+    if(upload.error) throw upload.error;
+    const {data:publicData}=supabaseClient.storage.from("noir-community-videos").getPublicUrl(path);
+    const {error}=await supabaseClient.from("noir_community_posts").insert({
+      id:postId,user_id:noirUser.id,character_id:String(character.local_id||character.id),
+      character_name:character.name,character_image:getCharacterImage(character)||null,
+      video_path:path,video_url:publicData.publicUrl,caption:$("feedCaption").value.trim(),
+      creator_username:feedUsername(),creator_avatar:feedUserAvatar()
+    });
+    if(error) throw error;
+    $("feedUploadDialog").close(); $("feedUploadForm").reset(); await loadCommunityFeed(); toast("Dein Video wurde veröffentlicht.");
+  } catch(error) { console.error(error); toast("Upload fehlgeschlagen: "+(error.message||"Bitte später erneut versuchen.")); }
+  finally { button.disabled=false; button.textContent="Video veröffentlichen"; }
+}
+async function handleFeedAction(event) {
+  const button=event.target.closest("[data-feed-action]"); if(!button) return;
+  const postEl=button.closest(".feed-post"), post=communityPosts.find(p=>String(p.id)===String(postEl?.dataset.postId));
+  if(!post) return;
+  const action=button.dataset.feedAction;
+  if(action==="mute") { const video=postEl.querySelector("video"); video.muted=!video.muted; button.textContent=video.muted?"🔇":"🔊"; }
+  if(action==="story") {
+    const ch=getCharacterById(post.character_id)||characters.find(c=>String(c.local_id||c.id)===String(post.character_id));
+    if(!ch) { toast("Der Charakter ist nicht verfügbar."); return; }
+    if(!noirUser) { $("authDialog")?.showModal(); return; }
+    const session=await createChatSession(ch); await openChat(ch.local_id||ch.id,session.id);
+  }
+  if(action==="like") {
+    if(!noirUser) { $("authDialog")?.showModal(); return; }
+    try {
+      const {data:existing,error:findError}=await supabaseClient.from("noir_community_likes").select("post_id").eq("post_id",post.id).eq("user_id",noirUser.id).maybeSingle();
+      if(findError) throw findError;
+      if(existing) { const r=await supabaseClient.from("noir_community_likes").delete().eq("post_id",post.id).eq("user_id",noirUser.id); if(r.error) throw r.error; post.like_count=Math.max(0,Number(post.like_count||0)-1); }
+      else { const r=await supabaseClient.from("noir_community_likes").insert({post_id:post.id,user_id:noirUser.id}); if(r.error) throw r.error; post.like_count=Number(post.like_count||0)+1; }
+      renderCommunityFeed();
+    } catch(error) { console.error(error); toast("Like konnte nicht gespeichert werden."); }
+  }
+  if(action==="comments") { activeCommentPostId=post.id; await loadFeedComments(post.id); $("feedCommentsDialog")?.showModal(); }
+  if(action==="share") {
+    const url=new URL(location.href); url.searchParams.set("post",post.id);
+    try { await navigator.clipboard.writeText(url.toString()); toast("Link kopiert."); } catch { toast(url.toString()); }
+  }
+  if(action==="profile") toast("Profil von "+post.creator_username);
+}
+async function loadFeedComments(postId) {
+  const root=$("feedCommentsList"); root.textContent="Lade Kommentare …";
+  try {
+    const {data,error}=await supabaseClient.from("noir_community_comments").select("*").eq("post_id",postId).order("created_at",{ascending:true});
+    if(error) throw error;
+    root.innerHTML=(data||[]).map(c=>'<p class="feed-comment"><strong>'+escapeHTML(c.username)+'</strong> '+escapeHTML(c.body)+'</p>').join("")||'<p class="feed-no-comments">Noch keine Kommentare.</p>';
+  } catch(error) { root.textContent="Kommentare konnten nicht geladen werden."; }
+}
+async function submitFeedComment(event) {
+  event.preventDefault();
+  if(!noirUser) { $("authDialog")?.showModal(); return; }
+  const body=$("feedCommentInput").value.trim(); if(!body||!activeCommentPostId) return;
+  const {error}=await supabaseClient.from("noir_community_comments").insert({post_id:activeCommentPostId,user_id:noirUser.id,username:feedUsername(),body});
+  if(error) { toast("Kommentar konnte nicht gespeichert werden."); return; }
+  $("feedCommentInput").value=""; await loadFeedComments(activeCommentPostId);
+}
+
 /* ---------- 38. NAVIGATION UND EVENTS ---------- */
 
 function bindNavigation() {
@@ -3473,6 +3597,12 @@ function bindNavigation() {
   });
 
   $("newChatBtn")?.addEventListener("click", startNewChat);
+  $("feedUploadBtn")?.addEventListener("click", openFeedUpload);
+  $("feedEmptyUploadBtn")?.addEventListener("click", openFeedUpload);
+  $("feedSearchBtn")?.addEventListener("click", () => showView("searchView"));
+  $("communityFeed")?.addEventListener("click", handleFeedAction);
+  $("feedUploadForm")?.addEventListener("submit", publishCommunityVideo);
+  $("feedCommentForm")?.addEventListener("submit", submitFeedComment);
   $("newChatFromChatBtn")?.addEventListener("click", startNewChat);
   $("relationshipRewardsBtn")?.addEventListener("click", openRelationshipRewards);
 
@@ -3598,6 +3728,7 @@ bindProfile();
 
   updateAuthUI();
 renderCharacters();
+loadCommunityFeed();
 renderFavorites();
 renderChatList();
 renderProfile();
