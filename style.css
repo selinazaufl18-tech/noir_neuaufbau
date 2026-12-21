@@ -952,3 +952,56 @@ button,
   min-width: 48px;
   min-height: 48px;
 }
+/* =========================================
+   NOIR AI – CHAT NACHRICHTEN
+   ========================================= */
+
+#chatView .message {
+  display: flex;
+  width: 100%;
+  margin: 12px 0;
+  animation: noirMessageIn 0.2s ease-out;
+}
+
+#chatView .ai-message {
+  justify-content: flex-start;
+}
+
+#chatView .user-message {
+  justify-content: flex-end;
+}
+
+#chatView .message-content {
+  max-width: 85%;
+  padding: 12px 15px;
+  border-radius: 17px;
+  font-size: 15px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+#chatView .ai-message .message-content {
+  color: #eee8f8;
+  background: #211a2d;
+  border: 1px solid rgba(181, 138, 255, 0.22);
+  border-bottom-left-radius: 5px;
+}
+
+#chatView .user-message .message-content {
+  color: #fff;
+  background: linear-gradient(135deg, #7045a5, #49306d);
+  border: 1px solid rgba(181, 138, 255, 0.3);
+  border-bottom-right-radius: 5px;
+}
+
+@keyframes noirMessageIn {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
