@@ -595,44 +595,65 @@ function bindSearch() {
 
       if (id === "searchInput" && input.value.trim()) {
         showView("search");
+
         if ($("globalSearchInput")) {
           $("globalSearchInput").value = input.value;
-          renderSearchResults(input.value);
         }
       }
     });
   });
 
-  const categories = ["Alle", "Gaming", "Romance", "Fantasy", "Anime", "Horror", "Alltag", "Eigene"];
+  const categories = [
+    "Alle",
+    "Gaming",
+    "Romance",
+    "Fantasy",
+    "Drama",
+    "Anime",
+    "Horror",
+    "Alltag",
+    "Eigene"
+  ];
+
   const container = $("categoryList");
+  if (!container) return;
 
-  if (container) {
-    container.innerHTML = categories.map(category => `
-      <button class="category-button" data-category="${escapeHTML(category)}">
-        ${escapeHTML(category)}
-      </button>
-    `).join("");
+  container.innerHTML = categories.map(category => `
+    <button
+      type="button"
+      class="category ${category === "Alle" ? "active" : ""}"
+      data-category="${escapeHTML(category)}">
+      ${escapeHTML(category)}
+    </button>
+  `).join("");
 
-    container.querySelectorAll("[data-category]").forEach(button => {
-      button.addEventListener("click", () => {
-        const category = button.dataset.category;
+  container.querySelectorAll("[data-category]").forEach(button => {
+    button.addEventListener("click", () => {
+      const category = button.dataset.category;
 
-        const results = category === "Alle"
-          ? getAllCharacters()
-          : getAllCharacters().filter(character =>
-              category === "Eigene"
-                ? !character.isDefault
-                : character.category === category
-            );
-
-        const grid = $("characterGrid");
-        if (grid) {
-          grid.innerHTML = results.map(characterCard).join("");
-          bindCharacterCards(grid);
-        }
+      container.querySelectorAll(".category").forEach(item => {
+        item.classList.toggle("active", item === button);
       });
+
+      const results = category === "Alle"
+        ? getAllCharacters()
+        : getAllCharacters().filter(character =>
+            category === "Eigene"
+              ? !character.isDefault
+              : character.category === category
+          );
+
+      const grid = $("characterGrid");
+
+      if (grid) {
+        grid.innerHTML = results.length
+          ? results.map(characterCard).join("")
+          : `<p class="empty-state">Keine Charaktere in dieser Kategorie.</p>`;
+
+        bindCharacterCards(grid);
+      }
     });
-  }
+  });
 }
 
 
