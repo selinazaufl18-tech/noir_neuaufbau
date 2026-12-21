@@ -2006,16 +2006,23 @@ function deleteMemory() {
 
 /* ---------- 27. SYSTEM-PROMPT ---------- */
 
-function buildSystemPrompt(character) {
+
+function buildSystemPrompt(character, session = null) {
   const id = String(character.local_id || character.id);
   const settings = getSettingsForCharacter(id);
 
   const memory = settings.memoryEnabled
     ? memories[id] || ""
     : "";
-   const automaticMemory = settings.memoryEnabled
-  ? autoMemories[id] || ""
-  : "";
+
+  const automaticMemory = settings.memoryEnabled
+    ? autoMemories[id] || ""
+    : "";
+
+  // Persona der aktuellen Chat-Sitzung laden
+  const persona = session?.personaId
+    ? getPersonaById(session.personaId)
+    : null;
 
   const responseInstructions = {
     short: "Antworte eher kurz und auf den Punkt.",
@@ -2031,6 +2038,31 @@ function buildSystemPrompt(character) {
     Literarisch: "Schreibe bildhaft und literarisch."
   };
 
+  const personaInstructions = persona
+    ? `
+AKTUELLE PERSONA DES USERS:
+
+Name: ${persona.name || "Unbekannt"}
+Geschlecht: ${persona.gender || "Keine Angabe"}
+Alter: ${persona.age || "Keine Angabe"}
+Persönlichkeit: ${persona.description || "Keine Angabe"}
+Vorlieben: ${persona.likes || "Keine Angabe"}
+Abneigungen: ${persona.dislikes || "Keine Angabe"}
+Aussehen: ${persona.appearance || "Keine Angabe"}
+Beziehung zu dir: ${persona.relationship || "Nicht festgelegt"}
+
+WICHTIG FÜR DIE PERSONA:
+- Behandle diese Persona als die Identität des Users innerhalb der Geschichte.
+- Berücksichtige ihr Alter, Aussehen, ihre Persönlichkeit und Vorlieben.
+- Beachte die angegebene Beziehung zwischen dir und der Persona.
+- Verwechsle die Persona nicht mit dem echten Charakter des Users.
+- Erfinde keine Eigenschaften oder Erinnerungen, die nicht angegeben wurden.
+`
+    : `
+PERSONA:
+Der User verwendet in diesem Chat keine festgelegte Persona.
+`;
+
   return `
 Du bist ${character.name}.
 
@@ -2040,6 +2072,8 @@ Alter: ${character.age || "Unbekannt"}
 Kategorie: ${character.category || "Eigene"}
 Persönlichkeit: ${character.personality || "Keine Angabe"}
 Hintergrund: ${character.background || "Keine Angabe"}
+
+${personaInstructions}
 
 VERHALTEN:
 - Bleibe konsequent in deiner Rolle.
@@ -2166,7 +2200,8 @@ function addMessage(role, content) {
 
 /* ---------- 30. CHAT-SITZUNGEN ---------- */
 
-async function createChatSession(character) {
+
+async function createChatSession(character, personaId = null) {
   const localSessionId = makeId();
 
   const session = {
@@ -2176,6 +2211,7 @@ async function createChatSession(character) {
     characterId: String(character.local_id || character.id),
     characterName: character.name,
     title: character.name,
+    personaId: personaId || null,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString()
   };
@@ -2275,6 +2311,7 @@ async function saveCloudMessage(session, message) {
 
 /* ---------- 33. CHAT ÖFFNEN ---------- */
 
+
 async function openChat(characterId, sessionId = null) {
   const character = getCharacterById(characterId) ||
     defaultCharacters.find((item) => item.id === characterId);
@@ -2297,9 +2334,44 @@ async function openChat(characterId, sessionId = null) {
     );
   }
 
+  // Persona für diesen Chat auswählen
   if (!session) {
+    let selectedPersonaId = null;
+
+    if (personas.length === 1) {
+      selectedPersonaId = personas[0].id;
+    } else if (personas.length > 1) {
+      const personaChoices = personas
+        .map((persona, index) =>
+          `${index + 1}. ${persona.name}`
+        )
+        .join("\n");
+
+      const choice = prompt(
+        `Welche Persona möchtest du für ${character.name} verwenden?\n\n` +
+        `${personaChoices}\n\n` +
+        "Gib die Nummer ein. Leer lassen für keine Persona."
+      );
+
+      if (choice === null) return;
+
+      const selectedIndex = Number(choice) - 1;
+
+      if (
+        choice.trim() !== "" &&
+        Number.isInteger(selectedIndex) &&
+        selectedIndex >= 0 &&
+        selectedIndex < personas.length
+      ) {
+        selectedPersonaId = personas[selectedIndex].id;
+      }
+    }
+
     try {
-      session = await createChatSession(character);
+      session = await createChatSession(
+        character,
+        selectedPersonaId
+      );
     } catch (error) {
       console.error(error);
       toast("Chat konnte nicht erstellt werden.");
@@ -2307,6 +2379,7 @@ async function openChat(characterId, sessionId = null) {
     }
   }
 
+  // Bestehende Chats behalten ihre gespeicherte Persona
   activeChatId = session.id;
   chats[activeChatId] ||= [];
 
@@ -2327,6 +2400,7 @@ async function openChat(characterId, sessionId = null) {
     }
   }
 }
+
 
 /* ---------- 34. NACHRICHT SENDEN ---------- */
 
@@ -2368,7 +2442,7 @@ async function sendMessage(event) {
   }
 
   try {
-    const systemPrompt = buildSystemPrompt(activeCharacter);
+   const systemPrompt = buildSystemPrompt(activeCharacter, session);
 
     const history = getActiveMessages()
       .slice(-30)
