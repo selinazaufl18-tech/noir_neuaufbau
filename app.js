@@ -1969,28 +1969,16 @@ function bindProfile() {
 function getSettingsForCharacter(characterId) {
   const id = String(characterId);
 
-  if (!chatSettings[id]) {
-    chatSettings[id] = {
-      creativity: Number(globalSettings.creativity ?? 85),
-      responseLength: globalSettings.responseLength || "normal",
-      writingStyle: globalSettings.writingStyle || "Natürlich",
-      maxWords: 180,
-      relationshipEnabled: true,
-      characterMessagesEnabled: false,
-      memoryEnabled: true,
-      storyEnabled: false,
-      autoVideo: false,
-      autoImages: false,
-      narratorVoice: false,
-      voiceAutoplay: false,
-      videoSound: true,
-      bubbleStyle: "classic",
-      fontSize: 14,
-      chatBackground: "default",
-      streaming: false
-    };
-  }
-
+  const defaults = {
+    creativity: Number(globalSettings.creativity ?? 85),
+    responseLength: globalSettings.responseLength || "normal",
+    writingStyle: globalSettings.writingStyle || "Natürlich",
+    maxWords: 180, relationshipEnabled: true, characterMessagesEnabled: false,
+    memoryEnabled: true, storyEnabled: false, autoVideo: false, autoImages: false,
+    narratorVoice: false, voiceAutoplay: false, videoSound: true,
+    bubbleStyle: "classic", fontSize: 14, chatBackground: "default", streaming: false
+  };
+  chatSettings[id] = { ...defaults, ...(chatSettings[id] || {}) };
   return chatSettings[id];
 }
 
@@ -2203,6 +2191,7 @@ function renderChatSettings() {
   });
 
   $("pinnedMessagesInfo").textContent = `${(loadJSON("noir_pinned_messages", {})[activeChatId] || []).length} Nachricht(en) angepinnt.`;
+  applyChatAppearance(settings);
 
   $("submitChatReportBtn")?.addEventListener("click", () => {
     const reports = loadJSON("noir_reports", []);
@@ -2386,6 +2375,8 @@ VERHALTEN:
 SCHREIBSTIL:
 ${styleInstructions[settings.writingStyle] || styleInstructions.Natürlich}
 ${responseInstructions[settings.responseLength] || responseInstructions.normal}
+Maximale Antwortlänge: höchstens ungefähr ${maxWords} Wörter.
+${relationshipInstruction}
 
 GESCHICHTENMODUS:
 ${
