@@ -930,9 +930,9 @@ function bindEditor() {
     });
   });
 
-  $("createCharBtn")?.addEventListener("click", () => {
-    openCharacterEditor();
-  });
+ $("createPageBtn")?.addEventListener("click", () => {
+  showView("createView");
+});
 
   $("createPageBtn")?.addEventListener("click", () => {
     openCharacterEditor();
