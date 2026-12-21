@@ -86,6 +86,86 @@ let chats = loadJSON(STORAGE_KEYS.chats, {});
 let chatSessions = loadJSON(STORAGE_KEYS.sessions, []);
 let memories = loadJSON(STORAGE_KEYS.memories, {});
 let autoMemories = loadJSON("noir_auto_memories", {});
+
+// =====================================
+// NOIR PERSONAS
+// =====================================
+
+let personas = loadJSON("noir_personas", []);
+
+function savePersonas() {
+  saveJSON("noir_personas", personas);
+}
+
+function createPersonaId() {
+  return "persona_" + makeId();
+}
+
+function getPersonaById(personaId) {
+  if (!personaId) return null;
+
+  return personas.find(
+    persona => String(persona.id) === String(personaId)
+  ) || null;
+}
+
+function createPersona(data = {}) {
+  const persona = {
+    id: createPersonaId(),
+    name: data.name || "Neue Persona",
+    gender: data.gender || "",
+    age: data.age || "",
+    likes: data.likes || "",
+    dislikes: data.dislikes || "",
+    appearance: data.appearance || "",
+    description: data.description || "",
+    relationship: data.relationship || "",
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString()
+  };
+
+  personas.push(persona);
+  savePersonas();
+
+  return persona;
+}
+
+function updatePersona(personaId, data = {}) {
+  const persona = getPersonaById(personaId);
+
+  if (!persona) return false;
+
+  persona.name = data.name ?? persona.name;
+  persona.gender = data.gender ?? persona.gender;
+  persona.age = data.age ?? persona.age;
+  persona.likes = data.likes ?? persona.likes;
+  persona.dislikes = data.dislikes ?? persona.dislikes;
+  persona.appearance = data.appearance ?? persona.appearance;
+  persona.description = data.description ?? persona.description;
+  persona.relationship = data.relationship ?? persona.relationship;
+  persona.updatedAt = new Date().toISOString();
+
+  savePersonas();
+
+  return true;
+}
+
+function deletePersona(personaId) {
+  const index = personas.findIndex(
+    persona => String(persona.id) === String(personaId)
+  );
+
+  if (index === -1) return false;
+
+  personas.splice(index, 1);
+  savePersonas();
+
+  // Persona-Zuordnungen werden in einem späteren Schritt
+  // ebenfalls bereinigt.
+
+  return true;
+}
+
 let favorites = loadJSON(STORAGE_KEYS.favorites, []);
 let chatSettings = loadJSON(STORAGE_KEYS.settings, {});
 let chatModes = loadJSON(STORAGE_KEYS.modes, {});
