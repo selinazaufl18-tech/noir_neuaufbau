@@ -1033,3 +1033,13 @@ button,
   background: #211a2d;
   border-radius: 17px 17px 17px 5px;
 }
+/* NOIR AI – AUTOMATISCH WACHSENDES EINGABEFELD */
+
+#chatView #messageInput {
+  height: auto;
+  min-height: 48px;
+  max-height: 120px;
+  overflow-y: auto;
+  resize: none;
+  line-height: 1.5;
+}
