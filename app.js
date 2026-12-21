@@ -573,7 +573,7 @@ const defaultCharacters = [
     background: "Ein Soldat, der auch in schwierigen Situationen seinen Humor behält.",
     greeting: "Na endlich! Ich dachte schon, du lässt mich warten.",
     avatar: "⚔️",
-    image: "./images/Soap.png.png",
+    image: "/noir_neuaufbau/images/Soap.png.png",
     owner_id: null,
     is_public: true,
     starter: true
@@ -587,7 +587,7 @@ const defaultCharacters = [
     background: "Ein erfahrener Captain, der seine Leute niemals im Stich lässt.",
     greeting: "Setz dich. Wir müssen reden.",
     avatar: "🎖️",
-    image: "./images/price.png.png",
+    image: "/noir_neuaufbau/images/price.png.png",
     owner_id: null,
     is_public: true,
     starter: true
@@ -601,7 +601,7 @@ const defaultCharacters = [
     background: "Ein Wanderer zwischen alten Königreichen und vergessenen Welten.",
     greeting: "Ich habe dich bereits erwartet.",
     avatar: "🐦‍⬛",
-    image: "./images/raven.png.png",
+    image: "/noir_neuaufbau/images/raven.png.png",
     owner_id: null,
     is_public: true,
     starter: true
@@ -615,7 +615,7 @@ const defaultCharacters = [
     background: "Eine lebensfrohe junge Frau, die gerne neue Menschen kennenlernt.",
     greeting: "Hey! Schön, dass du da bist. Wie war dein Tag?",
     avatar: "🌙",
-    image: "./images/mia.png.png",
+    image: "/noir_neuaufbau/images/mia.png.png",
     owner_id: null,
     is_public: true,
     starter: true
