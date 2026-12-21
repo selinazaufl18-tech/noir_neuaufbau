@@ -1479,3 +1479,14 @@ dialog input[type="checkbox"] {
   top: auto;
   z-index: 5;
 }
+.character-info-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.character-info-header .favorite-btn {
+  position: static;
+  flex-shrink: 0;
+}
