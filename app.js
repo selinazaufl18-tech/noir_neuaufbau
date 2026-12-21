@@ -683,14 +683,14 @@ function openCharacterEditor(character = null) {
   }
 
   if ($("deleteChar")) {
-    $("deleteChar").style.display = character
-      ? "inline-flex"
-      : "none";
+  $("deleteChar").style.display = character
+    ? "inline-flex"
+    : "none";
 
-    $("deleteChar").onclick = () => {
-      if (character) deleteCharacter(character.id);
-    };
-  }
+  $("deleteChar").onclick = () => {
+    if (character) deleteCharacter(character.id);
+  };
+}
 
   dialog.dataset.editingId = character?.id || "";
 
@@ -1848,6 +1848,87 @@ if (googleButton) {
 
 
 /* ---------- 23. INITIALISIERUNG ---------- */
+
+
+  if (!character) {
+    toast("Charakter nicht gefunden.");
+    return;
+  }
+
+  if (
+    character.owner &&
+    character.owner !== "local" &&
+    character.owner !== currentUser?.id
+  ) {
+    toast("Du kannst nur deine eigenen Charaktere löschen.");
+    return;
+  }
+
+  if (!confirm(`Möchtest du „${character.name}“ wirklich löschen?`)) {
+    return;
+  }
+
+  if (character.cloudId) {
+    if (!currentUser || !supabaseClient) {
+      toast("Bitte melde dich zuerst an.");
+      return;
+    }
+
+    const { error } = await supabaseClient
+      .from("characters")
+      .delete()
+      .eq("id", character.cloudId)
+      .eq("owner_id", currentUser.id);
+
+    if (error) {
+      console.error(error);
+      toast("Löschen in der Cloud fehlgeschlagen.");
+      return;
+    }
+  }
+
+  characters = characters.filter(item =>
+    String(item.id) !== String(id)
+  );
+
+  favorites = favorites.filter(item =>
+    String(item) !== String(id)
+  );
+
+  const removedSessions = chatSessions.filter(session =>
+    String(session.characterId) === String(id)
+  );
+
+  removedSessions.forEach(session => {
+    delete chats[session.id];
+  });
+
+  chatSessions = chatSessions.filter(session =>
+    String(session.characterId) !== String(id)
+  );
+
+  delete memories[id];
+  delete chatSettings[id];
+  delete storyModes[id];
+
+  saveAll();
+
+  if (activeCharacter && String(activeCharacter.id) === String(id)) {
+    activeCharacter = null;
+    activeChatId = null;
+    showView("home");
+  }
+
+  $("editorDialog")?.close();
+
+  renderCharacters();
+  renderMyCharacters();
+  renderSearchResults($("globalSearchInput")?.value || "");
+  renderFavorites();
+  renderChatList();
+
+  toast("Charakter erfolgreich gelöscht.");
+};
 
 function initializeNoir() {
   bindNavigation();
