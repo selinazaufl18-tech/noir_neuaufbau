@@ -930,30 +930,27 @@ function bindEditor() {
     });
   });
 
+  $("createCharBtn")?.addEventListener("click", () => {
+    openCharacterEditor();
+  });
 
-$("createCharBtn")?.addEventListener("click", () => {
-  openCharacterEditor();
-});
+  $("createPageBtn")?.addEventListener("click", () => {
+    showView("createView");
+  });
 
-$("createPageBtn")?.addEventListener("click", () => {
-  showView("createView");
-});
+  $("createStoryBtn")?.addEventListener("click", () => {
+    console.log("Story-Button wurde geklickt");
 
-$("createStoryBtn")?.addEventListener("click", () => {
-  console.log("Story-Button wurde geklickt");
+    const dialog = $("storyDialog");
 
-  const dialog = $("storyDialog");
+    console.log("Story-Dialog:", dialog);
 
-  console.log("Story-Dialog:", dialog);
-
-  if (dialog) {
-    dialog.showModal();
+    if (dialog) {
+      dialog.showModal();
     } else {
-    alert("Story-Dialog wurde nicht gefunden!");
-  }
-});
-
-// bindEditor() schließen
+      alert("Story-Dialog wurde nicht gefunden!");
+    }
+  });
 }
 
 /* ---------- 22. AUTHENTIFIZIERUNG ---------- */
