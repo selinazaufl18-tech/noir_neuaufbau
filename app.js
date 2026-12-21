@@ -275,6 +275,7 @@ function showView(viewName) {
   if (viewName === "search") renderSearchResults("");
   if (viewName === "chats") renderChatList();
   if (viewName === "profile") renderProfile();
+  if (viewName === "favorites") renderFavorites();
   if (viewName === "create") openCharacterEditor();
 }
 
