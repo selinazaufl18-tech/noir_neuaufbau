@@ -294,7 +294,49 @@ function deletePersonaFromEditor() {
 
   toast("Persona gelöscht.");
 }
+function bindChatPersonaMenu() {
+  const icon = $("chatPersonaBtn");
+  const menu = $("chatPersonaMenu");
 
+  if (!icon || !menu) return;
+
+  icon.addEventListener("click", () => {
+    menu.showModal();
+  });
+
+  $("closeChatPersonaMenu")?.addEventListener("click", () => {
+    menu.close();
+  });
+
+  $("createChatPersonaAction")?.addEventListener("click", () => {
+    menu.close();
+    openPersonaEditor();
+  });
+
+  $("editChatPersonaAction")?.addEventListener("click", () => {
+    menu.close();
+
+    const session = chatSessions.find(
+      item => String(item.id) === String(activeChatId)
+    );
+
+    const persona = session?.personaId
+      ? getPersonaById(session.personaId)
+      : null;
+
+    if (!persona) {
+      showToast("Wähle zuerst eine Persona aus.");
+      return;
+    }
+
+    openPersonaEditor(persona.id);
+  });
+
+  $("selectChatPersonaAction")?.addEventListener("click", () => {
+    menu.close();
+    showToast("Die Persona-Auswahl verbinden wir im nächsten Schritt.");
+  });
+}
 function bindPersonaEditor() {
   $("createPersonaBtn")?.addEventListener("click", () => {
     openPersonaEditor();
@@ -2837,6 +2879,7 @@ bindDialogs();
 bindEditor();
 bindProfile();
    bindPersonaEditor();
+   bindChatPersonaMenu();
 
 document.getElementById("createCharBtn")?.addEventListener("click", (event) => {
   event.preventDefault();
