@@ -1314,3 +1314,20 @@ dialog input[type="checkbox"] {
 #profileDialog .profile-bio-wrap .profile-emoji-toggle:hover {
   transform: scale(1.12) !important;
 }
+/* NOIR – Emoji-Icons beim Hover fixieren */
+
+#profileDialog .profile-input-wrap .profile-emoji-toggle,
+#profileDialog .profile-input-wrap .profile-emoji-toggle:hover {
+  top: 50% !important;
+  right: 9px !important;
+  transform: translateY(-50%) !important;
+  transition: none !important;
+}
+
+#profileDialog .profile-bio-wrap .profile-emoji-toggle,
+#profileDialog .profile-bio-wrap .profile-emoji-toggle:hover {
+  right: 9px !important;
+  bottom: 9px !important;
+  transform: none !important;
+  transition: none !important;
+}
