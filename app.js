@@ -849,7 +849,10 @@ function showView(viewName) {
   });
 
   if (viewName === "homeView") loadCommunityFeed();
-  if (viewName === "chatsView") renderChatList();
+  if (viewName === "chatsView") {
+    renderChatList();
+    renderChatNotifications();
+  }
   if (viewName === "profileView") renderProfile();
   if (viewName === "createView") {
     renderMyCharacters();
@@ -3281,6 +3284,80 @@ async function loadCloudChats() {
 }
 
 /* ---------- 36. CHAT-LISTE ---------- */
+
+async function renderChatNotifications() {
+  const list = $("chatNotificationsList");
+  const count = $("chatNotificationCount");
+  if (!list) return;
+
+  list.replaceChildren();
+
+  if (!noirUser || !supabaseClient) {
+    list.textContent = "Melde dich an, um deine Benachrichtigungen zu sehen.";
+    if (count) count.hidden = true;
+    return;
+  }
+
+  const loading = document.createElement("p");
+  loading.className = "empty-state";
+  loading.textContent = "Benachrichtigungen werden geladen …";
+  list.appendChild(loading);
+
+  const { data: messages, error } = await supabaseClient
+    .from("noir_admin_messages")
+    .select("body, created_at")
+    .eq("recipient_user_id", noirUser.id)
+    .order("created_at", { ascending: false })
+    .limit(20);
+
+  list.replaceChildren();
+
+  if (error) {
+    console.error("NOIR Benachrichtigungen:", error);
+    list.textContent = "Benachrichtigungen konnten nicht geladen werden.";
+    if (count) count.hidden = true;
+    return;
+  }
+
+  if (!messages?.length) {
+    list.textContent = "Du hast derzeit keine neuen Benachrichtigungen.";
+    if (count) count.hidden = true;
+    return;
+  }
+
+  if (count) {
+    count.textContent = String(messages.length);
+    count.hidden = false;
+  }
+
+  messages.forEach((message) => {
+    const item = document.createElement("article");
+    item.className = "chat-notification-item";
+
+    const icon = document.createElement("span");
+    icon.className = "chat-notification-icon";
+    icon.textContent = "✦";
+
+    const content = document.createElement("div");
+    content.className = "chat-notification-content";
+
+    const title = document.createElement("strong");
+    title.textContent = "Nachricht vom NOIR-Team";
+
+    const body = document.createElement("p");
+    body.textContent = message.body || "";
+
+    const date = document.createElement("time");
+    date.dateTime = message.created_at || "";
+    date.textContent = message.created_at
+      ? new Date(message.created_at).toLocaleString("de-DE")
+      : "";
+
+    content.append(title, body, date);
+    item.append(icon, content);
+    list.appendChild(item);
+  });
+}
 
 function renderChatList() {
   const container = $("chatList");
