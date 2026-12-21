@@ -1309,6 +1309,43 @@ async function saveNoirProfile() {
 function bindProfile() {
   $("editProfileBtn")?.addEventListener("click", editNoirProfile);
   $("saveProfileBtn")?.addEventListener("click", saveNoirProfile);
+
+  const picker = $("profileEmojiPicker");
+  let activeInput = null;
+
+  document.querySelectorAll(".profile-emoji-toggle").forEach(button => {
+    button.addEventListener("click", () => {
+      const targetId = button.dataset.emojiTarget;
+      activeInput = $(targetId);
+
+      if (!activeInput || !picker) return;
+
+      picker.hidden = !picker.hidden;
+    });
+  });
+
+  picker?.addEventListener("emoji-click", event => {
+    if (!activeInput) return;
+
+    const emoji = event.detail.unicode;
+    const start = activeInput.selectionStart;
+    const end = activeInput.selectionEnd;
+    const value = activeInput.value;
+
+    activeInput.value =
+      value.slice(0, start) + emoji + value.slice(end);
+
+    const cursor = start + emoji.length;
+
+    activeInput.focus();
+    activeInput.setSelectionRange(cursor, cursor);
+
+    activeInput.dispatchEvent(
+      new Event("input", { bubbles: true })
+    );
+
+    picker.hidden = true;
+  });
 }
 
 /* ---------- 25. CHAT-EINSTELLUNGEN ---------- */
