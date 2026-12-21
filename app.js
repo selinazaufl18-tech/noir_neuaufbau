@@ -1306,46 +1306,42 @@ async function saveNoirProfile() {
 }
 
 /* Profil-Buttons verbinden */
+
 function bindProfile() {
   $("editProfileBtn")?.addEventListener("click", editNoirProfile);
   $("saveProfileBtn")?.addEventListener("click", saveNoirProfile);
 
   const picker = $("profileEmojiPicker");
+  const recentSection = $("recentEmojiSection");
+  const recentList = $("recentEmojiList");
+
   let activeInput = null;
 
-  document.querySelectorAll(".profile-emoji-toggle").forEach(button => {
-    button.addEventListener("click", () => {
-      const targetId = button.dataset.emojiTarget;
-      activeInput = $(targetId);
+  const recentKey = "noir_recent_emojis";
 
-      if (!activeInput || !picker) return;
+  function getRecentEmojis() {
+    try {
+      return JSON.parse(localStorage.getItem(recentKey) || "[]");
+    } catch {
+      return [];
+    }
+  }
 
-      picker.hidden = !picker.hidden;
-    });
-  });
+  function saveRecentEmoji(emoji) {
+    const recentEmojis = [
+      emoji,
+      ...getRecentEmojis().filter(item => item !== emoji)
+    ].slice(0, 20);
 
-  picker?.addEventListener("emoji-click", event => {
+    localStorage.setItem(recentKey, JSON.stringify(recentEmojis));
+    renderRecentEmojis();
+  }
+
+  function insertEmoji(emoji) {
     if (!activeInput) return;
 
-    const emoji = event.detail.unicode;
-     // Zuletzt verwendete Emojis speichern
-const recentKey = "noir_recent_emojis";
-
-let recentEmojis = JSON.parse(
-  localStorage.getItem(recentKey) || "[]"
-);
-
-recentEmojis = [
-  emoji,
-  ...recentEmojis.filter(item => item !== emoji)
-].slice(0, 20);
-
-localStorage.setItem(
-  recentKey,
-  JSON.stringify(recentEmojis)
-);
-    const start = activeInput.selectionStart;
-    const end = activeInput.selectionEnd;
+    const start = activeInput.selectionStart ?? activeInput.value.length;
+    const end = activeInput.selectionEnd ?? start;
     const value = activeInput.value;
 
     activeInput.value =
@@ -1359,9 +1355,65 @@ localStorage.setItem(
     activeInput.dispatchEvent(
       new Event("input", { bubbles: true })
     );
+  }
+
+  function renderRecentEmojis() {
+    if (!recentSection || !recentList) return;
+
+    const emojis = getRecentEmojis();
+
+    recentList.replaceChildren();
+    recentSection.hidden = emojis.length === 0;
+
+    emojis.forEach(emoji => {
+      const button = document.createElement("button");
+
+      button.type = "button";
+      button.textContent = emoji;
+      button.title = "Emoji erneut verwenden";
+
+      button.addEventListener("click", () => {
+        insertEmoji(emoji);
+      });
+
+      recentList.appendChild(button);
+    });
+  }
+
+  document.querySelectorAll(".profile-emoji-toggle").forEach(button => {
+    button.addEventListener("click", () => {
+      const targetId = button.dataset.emojiTarget;
+      activeInput = $(targetId);
+
+      if (!activeInput || !picker) return;
+
+      picker.hidden = !picker.hidden;
+
+      if (recentSection) {
+        recentSection.hidden =
+          picker.hidden || getRecentEmojis().length === 0;
+      }
+
+      renderRecentEmojis();
+    });
+  });
+
+  picker?.addEventListener("emoji-click", event => {
+    if (!activeInput) return;
+
+    const emoji = event.detail.unicode;
+
+    saveRecentEmoji(emoji);
+    insertEmoji(emoji);
 
     picker.hidden = true;
+
+    if (recentSection) {
+      recentSection.hidden = true;
+    }
   });
+
+  renderRecentEmojis();
 }
 
 /* ---------- 25. CHAT-EINSTELLUNGEN ---------- */
