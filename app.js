@@ -403,6 +403,7 @@ function bindCharacterCards(container) {
   });
 }
 
+
 function renderMyCharacters() {
   const container = $("myCharacterGrid");
   if (!container) return;
@@ -438,6 +439,16 @@ function renderMyCharacters() {
     <article class="character-card"
       data-character-id="${escapeHTML(character.id)}">
 
+      <button
+        class="character-delete-btn"
+        data-delete-character="${escapeHTML(character.id)}"
+        type="button"
+        aria-label="Charakter löschen"
+        title="Charakter löschen"
+        hidden>
+        🗑️
+      </button>
+
       <div class="character-image"
         ${character.image
           ? `style="background-image:url('${escapeHTML(character.image)}')"`
@@ -462,6 +473,7 @@ function renderMyCharacters() {
     </article>
   `).join("");
 
+  // Bearbeiten
   container.querySelectorAll("[data-edit-character]").forEach(button => {
     button.addEventListener("click", () => {
       const character = findCharacter(button.dataset.editCharacter);
@@ -469,13 +481,61 @@ function renderMyCharacters() {
     });
   });
 
+  // Chat starten
   container.querySelectorAll("[data-chat-character]").forEach(button => {
     button.addEventListener("click", () => {
       const character = findCharacter(button.dataset.chatCharacter);
       if (character) openChat(character);
     });
   });
+
+  // Langdruck zum Anzeigen des Papierkorbs
+  container.querySelectorAll(".character-card").forEach(card => {
+    let pressTimer = null;
+
+    card.addEventListener("pointerdown", event => {
+      if (event.target.closest("button")) return;
+
+      pressTimer = setTimeout(() => {
+        const deleteButton = card.querySelector(
+          "[data-delete-character]"
+        );
+
+        if (deleteButton) {
+          deleteButton.hidden = false;
+        }
+      }, 550);
+    });
+
+    const cancelPress = () => {
+      if (pressTimer) {
+        clearTimeout(pressTimer);
+        pressTimer = null;
+      }
+    };
+
+    card.addEventListener("pointerup", cancelPress);
+    card.addEventListener("pointerleave", cancelPress);
+    card.addEventListener("pointercancel", cancelPress);
+  });
+
+  // Charakter löschen
+  container.querySelectorAll("[data-delete-character]").forEach(button => {
+    button.addEventListener("click", event => {
+      event.stopPropagation();
+
+      const characterId = button.dataset.deleteCharacter;
+
+      if (typeof deleteCharacter === "function") {
+        deleteCharacter(characterId);
+      } else {
+        console.error("deleteCharacter() wurde nicht gefunden.");
+        toast("Löschen ist momentan nicht verfügbar.");
+      }
+    });
+  });
 }
+
 function renderCharacters() {
   const allContainer = $("characterGrid");
   const recommendedContainer = $("recommendedGrid");
