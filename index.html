@@ -376,32 +376,49 @@
 
   <!-- PROFIL BEARBEITEN: VORBEREITET -->
   <dialog id="profileDialog">
-    <div class="dialog-content">
-      <button type="button" class="close" data-close-dialog>×</button>
-      <h2>Profil bearbeiten</h2>
-      
-      <label for="profileDisplayName">Anzeigename</label>
-<input
-  id="profileDisplayName"
-  type="text"
-  placeholder="Dein Name">
-      
-    <div class="profile-emoji-row">
-  <button
-    type="button"
-    class="profile-emoji-toggle"
-    data-emoji-target="profileDisplayName">
-    😀 Emojis für Anzeigename
-  </button>
+  <div class="dialog-content">
 
-  <button
-    type="button"
-    class="profile-emoji-toggle"
-    data-emoji-target="profileBioInput">
-    😀 Emojis für Biografie
-  </button>
-</div>
+    <button type="button" class="close" data-close-dialog="">×</button>
 
+    <h2>Profil bearbeiten</h2>
+
+    <label for="profileDisplayName">Anzeigename</label>
+
+    <div class="profile-input-wrap">
+      <input
+        id="profileDisplayName"
+        type="text"
+        placeholder="Dein Name">
+
+      <button
+        type="button"
+        class="profile-emoji-toggle"
+        data-emoji-target="profileDisplayName"
+        aria-label="Emoji auswählen">☺</button>
+    </div>
+
+    <label for="profileBioInput">Biografie</label>
+
+    <div class="profile-bio-wrap">
+      <textarea
+        id="profileBioInput"
+        placeholder="Erzähle etwas über dich ..."></textarea>
+
+      <button
+        type="button"
+        class="profile-emoji-toggle"
+        data-emoji-target="profileBioInput"
+        aria-label="Emoji auswählen">☺</button>
+    </div>
+
+    <emoji-picker id="profileEmojiPicker" hidden></emoji-picker>
+
+    <button type="button" id="saveProfileBtn" class="primary-btn">
+      Speichern
+    </button>
+
+  </div>
+</dialog>
 <emoji-picker id="profileEmojiPicker" hidden></emoji-picker>
       <label for="profileDisplayName">Anzeigename</label>
 <input
