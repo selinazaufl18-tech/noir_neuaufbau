@@ -21,10 +21,10 @@
   <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png">
 
   <link rel="manifest" href="./manifest.json">
-  <link rel="stylesheet" href="./style.css?v=20261222-05">
+  <link rel="stylesheet" href="./style.css?v=20261222-07">
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="./app.js?v=20261222-06" defer></script>
+  <script src="./app.js?v=20261222-07" defer></script>
 </head>
 
 <body>
@@ -56,30 +56,29 @@
       </div>
     </section>
 
-    <!-- ENTDECKEN / SUCHE -->
-    <section id="searchView" class="view">
-
-      <div class="page-heading">
-        <p class="eyebrow">FINDE DEINE GESCHICHTE</p>
-        <h1>Entdecken</h1>
-        <p>Suche nach Charakteren, Themen und Geschichten.</p>
+    <!-- ENTDECKEN -->
+    <section id="searchView" class="view noir-discover-view">
+      <div class="discover-brand"><a href="#" class="logo">NOIR<span>AI</span></a></div>
+      <div class="discover-search-row">
+        <label class="searchbar" for="globalSearchInput">
+          <span aria-hidden="true">⌕</span>
+          <input id="globalSearchInput" type="search" placeholder="Charaktere, Geschichten und Themen suchen …">
+        </label>
+        <button type="button" id="openDiscoverFilter" class="discover-filter-button"><span>☷</span> Filter</button>
       </div>
-
-      <div class="searchbar">
-        <span>⌕</span>
-        <input id="globalSearchInput" type="search" placeholder="Wonach suchst du?">
-      </div>
-
-      <nav class="category-list">
-        <button class="category active" data-category="Alle">Alle</button>
-        <button class="category" data-category="Gaming">Gaming</button>
-        <button class="category" data-category="Romance">Romance</button>
-        <button class="category" data-category="Fantasy">Fantasy</button>
-        <button class="category" data-category="Anime">Anime</button>
+      <nav class="discover-tags" aria-label="Entdecken-Kategorien">
+        <button class="discover-tag active" data-discover-tab="Für dich">Für dich</button>
+        <button class="discover-tag" data-discover-tab="Wöchentliche Auswahl">Wöchentliche Auswahl</button>
+        <button class="discover-tag" data-discover-tab="Beliebte Chats">Beliebte Chats</button>
+        <button class="discover-tag" data-discover-tab="Aufsteigender Stern">Aufsteigender Stern</button>
+        <button class="discover-tag" data-discover-tab="Absolute Favoriten">Absolute Favoriten</button>
+        <button class="discover-tag" data-discover-tab="Neuerscheinungen">Neuerscheinungen</button>
+        <button class="discover-tag" data-discover-tab="Magisch">Magisch</button>
+        <button class="discover-tag" data-discover-tab="Szenario">Szenario</button>
+        <button class="discover-tag" data-discover-tab="Schutzmafia">Schutzmafia</button>
       </nav>
-
+      <div class="discover-results-heading"><span id="discoverResultTitle">Für dich</span><small id="discoverResultCount"></small></div>
       <div id="searchResults" class="character-grid"></div>
-
     </section>
 
     <!-- ERSTELLEN -->
@@ -701,6 +700,41 @@
       <p>Alle fünf Level wird eine zufällige Überraschung freigeschaltet.</p>
       <div id="relationshipRewardsList" class="relationship-rewards-list"></div>
     </div>
+  </dialog>
+
+  <!-- ENTDECKEN-FILTER -->
+  <dialog id="discoverFilterDialog" class="discover-filter-dialog">
+    <form method="dialog" class="discover-filter-panel" id="discoverFilterForm">
+      <header class="discover-filter-header"><div><p class="eyebrow">NOIR DISCOVER</p><h2>Filter</h2></div><button type="button" class="close" id="closeDiscoverFilter" aria-label="Schließen">×</button></header>
+      <section class="filter-section interests-section">
+        <div class="filter-section-title"><h3>Meine Interessen</h3><button type="button" id="editDiscoverInterests" class="interest-edit">✎ Bearbeiten</button></div>
+        <p class="filter-hint">Tippe auf einen Tag, um ihn zu öffnen</p>
+        <div class="filter-chip-group" id="discoverInterestTags">
+          <button type="button" class="filter-chip" data-filter-group="interests" data-filter-value="Gaming">Gaming</button>
+          <button type="button" class="filter-chip" data-filter-group="interests" data-filter-value="Romance">Romance</button>
+          <button type="button" class="filter-chip" data-filter-group="interests" data-filter-value="Fantasy">Fantasy</button>
+          <button type="button" class="filter-chip" data-filter-group="interests" data-filter-value="Anime">Anime</button>
+        </div>
+      </section>
+      <section class="filter-section"><h3>Inhaltstyp</h3><div class="filter-chip-group filter-chip-row">
+        <button type="button" class="filter-chip active" data-filter-group="type" data-filter-value="Alle">Alle</button>
+        <button type="button" class="filter-chip" data-filter-group="type" data-filter-value="Geschichte">Geschichte</button>
+        <button type="button" class="filter-chip" data-filter-group="type" data-filter-value="Charakter">Charakter</button>
+      </div></section>
+      <section class="filter-section"><h3>Stimme</h3><div class="filter-chip-group filter-chip-row">
+        <button type="button" class="filter-chip active" data-filter-group="voice" data-filter-value="Alle">Alle</button>
+        <button type="button" class="filter-chip" data-filter-group="voice" data-filter-value="Mit Stimme">Mit Stimme</button>
+        <button type="button" class="filter-chip" data-filter-group="voice" data-filter-value="Ohne Stimme">Ohne Stimme</button>
+      </div></section>
+      <section class="filter-section"><h3>Event</h3><div id="discoverEventOptions" class="filter-chip-group"><span class="filter-hint">Zurzeit sind keine Events hinterlegt.</span></div><div id="discoverEventCharacters" class="event-character-list"></div></section>
+      <section class="filter-section"><h3>Identität</h3><div class="filter-chip-group"><button type="button" class="filter-chip" data-filter-group="identity" data-filter-value="Femboy">Femboy</button><button type="button" class="filter-chip" data-filter-group="identity" data-filter-value="Verwildert">Verwildert</button><button type="button" class="filter-chip" data-filter-group="identity" data-filter-value="Problemjugendlicher">Problemjugendlicher</button><button type="button" class="filter-chip" data-filter-group="identity" data-filter-value="Pelzig">Pelzig</button><button type="button" class="filter-chip" data-filter-group="identity" data-filter-value="Muskel">Muskel</button><button type="button" class="filter-chip" data-filter-group="identity" data-filter-value="Zwillinge">Zwillinge</button><button type="button" class="filter-chip" data-filter-group="identity" data-filter-value="Monster">Monster</button></div></section>
+      <section class="filter-section"><h3>Persönlichkeit</h3><div class="filter-chip-group"><button type="button" class="filter-chip" data-filter-group="personality" data-filter-value="Yandere">Yandere</button><button type="button" class="filter-chip" data-filter-group="personality" data-filter-value="Kuudere">Kuudere</button><button type="button" class="filter-chip" data-filter-group="personality" data-filter-value="Schützend">Schützend</button><button type="button" class="filter-chip" data-filter-group="personality" data-filter-value="Tsundere">Tsundere</button></div></section>
+      <section class="filter-section"><h3>Beziehung</h3><div class="filter-chip-group"><button type="button" class="filter-chip" data-filter-group="relationship" data-filter-value="Verheirateter Partner">Verheirateter Partner</button><button type="button" class="filter-chip" data-filter-group="relationship" data-filter-value="Feinde zu Liebenden">Feinde zu Liebenden</button><button type="button" class="filter-chip" data-filter-group="relationship" data-filter-value="Untreue">Untreue</button><button type="button" class="filter-chip" data-filter-group="relationship" data-filter-value="LGBTQ+">LGBTQ+</button><button type="button" class="filter-chip" data-filter-group="relationship" data-filter-value="MLM">MLM</button><button type="button" class="filter-chip" data-filter-group="relationship" data-filter-value="WLW">WLW</button><button type="button" class="filter-chip" data-filter-group="relationship" data-filter-value="Bester Freund">Bester Freund</button></div></section>
+      <section class="filter-section"><h3>Stimmung</h3><div class="filter-chip-group"><button type="button" class="filter-chip" data-filter-group="mood" data-filter-value="Vanille">Vanille</button></div></section>
+      <section class="filter-section"><h3>Perspektive</h3><div class="filter-chip-group"><button type="button" class="filter-chip" data-filter-group="perspective" data-filter-value="Weibliche Perspektive">Weibliche Perspektive</button><button type="button" class="filter-chip" data-filter-group="perspective" data-filter-value="Jede Perspektive">Jede Perspektive</button><button type="button" class="filter-chip" data-filter-group="perspective" data-filter-value="Männliche Perspektive">Männliche Perspektive</button></div></section>
+      <section class="filter-section"><h3>Thema</h3><div class="filter-chip-group"><button type="button" class="filter-chip" data-filter-group="theme" data-filter-value="Mafia">Mafia</button><button type="button" class="filter-chip" data-filter-group="theme" data-filter-value="Nichtmenschlich">Nichtmenschlich</button><button type="button" class="filter-chip" data-filter-group="theme" data-filter-value="Bösewicht">Bösewicht</button><button type="button" class="filter-chip" data-filter-group="theme" data-filter-value="Vampir">Vampir</button><button type="button" class="filter-chip" data-filter-group="theme" data-filter-value="Dämon">Dämon</button><button type="button" class="filter-chip" data-filter-group="theme" data-filter-value="Held">Held</button><button type="button" class="filter-chip" data-filter-group="theme" data-filter-value="Romantisch">Romantisch</button><button type="button" class="filter-chip" data-filter-group="theme" data-filter-value="Aktion">Aktion</button><button type="button" class="filter-chip" data-filter-group="theme" data-filter-value="Herzwärmend">Herzwärmend</button><button type="button" class="filter-chip" data-filter-group="theme" data-filter-value="Realistisch">Realistisch</button><button type="button" class="filter-chip" data-filter-group="theme" data-filter-value="RPG">RPG</button><button type="button" class="filter-chip" data-filter-group="theme" data-filter-value="Magisch">Magisch</button><button type="button" class="filter-chip" data-filter-group="theme" data-filter-value="Fiktiv">Fiktiv</button><button type="button" class="filter-chip" data-filter-group="theme" data-filter-value="Szenario">Szenario</button><button type="button" class="filter-chip" data-filter-group="theme" data-filter-value="OC">OC</button><button type="button" class="filter-chip" data-filter-group="theme" data-filter-value="Horror">Horror</button><button type="button" class="filter-chip" data-filter-group="theme" data-filter-value="Historisch">Historisch</button><button type="button" class="filter-chip" data-filter-group="theme" data-filter-value="Spiel">Spiel</button><button type="button" class="filter-chip" data-filter-group="theme" data-filter-value="Omegaverse">Omegaverse</button><button type="button" class="filter-chip" data-filter-group="theme" data-filter-value="Mehrere Verbrechen">Mehrere Verbrechen</button><button type="button" class="filter-chip" data-filter-group="theme" data-filter-value="Anime">Anime</button><button type="button" class="filter-chip" data-filter-group="theme" data-filter-value="Überlieferung">Überlieferung</button><button type="button" class="filter-chip" data-filter-group="theme" data-filter-value="Geheimnis">Geheimnis</button></div></section>
+      <footer class="discover-filter-actions"><button type="button" id="resetDiscoverFilters" class="filter-reset">Zurücksetzen</button><button type="button" id="applyDiscoverFilters" class="filter-apply">Anwenden</button></footer>
+    </form>
   </dialog>
 
   <!-- STATUSMELDUNGEN -->
