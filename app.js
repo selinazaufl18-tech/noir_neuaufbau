@@ -2473,25 +2473,31 @@ async function createChatSession(character, personaId = null) {
   };
 
   if (noirUser && supabaseClient) {
-    const { data, error } = await supabaseClient
-      .from("chats")
-      .insert({
-        user_id: noirUser.id,
-        character_id: session.characterId,
-        title: session.title,
-        created_at: session.createdAt,
-        updated_at: session.updatedAt
-      })
-      .select()
-      .single();
+    try {
+      const { data, error } = await supabaseClient
+        .from("chats")
+        .insert({
+          user_id: noirUser.id,
+          character_id: session.characterId,
+          title: session.title,
+          created_at: session.createdAt,
+          updated_at: session.updatedAt
+        })
+        .select()
+        .single();
 
-    if (error) {
-      console.error("NOIR Chat erstellen:", error);
-      throw error;
+      if (error) throw error;
+
+      if (data?.id) {
+        session.id = data.id;
+        session.cloudId = data.id;
+      } else {
+        throw new Error("Die Cloud hat keine Chat-ID zurückgegeben.");
+      }
+    } catch (error) {
+      console.error("NOIR Chat-Cloud-Sync:", error);
+      toast("Cloud-Speicherung nicht verfügbar. Der Chat wird lokal gespeichert.");
     }
-
-    session.id = data.id;
-    session.cloudId = data.id;
   }
 
   chatSessions.unshift(session);
