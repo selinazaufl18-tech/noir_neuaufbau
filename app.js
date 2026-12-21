@@ -120,8 +120,8 @@ const defaultCharacters = [
     personality: "Verschlossen, loyal, direkt und beschützend.",
     background: "Ein erfahrener Soldat mit einer geheimnisvollen Vergangenheit.",
     greeting: "Du bist spät dran. Ich habe schon auf dich gewartet.",
-    avatar: "💀",
-    image: "",
+   avatar: "💀",
+image: "./images/ghost.png",
     owner_id: null,
     is_public: true,
     starter: true
