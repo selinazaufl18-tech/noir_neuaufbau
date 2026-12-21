@@ -226,18 +226,6 @@
 
         <div id="profileContent"></div>
         
-<div class="persona-section">
-  <div class="section-heading">
-    <h2>Meine Personas</h2>
-    <button type="button" id="createPersonaBtn">
-      ＋ Persona erstellen
-    </button>
-  </div>
-  <div id="personaGrid" class="character-grid"></div>
-</div>
-
-  <div id="personaGrid" class="character-grid"></div>
-</div>
 
       </div>
 
@@ -273,9 +261,22 @@
         </button>
       </header>
 
-      <div class="chat-tools">
+           <div class="chat-tools">
         <button type="button" id="newChatFromChatBtn">＋ Neuer Chat</button>
         <button type="button" id="chatHistoryBtn">Verlauf</button>
+      </div>
+
+      <div class="chat-persona-bar">
+        <div class="chat-persona-info">
+          <span>Meine Persona</span>
+          <select id="chatPersonaSelect">
+            <option value="">Keine Persona ausgewählt</option>
+          </select>
+        </div>
+
+        <button type="button" id="createChatPersonaBtn">
+          ＋ Persona erstellen
+        </button>
       </div>
 
       <div id="chatMessages" class="chat-messages"></div>
