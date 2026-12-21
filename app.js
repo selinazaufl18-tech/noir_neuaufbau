@@ -897,6 +897,10 @@ async function deleteCharacter(id) {
     String(session.characterId) !== String(id)
   );
 
+   // Charakterbezogene Daten ebenfalls löschen
+delete memories[id];
+delete chatSettings[id];
+delete storyModes[id];
   saveAll();
 
   // Falls der Charakter gerade geöffnet ist
