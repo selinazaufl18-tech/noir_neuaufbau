@@ -1331,3 +1331,47 @@ dialog input[type="checkbox"] {
   transform: none !important;
   transition: none !important;
 }
+/* Zuletzt verwendete Emojis */
+#recentEmojiSection {
+  width: 100%;
+  max-width: 360px;
+  margin: 12px auto;
+  padding: 10px;
+  background: #14131a;
+  border: 1px solid #ffffff30;
+  border-radius: 12px;
+}
+
+#recentEmojiSection[hidden] {
+  display: none !important;
+}
+
+.recent-emoji-title {
+  color: #b58aff;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 9px;
+}
+
+#recentEmojiList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+#recentEmojiList button {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: #292431;
+  color: white;
+  font-size: 23px;
+  cursor: pointer;
+}
+
+#recentEmojiList button:hover {
+  background: #49365f;
+  transform: scale(1.08);
+}
