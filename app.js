@@ -2314,18 +2314,26 @@ function bindNavigation() {
     renderSearchResults(event.target.value);
   });
 
-  $("categoryList")?.addEventListener("click", (event) => {
-    const button = event.target.closest("[data-category]");
-    if (!button) return;
+ document.addEventListener("click", (event) => {
+  const button = event.target.closest(
+    "#categoryList .category[data-category], #searchView .category[data-category]"
+  );
 
-    selectedCategory = button.dataset.category;
+  if (!button) return;
 
-    document.querySelectorAll(".category").forEach((item) => {
-      item.classList.toggle("active", item === button);
-    });
+  selectedCategory = button.dataset.category;
 
-    renderCharacters();
+  document.querySelectorAll(
+    "#categoryList .category, #searchView .category"
+  ).forEach((item) => {
+    item.classList.toggle(
+      "active",
+      item.dataset.category === selectedCategory
+    );
   });
+
+  renderCharacters();
+});
 }
 
 /* ---------- 39. DIALOG-EVENTS ---------- */
