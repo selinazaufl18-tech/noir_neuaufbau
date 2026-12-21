@@ -2597,6 +2597,164 @@ function getActiveMessages() {
   return chats[activeChatId];
 }
 
+
+/* ---------- BEZIEHUNGSLEVEL & CHARAKTER-BELOHNUNGEN ---------- */
+const RELATIONSHIP_REWARDS = [
+  { type: "polaroid", title: "Gemeinsames Polaroid", icon: "📸", description: "Ein besonderer gemeinsamer Moment als Polaroid-Motiv." },
+  { type: "video", title: "Kurzer Videomoment", icon: "🎞️", description: "Ein kurzer gemeinsamer Moment als Video-Idee." },
+  { type: "thought", title: "Seine inneren Gedanken", icon: "💭", description: "Ein persönlicher Einblick in die Gedanken des Charakters." },
+  { type: "letter", title: "Ein persönlicher Brief", icon: "💌", description: "Ein Brief des Charakters an deine Persona." }
+];
+
+function relationshipKey(characterId) {
+  return String(noirUser?.id || "guest") + ":" + String(characterId);
+}
+
+function getRelationshipProgress(characterId) {
+  const all = loadJSON("noir_relationship_progress", {});
+  const key = relationshipKey(characterId);
+  const progress = all[key] || { messageCount: 0, rewards: [] };
+  progress.messageCount = Math.max(0, Number(progress.messageCount) || 0);
+  progress.rewards = Array.isArray(progress.rewards) ? progress.rewards : [];
+  return progress;
+}
+
+function relationshipLevel(progress) {
+  return Math.min(100, Math.floor(progress.messageCount / 20));
+}
+
+function relationshipSeal(level) {
+  if (level >= 71) return "Bestimmt";
+  if (level >= 41) return "Verschlungen";
+  if (level >= 21) return "Hingezogen";
+  if (level >= 11) return "Neugier";
+  return "Allein";
+}
+
+function renderRelationshipHeader() {
+  if (!activeCharacter) return;
+  const id = String(activeCharacter.local_id || activeCharacter.id);
+  const progress = getRelationshipProgress(id);
+  const level = relationshipLevel(progress);
+  const nextLevelMessages = level >= 100 ? 0 : 20 - (progress.messageCount % 20);
+  const seal = relationshipSeal(level);
+  const title = $("chatName");
+  const status = $("chatStatus");
+  if (title) title.textContent = `LV ${level} · ${seal}`;
+  if (status) {
+    status.textContent = level >= 100
+      ? "Maximallevel erreicht"
+      : `${progress.messageCount} Nachrichten · noch ${nextLevelMessages} bis LV ${level + 1}`;
+  }
+  const bar = $("relationshipProgressFill");
+  const label = $("relationshipProgressLabel");
+  if (bar) bar.style.width = level >= 100 ? "100%" : `${(progress.messageCount % 20) / 20 * 100}%`;
+  if (label) label.textContent = level >= 100 ? "LV 100 erreicht" : `${progress.messageCount % 20}/20 Nachrichten bis zum nächsten Level`;
+  const rewardsButton = $("relationshipRewardsBtn");
+  if (rewardsButton) rewardsButton.textContent = `🎁 Belohnungen (${progress.rewards.length})`;
+}
+
+async function persistRelationshipProgress(characterId, progress) {
+  const all = loadJSON("noir_relationship_progress", {});
+  all[relationshipKey(characterId)] = progress;
+  saveJSON("noir_relationship_progress", all);
+  if (!noirUser || !supabaseClient) return;
+  try {
+    const { error } = await supabaseClient.from("noir_character_progress").upsert({
+      user_id: noirUser.id,
+      character_id: String(characterId),
+      message_count: progress.messageCount,
+      rewards: progress.rewards,
+      updated_at: new Date().toISOString()
+    }, { onConflict: "user_id,character_id" });
+    if (error) throw error;
+  } catch (error) {
+    console.error("NOIR Level-Synchronisierung:", error);
+    toast("Level lokal gespeichert; Cloud-Synchronisierung benötigt noch die Level-SQL-Migration.");
+  }
+}
+
+async function loadRelationshipProgress(characterId) {
+  if (!noirUser || !supabaseClient) {
+    renderRelationshipHeader();
+    return;
+  }
+  try {
+    const { data, error } = await supabaseClient.from("noir_character_progress")
+      .select("message_count,rewards")
+      .eq("user_id", noirUser.id)
+      .eq("character_id", String(characterId))
+      .maybeSingle();
+    if (error) throw error;
+    if (data) {
+      const all = loadJSON("noir_relationship_progress", {});
+      const key = relationshipKey(characterId);
+      const local = all[key] || { messageCount: 0, rewards: [] };
+      all[key] = {
+        messageCount: Math.max(Number(local.messageCount) || 0, Number(data.message_count) || 0),
+        rewards: Array.isArray(data.rewards) && data.rewards.length >= (local.rewards || []).length ? data.rewards : (local.rewards || [])
+      };
+      saveJSON("noir_relationship_progress", all);
+    }
+  } catch (error) {
+    console.error("NOIR Level laden:", error);
+  }
+  renderRelationshipHeader();
+}
+
+async function countRelationshipMessage(characterId) {
+  const progress = getRelationshipProgress(characterId);
+  if (progress.messageCount >= 2000) return;
+  const previousLevel = relationshipLevel(progress);
+  progress.messageCount += 1;
+  const newLevel = relationshipLevel(progress);
+  if (newLevel > previousLevel && newLevel % 5 === 0) {
+    const reward = RELATIONSHIP_REWARDS[Math.floor(Math.random() * RELATIONSHIP_REWARDS.length)];
+    const session = chatSessions.find(item => String(item.id) === String(activeChatId));
+    const persona = session?.personaId ? getPersonaById(session.personaId) : null;
+    progress.rewards.push({
+      id: makeId(),
+      level: newLevel,
+      type: reward.type,
+      title: reward.title,
+      icon: reward.icon,
+      description: reward.description,
+      personaName: persona?.name || "deine Persona",
+      createdAt: new Date().toISOString()
+    });
+    toast(`Neue Belohnung freigeschaltet: ${reward.title}!`);
+  }
+  await persistRelationshipProgress(characterId, progress);
+  renderRelationshipHeader();
+}
+
+function openRelationshipRewards() {
+  if (!activeCharacter) return;
+  const progress = getRelationshipProgress(activeCharacter.local_id || activeCharacter.id);
+  const list = $("relationshipRewardsList");
+  if (!list) return;
+  list.replaceChildren();
+  if (!progress.rewards.length) {
+    list.innerHTML = '<p class="empty-state">Noch keine Belohnungen. Bei jedem fünften Level wartet eine Überraschung.</p>';
+  } else {
+    progress.rewards.slice().reverse().forEach(reward => {
+      const card = document.createElement("article");
+      card.className = "relationship-reward-card";
+      const heading = document.createElement("h3");
+      heading.textContent = `${reward.icon || "🎁"} ${reward.title} · LV ${reward.level}`;
+      const desc = document.createElement("p");
+      desc.textContent = reward.description || "";
+      const note = document.createElement("small");
+      note.textContent = reward.type === "letter" || reward.type === "thought"
+        ? `Für ${reward.personaName || "deine Persona"} · Textinhalt wird im nächsten Ausbauschritt KI-generiert.`
+        : "Das Motiv ist freigeschaltet; die echte Bild-/Videogenerierung wird separat angebunden.";
+      card.append(heading, desc, note);
+      list.appendChild(card);
+    });
+  }
+  $("relationshipRewardsDialog")?.showModal();
+}
+
 function renderMessages() {
   const container = $("chatMessages");
   if (!container) return;
@@ -2632,6 +2790,10 @@ function addMessage(role, content) {
 
   chats[activeChatId] ||= [];
   chats[activeChatId].push(message);
+
+  if (role === "user" && activeCharacter) {
+    void countRelationshipMessage(activeCharacter.local_id || activeCharacter.id);
+  }
 
   saveChats();
   renderMessages();
@@ -2814,9 +2976,10 @@ async function openChat(characterId, sessionId = null) {
     toast("Cloud-Verlauf nicht erreichbar. Lokaler Chat wird geöffnet.");
   }
 
-  $("chatName").textContent = character.name;
   $("chatAvatar").innerHTML = getCharacterAvatar(character);
-  $("chatStatus").textContent = "Online";
+  $("chatName").textContent = "LV 0 · Allein";
+  $("chatStatus").textContent = "Beziehung wird geladen …";
+  await loadRelationshipProgress(character.local_id || character.id);
 
   showView("chatView");
   renderMessages();
@@ -3192,6 +3355,8 @@ function bindNavigation() {
 
   $("newChatBtn")?.addEventListener("click", startNewChat);
   $("newChatFromChatBtn")?.addEventListener("click", startNewChat);
+  $("relationshipRewardsBtn")?.addEventListener("click", openRelationshipRewards);
+
   $("chatHistoryBtn")?.addEventListener("click", () => {
     renderChatList();
     showView("chatsView");
