@@ -2632,6 +2632,12 @@ async function sendMessage(event) {
     return;
   }
 
+  if (!noirUser) {
+    toast("Bitte melde dich an, damit NOIR die KI sicher verbinden kann.");
+    $("authDialog")?.showModal();
+    return;
+  }
+
   const input = $("messageInput");
   const sendButton = $("sendBtn");
   const text = input?.value.trim();
