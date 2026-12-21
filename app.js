@@ -271,6 +271,7 @@ function getCharacterAvatar(character) {
 
 /* ---------- 8. ANSICHTEN ---------- */
 
+
 function showView(viewName) {
   document.querySelectorAll(".view").forEach((view) => {
     view.classList.remove("active");
@@ -291,11 +292,9 @@ function showView(viewName) {
   if (viewName === "chatsView") renderChatList();
   if (viewName === "favoritesView") renderFavorites();
   if (viewName === "profileView") renderProfile();
-
-  if (viewName === "createView") {
-    openCharacterEditor();
-  }
+  if (viewName === "createView") renderMyCharacters();
 }
+
 
 
 /* ---------- 9. CHARAKTERE AUS SUPABASE LADEN ---------- */
