@@ -275,8 +275,8 @@
         <div class="chat-character">
           <div id="chatAvatar">✨</div>
           <div>
-            <h2 id="chatName">Charakter</h2>
-            <p id="chatStatus">Online</p>
+            <h2 id="chatName">LV 0 · Allein</h2>
+            <p id="chatStatus">0 Nachrichten · noch 20 bis LV 1</p>
           </div>
         </div>
 
@@ -285,6 +285,12 @@
         </button>
 
       </header>
+
+      <div class="relationship-progress" aria-label="Beziehungsfortschritt">
+        <div class="relationship-progress-track"><span id="relationshipProgressFill"></span></div>
+        <span id="relationshipProgressLabel">0/20 Nachrichten bis zum nächsten Level</span>
+        <button type="button" id="relationshipRewardsBtn">🎁 Belohnungen (0)</button>
+      </div>
 
       <div class="chat-tools">
         <button type="button" id="newChatFromChatBtn">
@@ -736,6 +742,16 @@
       <label for="newChatCharacterSelect">Charakter</label>
       <select id="newChatCharacterSelect"></select>
       <button type="button" id="confirmNewChatBtn" class="primary-btn">Chat öffnen</button>
+    </div>
+  </dialog>
+
+  <!-- CHARAKTER-BELOHNUNGEN -->
+  <dialog id="relationshipRewardsDialog">
+    <div class="dialog-content">
+      <button type="button" class="close" data-close-dialog aria-label="Schließen">×</button>
+      <h2>Deine Charakter-Belohnungen</h2>
+      <p>Alle fünf Level wird eine zufällige Überraschung freigeschaltet.</p>
+      <div id="relationshipRewardsList" class="relationship-rewards-list"></div>
     </div>
   </dialog>
 
