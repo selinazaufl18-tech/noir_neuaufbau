@@ -2021,6 +2021,9 @@ function getSettingsForCharacter(characterId) {
     bubbleStyle: "classic", fontSize: 14, chatBackground: "default", streaming: false
   };
   chatSettings[id] = { ...defaults, ...(chatSettings[id] || {}) };
+  // NOIR bleibt bei Medien strikt kostenlos: keine Bild-/Video-Requests.
+  chatSettings[id].autoVideo = false;
+  chatSettings[id].autoImages = false;
   return chatSettings[id];
 }
 
@@ -2251,7 +2254,7 @@ function renderChatSettings() {
       ${toggle("narratorVoice","Erzählerstimme aktivieren")}
       ${toggle("voiceAutoplay","Sprach-Autoplay aktivieren")}
       ${toggle("videoSound","Video-Ton aktivieren",true)}
-      <p class="settings-note">Diese Optionen speichern deine Präferenzen. Automatische Bild- und Videogenerierung sowie Sprachwiedergabe benötigen zusätzliche Medien-Dienste, die noch nicht verbunden sind.</p>
+      <p class="settings-note">Bild- und Videogenerierung sind derzeit deaktiviert. Es ist aktuell kein ausdrücklich kostenloses Medienmodell bestätigt. NOIR sendet dafür keine Anfragen und verwendet keine kostenpflichtigen Ersatzmodelle. Sprachoptionen benötigen ebenfalls einen separaten Dienst.</p>
     </section>
     <section class="chat-settings-panel" data-settings-panel="appearance" hidden>
       <h3>Darstellung des Chats</h3>
@@ -2270,7 +2273,13 @@ function renderChatSettings() {
 
   container.querySelectorAll("[data-setting]").forEach((control) => {
     const key = control.dataset.setting;
-    if (control.type === "checkbox") control.checked = Boolean(settings[key]);
+    const mediaGenerationLocked = key === "autoVideo" || key === "autoImages";
+    if (mediaGenerationLocked) {
+      settings[key] = false;
+      control.checked = false;
+      control.disabled = true;
+      control.title = "Gesperrt, bis ein ausdrücklich kostenloses Medienmodell verfügbar ist.";
+    } else if (control.type === "checkbox") control.checked = Boolean(settings[key]);
     else control.value = settings[key] ?? control.value;
     const save = () => {
       settings[key] = control.type === "checkbox"
@@ -2709,6 +2718,9 @@ async function loadRelationshipProgress(characterId) {
 
 async function generateRelationshipReward(characterId, reward) {
   if (!activeCharacter || !reward) return;
+  if (reward.type === "polaroid" || reward.type === "video") {
+    throw new Error("Bild- und Videobelohnungen sind gesperrt, bis ein kostenloses Modell verfügbar ist.");
+  }
   const session = chatSessions.find(item => String(item.id) === String(activeChatId));
   const persona = session?.personaId ? getPersonaById(session.personaId) : null;
   const history = getActiveMessages()
@@ -2814,8 +2826,17 @@ async function renderRelationshipRewardList() {
     const action = document.createElement("button");
     action.type = "button";
     action.className = "secondary-btn";
-    action.textContent = reward.content ? "Belohnung anzeigen / verbergen" : "Persönliche Belohnung erstellen";
+    const mediaRewardLocked = reward.type === "polaroid" || reward.type === "video";
+    action.disabled = mediaRewardLocked;
+    action.textContent = mediaRewardLocked
+      ? "Derzeit gesperrt"
+      : (reward.content ? "Belohnung anzeigen / verbergen" : "Persönliche Belohnung erstellen");
+    if (mediaRewardLocked) {
+      content.hidden = true;
+      content.textContent = "";
+    }
     action.addEventListener("click", async () => {
+      if (mediaRewardLocked) return;
       if (reward.content) {
         content.hidden = !content.hidden;
         return;
@@ -2837,9 +2858,11 @@ async function renderRelationshipRewardList() {
       }
     });
     const note = document.createElement("small");
-    note.textContent = reward.content
-      ? `Für ${reward.personaName || "deine Persona"} · dauerhaft im Archiv gespeichert.`
-      : "Wird aus eurem Chat und den Persona-Angaben erstellt.";
+    note.textContent = mediaRewardLocked
+      ? "Noch nicht verfügbar: Es gibt derzeit kein bestätigtes kostenloses Bild- oder Videomodell. Es entstehen keine Kosten."
+      : (reward.content
+        ? `Für ${reward.personaName || "deine Persona"} · dauerhaft im Archiv gespeichert.`
+        : "Wird aus eurem Chat und den Persona-Angaben als Text erstellt.");
     card.append(heading, desc, action, content, note);
     list.appendChild(card);
   });
