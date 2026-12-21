@@ -2182,10 +2182,12 @@ function bindChatForm() {
   }
 }
 
+
 /* ---------- 41. APP INITIALISIEREN ---------- */
 
 async function initializeNoir() {
   if (appInitialized) return;
+
   appInitialized = true;
 
   bindNavigation();
@@ -2201,28 +2203,27 @@ async function initializeNoir() {
   renderProfile();
   renderGlobalSettings();
 
- await initializeAuth();
+  await initializeAuth();
 
-// Letzte Ansicht nach dem Aktualisieren wiederherstellen
-const savedView = localStorage.getItem("noir_last_view");
+  // Letzte Ansicht nach dem Aktualisieren wiederherstellen
+  const savedView = localStorage.getItem("noir_last_view");
 
-const allowedViews = [
-  "homeView",
-  "searchView",
-  "createView",
-  "chatsView",
-  "favoritesView",
-  "profileView"
-];
+  const allowedViews = [
+    "homeView",
+    "searchView",
+    "createView",
+    "chatsView",
+    "favoritesView",
+    "profileView"
+  ];
 
-showView(
-  allowedViews.includes(savedView)
-    ? savedView
-    : "homeView"
-);
+  showView(
+    allowedViews.includes(savedView)
+      ? savedView
+      : "homeView"
+  );
 
-console.log("NOIR AI erfolgreich initialisiert.");
-
+  console.log("NOIR AI erfolgreich initialisiert.");
 }
 
 /* ---------- 42. START ---------- */
