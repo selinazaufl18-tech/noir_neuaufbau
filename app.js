@@ -667,8 +667,8 @@ function openCharacterEditor(character = null) {
 
   const fields = {
     charName: character?.name || "",
-    charCategory: character?.category || "Romance",
-    charAge: character?.age || "",
+    charCategory: character?.category || "Eigene",
+    charAge: character?.age || "25",
     charPersonality: character?.personality || "",
     charBackground: character?.background || "",
     charGreeting: character?.greeting || ""
@@ -682,13 +682,50 @@ function openCharacterEditor(character = null) {
     $("charPublic").checked = !!character?.isPublic;
   }
 
+  if ($("editorTitle")) {
+    $("editorTitle").textContent = character
+      ? "Charakter bearbeiten"
+      : "Charakter erstellen";
+  }
+
+  if ($("editId")) {
+    $("editId").value = character?.id || "";
+  }
+
+  const preview = $("previewAvatar");
+
+  if (preview) {
+    preview.style.backgroundImage = character?.image
+      ? `url('${character.image}')`
+      : "";
+
+    preview.textContent = character?.image
+      ? ""
+      : "✨";
+  }
+
+  const imageInput = $("avatarUpload");
+
+  if (imageInput) {
+    imageInput.value = "";
+  }
+
   if ($("deleteChar")) {
-    $("deleteChar").style.display = character ? "inline-flex" : "none";
+    $("deleteChar").style.display = character
+      ? "inline-flex"
+      : "none";
+
     $("deleteChar").onclick = () => {
       if (character) deleteCharacter(character.id);
     };
   }
 
+  dialog.dataset.editingId = character?.id || "";
+
+  if (!dialog.open) {
+    dialog.showModal();
+  }
+}
   dialog.dataset.editingId = character?.id || "";
 
   if (!dialog.open) dialog.showModal();
