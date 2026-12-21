@@ -747,3 +747,142 @@ dialog::backdrop {
 .bottom-nav[hidden] {
   display: none !important;
 }
+
+/* =========================================
+   NOIR AI – MOBILE APP LAYOUT
+   Smartphones und Tablets
+   ========================================= */
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html {
+  width: 100%;
+  min-height: 100%;
+  overflow-x: hidden;
+  overscroll-behavior: none;
+}
+
+body {
+  width: 100%;
+  min-width: 320px;
+  min-height: 100dvh;
+  margin: 0;
+  overflow-x: hidden;
+  -webkit-text-size-adjust: 100%;
+  touch-action: manipulation;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  touch-action: manipulation;
+}
+
+button {
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.view {
+  width: 100%;
+  min-height: 100dvh;
+  padding:
+    max(16px, env(safe-area-inset-top))
+    16px
+    calc(90px + env(safe-area-inset-bottom));
+}
+
+.bottom-nav {
+  position: fixed;
+  z-index: 1000;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  padding: 8px 4px calc(8px + env(safe-area-inset-bottom));
+  background: #14131a;
+  border-top: 1px solid rgba(181, 138, 255, 0.2);
+}
+
+.bottom-nav button {
+  flex: 1;
+  min-width: 0;
+  min-height: 54px;
+  border: 0;
+  background: transparent;
+  color: #aaa3b5;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 3px;
+}
+
+.bottom-nav button.active {
+  color: #b58aff;
+}
+
+.character-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.character-card {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.character-image {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  background-position: center;
+  background-size: cover;
+}
+
+.character-info {
+  min-width: 0;
+  padding: 10px;
+}
+
+.character-info h3 {
+  overflow-wrap: anywhere;
+}
+
+button,
+.character-card {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Tablets */
+@media (min-width: 700px) {
+  .view {
+    padding-left: 28px;
+    padding-right: 28px;
+  }
+
+  .character-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+  }
+}
+
+/* Kleine Smartphones */
+@media (max-width: 360px) {
+  .view {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .character-grid {
+    gap: 8px;
+  }
+}
