@@ -1728,7 +1728,6 @@ if (document.readyState === "loading") {
 
 (() => {
   const input = document.getElementById("messageInput");
-  const form = document.getElementById("chatForm");
 
   if (!input || input.dataset.autoResizeReady === "true") return;
 
@@ -1737,20 +1736,15 @@ if (document.readyState === "loading") {
   function resizeMessageInput() {
     input.style.height = "auto";
 
-    const height = Math.min(input.scrollHeight, 120);
+    const newHeight = Math.min(input.scrollHeight, 120);
 
-    input.style.height = height + "px";
+    input.style.height = newHeight + "px";
     input.style.overflowY =
       input.scrollHeight > 120 ? "auto" : "hidden";
   }
 
   input.addEventListener("input", resizeMessageInput);
-
-  if (form) {
-    form.addEventListener("submit", () => {
-      requestAnimationFrame(resizeMessageInput);
-    });
-  }
+  input.addEventListener("change", resizeMessageInput);
 
   resizeMessageInput();
 })();
