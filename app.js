@@ -1974,8 +1974,20 @@ function getSettingsForCharacter(characterId) {
       creativity: Number(globalSettings.creativity ?? 85),
       responseLength: globalSettings.responseLength || "normal",
       writingStyle: globalSettings.writingStyle || "Natürlich",
+      maxWords: 180,
+      relationshipEnabled: true,
+      characterMessagesEnabled: false,
       memoryEnabled: true,
-      storyEnabled: false
+      storyEnabled: false,
+      autoVideo: false,
+      autoImages: false,
+      narratorVoice: false,
+      voiceAutoplay: false,
+      videoSound: true,
+      bubbleStyle: "classic",
+      fontSize: 14,
+      chatBackground: "default",
+      streaming: false
     };
   }
 
@@ -2059,107 +2071,163 @@ function renderChatSettings() {
 
   const id = String(activeCharacter.local_id || activeCharacter.id);
   const settings = getSettingsForCharacter(id);
+  const toggle = (key, label, checked = false) => `
+    <label class="setting-toggle">
+      <input type="checkbox" data-setting="${key}" ${settings[key] ?? checked ? "checked" : ""}>
+      <span>${label}</span>
+    </label>`;
+  const select = (key, label, options) => `
+    <div class="setting-group"><label for="setting-${key}">${label}</label>
+    <select id="setting-${key}" data-setting="${key}">
+      ${options.map(([value, name]) => `<option value="${value}">${name}</option>`).join("")}
+    </select></div>`;
 
   container.innerHTML = `
-    <div class="setting-group">
-      <label for="characterCreativity">
-        Kreativität:
-        <span id="characterCreativityValue">
-          ${settings.creativity}
-        </span>%
-      </label>
-      <input
-        id="characterCreativity"
-        type="range"
-        min="0"
-        max="100"
-        value="${settings.creativity}"
-      >
-    </div>
-
-    <div class="setting-group">
-      <label for="characterResponseLength">Antwortlänge</label>
-      <select id="characterResponseLength">
-        <option value="short">Kurz</option>
-        <option value="normal">Normal</option>
-        <option value="long">Lang</option>
-      </select>
-    </div>
-
-    <div class="setting-group">
-      <label for="characterWritingStyle">Schreibstil</label>
-      <select id="characterWritingStyle">
-        <option value="Natürlich">Natürlich</option>
-        <option value="Emotional">Emotional</option>
-        <option value="Beschreibend">Beschreibend</option>
-        <option value="Direkt">Direkt</option>
-        <option value="Literarisch">Literarisch</option>
-      </select>
-    </div>
-
-    <label class="setting-toggle">
-      <input id="memoryEnabled" type="checkbox">
-      Charakter-Gedächtnis aktivieren
-    </label>
-
-    <label class="setting-toggle">
-      <input id="storyEnabled" type="checkbox">
-      Geschichtenmodus aktivieren
-    </label>
-
-    <button type="button" id="openMemoryBtn">
-      Charakter-Gedächtnis bearbeiten
-    </button>
-
-    <button type="button" id="toggleStoryBtn">
-      Geschichtenmodus ${settings.storyEnabled ? "AUS" : "AN"}
-    </button>
+    <nav class="chat-settings-tabs" aria-label="Chat-Einstellungsbereiche">
+      <button type="button" class="active" data-settings-tab="experience">Chat-Erlebnis</button>
+      <button type="button" data-settings-tab="archive">Chat-Archiv</button>
+      <button type="button" data-settings-tab="media">Medien &amp; Assets</button>
+      <button type="button" data-settings-tab="appearance">Darstellung</button>
+      <button type="button" data-settings-tab="other">Sonstiges</button>
+    </nav>
+    <section class="chat-settings-panel active" data-settings-panel="experience">
+      <h3>Chat-Erlebnis</h3>
+      ${select("writingStyle","Gesprächsstil",[["Natürlich","Natürlich"],["Emotional","Emotional"],["Beschreibend","Beschreibend"],["Direkt","Direkt"],["Literarisch","Literarisch"],["Rollenspiel","Rollenspiel"]])}
+      <div class="setting-group"><label for="characterCreativity">Temperatur / Kreativität: <strong id="characterCreativityValue">${settings.creativity}</strong>%</label><input id="characterCreativity" type="range" min="0" max="100" value="${settings.creativity}"></div>
+      <div class="setting-group"><label for="setting-maxWords">Maximale Antwortlänge (Wörter)</label><input id="setting-maxWords" data-setting="maxWords" type="number" min="20" max="2000" step="10" value="${settings.maxWords || 180}"></div>
+      ${toggle("relationshipEnabled","Beziehungsentwicklung aktivieren",true)}
+      ${toggle("characterMessagesEnabled","Charakter darf sich von selbst melden")}
+    </section>
+    <section class="chat-settings-panel" data-settings-panel="archive" hidden>
+      <h3>Chat-Archiv</h3>
+      <button type="button" id="restoreOriginalCharacterBtn">Ursprünglichen Charakter wiederherstellen</button>
+      <div class="setting-group"><label for="archiveSearchInput">Chatverlauf durchsuchen</label><input id="archiveSearchInput" type="search" placeholder="Wort oder Satz eingeben"><button type="button" id="archiveSearchBtn">Im Chat suchen</button></div>
+      <button type="button" id="saveArchiveMemoryBtn">Erinnerung speichern</button>
+      <button type="button" id="pinLastMessageBtn">Letzte Nachricht anpinnen</button>
+      <div id="pinnedMessagesInfo" class="settings-note"></div>
+    </section>
+    <section class="chat-settings-panel" data-settings-panel="media" hidden>
+      <h3>Medien und Assets</h3>
+      ${toggle("autoVideo","Meine Momente – Videos automatisch erstellen")}
+      ${toggle("autoImages","Bilder automatisch erstellen")}
+      ${toggle("narratorVoice","Erzählerstimme aktivieren")}
+      ${toggle("voiceAutoplay","Sprach-Autoplay aktivieren")}
+      ${toggle("videoSound","Video-Ton aktivieren",true)}
+      <p class="settings-note">Diese Optionen speichern deine Präferenzen. Automatische Bild- und Videogenerierung sowie Sprachwiedergabe benötigen zusätzliche Medien-Dienste, die noch nicht verbunden sind.</p>
+    </section>
+    <section class="chat-settings-panel" data-settings-panel="appearance" hidden>
+      <h3>Darstellung des Chats</h3>
+      ${select("bubbleStyle","Sprechblasenstil",[["classic","Klassisch"],["rounded","Abgerundet"],["minimal","Minimal"]])}
+      <div class="setting-group"><label for="setting-fontSize">Schriftgröße</label><input id="setting-fontSize" data-setting="fontSize" type="range" min="12" max="22" value="${settings.fontSize || 14}"><span id="fontSizeValue">${settings.fontSize || 14}px</span></div>
+      ${select("chatBackground","Chat-Hintergrund",[["default","NOIR Standard"],["midnight","Mitternacht"],["plum","Pflaume"]])}
+      ${toggle("streaming","Streaming-Antworten aktivieren")}
+      <p class="settings-note">Streaming wird erst wirksam, sobald die KI-Schnittstelle Token-Streaming unterstützt.</p>
+    </section>
+    <section class="chat-settings-panel" data-settings-panel="other" hidden>
+      <h3>Sonstiges</h3>
+      <div class="setting-group"><label for="reportType">Meldung</label><select id="reportType"><option value="Verstoß">Verstoß gegen Regeln</option><option value="Belästigung">Belästigung</option><option value="Unangemessener Inhalt">Unangemessener Inhalt</option><option value="Technisches Problem">Technisches Problem</option><option value="Sonstiges">Sonstiges</option></select><textarea id="reportDetails" placeholder="Beschreibe das Problem (optional)"></textarea><button type="button" id="submitChatReportBtn">Meldung speichern</button></div>
+      <p class="settings-note">Meldungen werden vorerst lokal auf diesem Gerät gespeichert. Für eine zentrale Admin-Prüfung muss noch ein geschützter Supabase-Meldebereich eingerichtet werden.</p>
+    </section>
   `;
 
-  $("characterResponseLength").value = settings.responseLength;
-  $("characterWritingStyle").value = settings.writingStyle;
-  $("memoryEnabled").checked = settings.memoryEnabled;
-  $("storyEnabled").checked = settings.storyEnabled;
+  container.querySelectorAll("[data-setting]").forEach((control) => {
+    const key = control.dataset.setting;
+    if (control.type === "checkbox") control.checked = Boolean(settings[key]);
+    else control.value = settings[key] ?? control.value;
+    const save = () => {
+      settings[key] = control.type === "checkbox"
+        ? control.checked
+        : (control.type === "number" || control.type === "range" ? Number(control.value) : control.value);
+      saveChatSettings();
+      if (key === "fontSize") $("fontSizeValue").textContent = settings.fontSize + "px";
+      if (key === "bubbleStyle" || key === "fontSize" || key === "chatBackground") applyChatAppearance(settings);
+    };
+    control.addEventListener(control.type === "range" ? "input" : "change", save);
+  });
 
   $("characterCreativity")?.addEventListener("input", (event) => {
     settings.creativity = Number(event.target.value);
-
-    $("characterCreativityValue").textContent =
-      String(settings.creativity);
-
+    $("characterCreativityValue").textContent = String(settings.creativity);
     saveChatSettings();
   });
 
-  $("characterResponseLength")?.addEventListener("change", (event) => {
-    settings.responseLength = event.target.value;
-    saveChatSettings();
+  container.querySelectorAll("[data-settings-tab]").forEach((button) => {
+    button.addEventListener("click", () => {
+      container.querySelectorAll("[data-settings-tab]").forEach((item) => item.classList.toggle("active", item === button));
+      container.querySelectorAll("[data-settings-panel]").forEach((panel) => {
+        const active = panel.dataset.settingsPanel === button.dataset.settingsTab;
+        panel.hidden = !active;
+        panel.classList.toggle("active", active);
+      });
+    });
   });
 
-  $("characterWritingStyle")?.addEventListener("change", (event) => {
-    settings.writingStyle = event.target.value;
-    saveChatSettings();
+  $("restoreOriginalCharacterBtn")?.addEventListener("click", () => {
+    const session = chatSessions.find(item => String(item.id) === String(activeChatId));
+    if (!session) return;
+    const originalId = session.originalCharacterId || session.characterId;
+    const original = getCharacterById(originalId) || defaultCharacters.find(item => String(item.id) === String(originalId));
+    if (!original) return toast("Der ursprüngliche Charakter ist nicht mehr verfügbar.");
+    session.characterId = String(original.local_id || original.id);
+    session.characterName = original.name;
+    activeCharacter = original;
+    saveSessions();
+    renderMessages();
+    toast("Ursprünglicher Charakter wiederhergestellt.");
   });
 
-  $("memoryEnabled")?.addEventListener("change", (event) => {
-    settings.memoryEnabled = event.target.checked;
-    saveChatSettings();
+  $("archiveSearchBtn")?.addEventListener("click", () => {
+    const query = $("archiveSearchInput")?.value.trim().toLocaleLowerCase();
+    if (!query) return toast("Bitte gib einen Suchbegriff ein.");
+    const messages = getActiveMessages();
+    const found = messages.filter(message => String(message.content || "").toLocaleLowerCase().includes(query));
+    toast(found.length ? `${found.length} Treffer im Chatverlauf gefunden.` : "Keine Treffer gefunden.");
+    if (found.length) {
+      const firstIndex = messages.indexOf(found[0]);
+      const target = $("chatMessages")?.children[firstIndex];
+      target?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
   });
 
-  $("storyEnabled")?.addEventListener("change", (event) => {
-    settings.storyEnabled = event.target.checked;
-    saveChatSettings();
-    renderChatSettings();
+  $("saveArchiveMemoryBtn")?.addEventListener("click", openMemoryDialog);
+  $("pinLastMessageBtn")?.addEventListener("click", () => {
+    const messages = getActiveMessages();
+    const last = messages[messages.length - 1];
+    if (!last) return toast("Noch keine Nachricht zum Anpinnen vorhanden.");
+    const pinned = loadJSON("noir_pinned_messages", {});
+    pinned[activeChatId] ||= [];
+    if (!pinned[activeChatId].some(item => item.id === last.id)) pinned[activeChatId].push(last);
+    saveJSON("noir_pinned_messages", pinned);
+    $("pinnedMessagesInfo").textContent = `${pinned[activeChatId].length} Nachricht(en) angepinnt.`;
+    toast("Nachricht angepinnt.");
   });
 
-  $("toggleStoryBtn")?.addEventListener("click", () => {
-    settings.storyEnabled = !settings.storyEnabled;
-    saveChatSettings();
-    renderChatSettings();
-  });
+  $("pinnedMessagesInfo").textContent = `${(loadJSON("noir_pinned_messages", {})[activeChatId] || []).length} Nachricht(en) angepinnt.`;
 
-  $("openMemoryBtn")?.addEventListener("click", openMemoryDialog);
+  $("submitChatReportBtn")?.addEventListener("click", () => {
+    const reports = loadJSON("noir_reports", []);
+    reports.push({
+      id: makeId(),
+      chatId: activeChatId,
+      characterId: id,
+      type: $("reportType")?.value || "Sonstiges",
+      details: $("reportDetails")?.value.trim() || "",
+      createdAt: new Date().toISOString()
+    });
+    saveJSON("noir_reports", reports);
+    $("reportDetails").value = "";
+    toast("Meldung wurde auf diesem Gerät gespeichert.");
+  });
 }
 
+function applyChatAppearance(settings) {
+  const view = $("chatView");
+  const messages = $("chatMessages");
+  if (!view || !messages) return;
+  view.dataset.bubbleStyle = settings.bubbleStyle || "classic";
+  view.dataset.chatBackground = settings.chatBackground || "default";
+  messages.style.fontSize = (settings.fontSize || 14) + "px";
+}
 /* ---------- 26. CHARAKTER-GEDÄCHTNIS ---------- */
 
 function openMemoryDialog() {
@@ -2234,6 +2302,10 @@ function buildSystemPrompt(character, session = null) {
     long: "Antworte ausführlich, detailliert und atmosphärisch."
   };
 
+  const maxWords = Math.max(20, Math.min(2000, Number(settings.maxWords || 180)));
+  const relationshipInstruction = settings.relationshipEnabled
+    ? "Beziehe die in der Persona angegebene Beziehung natürlich in die Interaktion ein."
+    : "Ignoriere ausdrücklich festgelegte Beziehungsrollen; bleibe neutral und entwickle keine Beziehungsebene.";
   const styleInstructions = {
     Natürlich: "Schreibe natürlich und flüssig.",
     Emotional: "Schreibe emotional und gefühlvoll.",
@@ -2437,6 +2509,7 @@ async function createChatSession(character, personaId = null) {
     localId: localSessionId,
     cloudId: null,
     characterId: String(character.local_id || character.id),
+    originalCharacterId: String(character.local_id || character.id),
     characterName: character.name,
     title: character.name,
     personaId: personaId || null,
