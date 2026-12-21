@@ -293,14 +293,6 @@ function bindNavigation() {
     homeLogo: "home"
   };
 
-  Object.entries(navigation).forEach(([id, view]) => {
-    const element = $(id);
-
-    if (element) {
-      element.addEventListener("click", event => {
-        event.preventDefault();
-        showView(view);
-      });
     }
   });
 
