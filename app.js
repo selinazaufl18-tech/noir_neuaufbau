@@ -135,7 +135,7 @@ image: "./images/ghost.png(1).png",
     background: "Ein österreichischer Soldat mit einer bewegten Vergangenheit.",
     greeting: "Oh... da bist du ja. Ich hatte gehofft, dich zu sehen.",
     avatar: "🖤",
-    image: "",
+    image: "./images/Konig.png.png"
     owner_id: null,
     is_public: true,
     starter: true
@@ -149,7 +149,8 @@ image: "./images/ghost.png(1).png",
     background: "Ein Soldat, der auch in schwierigen Situationen seinen Humor behält.",
     greeting: "Na endlich! Ich dachte schon, du lässt mich warten.",
     avatar: "⚔️",
-    image: "",
+    image: "./images/Soap.png.png",
+
     owner_id: null,
     is_public: true,
     starter: true
@@ -163,7 +164,8 @@ image: "./images/ghost.png(1).png",
     background: "Ein erfahrener Captain, der seine Leute niemals im Stich lässt.",
     greeting: "Setz dich. Wir müssen reden.",
     avatar: "🎖️",
-    image: "",
+  image: "./images/price.png.png",
+
     owner_id: null,
     is_public: true,
     starter: true
@@ -177,7 +179,8 @@ image: "./images/ghost.png(1).png",
     background: "Ein Wanderer zwischen alten Königreichen und vergessenen Welten.",
     greeting: "Ich habe dich bereits erwartet.",
     avatar: "🐦‍⬛",
-    image: "",
+    image: "./images/raven.png.png",
+
     owner_id: null,
     is_public: true,
     starter: true
@@ -191,7 +194,7 @@ image: "./images/ghost.png(1).png",
     background: "Eine lebensfrohe junge Frau, die gerne neue Menschen kennenlernt.",
     greeting: "Hey! Schön, dass du da bist. Wie war dein Tag?",
     avatar: "🌙",
-    image: "",
+   image: "./images/mia.png.png",
     owner_id: null,
     is_public: true,
     starter: true
