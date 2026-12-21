@@ -2223,6 +2223,8 @@ showView(
 
 console.log("NOIR AI erfolgreich initialisiert.");
 
+}
+
 /* ---------- 42. START ---------- */
 
 if (document.readyState === "loading") {
@@ -2234,4 +2236,3 @@ if (document.readyState === "loading") {
 } else {
   initializeNoir();
 }
-
