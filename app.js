@@ -3539,7 +3539,7 @@ async function handleFeedAction(event) {
     const url=new URL(location.href); url.searchParams.set("post",post.id);
     try { await navigator.clipboard.writeText(url.toString()); toast("Link kopiert."); } catch { toast(url.toString()); }
   }
-  if(action==="profile") toast("Profil von "+post.creator_username);
+  if(action==="profile") { const avatar=post.creator_avatar ? '<img src="'+escapeHTML(post.creator_avatar)+'" alt="">' : '<span>◉</span>'; $("feedProfileContent").innerHTML='<div class="feed-profile-avatar">'+avatar+'</div><h2>'+escapeHTML(post.creator_username)+'</h2><p>NOIR Creator</p><div class="feed-profile-character">Charakter: <strong>'+escapeHTML(post.character_name)+'</strong></div>'; $("feedProfileDialog")?.showModal(); }
 }
 async function loadFeedComments(postId) {
   const root=$("feedCommentsList"); root.textContent="Lade Kommentare …";
