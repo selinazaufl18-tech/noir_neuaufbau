@@ -1734,9 +1734,12 @@ if (document.readyState === "loading") {
   input.dataset.autoResizeReady = "true";
 
   function resizeMessageInput() {
-    input.style.height = "auto";
+    input.style.height = "48px";
 
-    const newHeight = Math.min(input.scrollHeight, 120);
+    const newHeight = Math.min(
+      Math.max(input.scrollHeight, 48),
+      120
+    );
 
     input.style.height = newHeight + "px";
     input.style.overflowY =
@@ -1744,7 +1747,6 @@ if (document.readyState === "loading") {
   }
 
   input.addEventListener("input", resizeMessageInput);
-  input.addEventListener("change", resizeMessageInput);
 
   resizeMessageInput();
 })();
