@@ -406,6 +406,10 @@
     </div>
 
 <emoji-picker
+  <div id="recentEmojiSection" hidden>
+  <div class="recent-emoji-title">Zuletzt verwendet</div>
+  <div id="recentEmojiList"></div>
+</div>
   id="profileEmojiPicker"
   locale="en"
   data-source="https://cdn.jsdelivr.net/npm/emoji-picker-element-data@^1/en/emojibase/data.json"
@@ -474,8 +478,7 @@
   <div id="toast" role="status"></div>
 
 </div>
- <script type="module" src="https://cdn.jsdelivr.net/npm/emoji-picker-element@^1/index.js"></script>
-  <script type="module">
+<script type="module">
   import de from "https://cdn.jsdelivr.net/npm/emoji-picker-element@^1/i18n/de.js";
 
   const picker = document.getElementById("profileEmojiPicker");
