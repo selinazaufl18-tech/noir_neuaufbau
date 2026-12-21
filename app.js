@@ -955,9 +955,9 @@ function bindEditor() {
 
   // Zur Erstellen-Seite wechseln
   $("createPageBtn")?.addEventListener("click", (event) => {
-    event.preventDefault();
-    showView("createView");
-  });
+  event.preventDefault();
+  openCharacterEditor();
+});
 
   // Geschichte erstellen
   $("createStoryBtn")?.addEventListener("click", (event) => {
