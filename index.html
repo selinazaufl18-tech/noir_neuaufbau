@@ -41,7 +41,7 @@
 
   <main>
 
-    <!-- ENTDECKEN -->
+    <!-- HOME -->
     <section id="homeView" class="view active">
 
       <div class="hero">
@@ -90,14 +90,15 @@
 
       <div class="section-heading">
         <h2>Alle Charaktere</h2>
-       <button type="button" id="createCharBtn">＋ Erstellen</button>
+        <button type="button" id="createCharBtn">＋ Erstellen</button>
       </div>
       <div id="characterGrid" class="character-grid"></div>
 
     </section>
 
-    <!-- SUCHE -->
+    <!-- ENTDECKEN / SUCHE -->
     <section id="searchView" class="view">
+
       <div class="page-heading">
         <p class="eyebrow">FINDE DEINE GESCHICHTE</p>
         <h1>Entdecken</h1>
@@ -118,6 +119,7 @@
       </nav>
 
       <div id="searchResults" class="character-grid"></div>
+
     </section>
 
     <!-- ERSTELLEN -->
@@ -169,6 +171,7 @@
 
     <!-- CHATS -->
     <section id="chatsView" class="view">
+
       <div class="page-heading">
         <p class="eyebrow">DEINE GESCHICHTEN</p>
         <h1>Chats</h1>
@@ -182,16 +185,20 @@
       <div id="chatList" class="chat-list">
         <p class="empty-state">Deine Unterhaltungen erscheinen hier.</p>
       </div>
+
     </section>
 
     <!-- FAVORITEN -->
     <section id="favoritesView" class="view">
+
       <div class="page-heading">
         <p class="eyebrow">DEINE LIEBLINGE</p>
         <h1>Favoriten</h1>
         <p>Alle Charaktere, die du gespeichert hast.</p>
       </div>
+
       <div id="favoriteGrid" class="character-grid"></div>
+
     </section>
 
     <!-- PROFIL -->
@@ -203,11 +210,13 @@
       </div>
 
       <div class="profile-main">
+
         <div class="profile-title">
           <div>
             <p class="eyebrow">NOIR MEMBER</p>
             <h1 id="profileName">Mein Profil</h1>
           </div>
+
           <button type="button" id="editProfileBtn" class="secondary-btn">
             Profil bearbeiten
           </button>
@@ -225,7 +234,6 @@
         </div>
 
         <div id="profileContent"></div>
-        
 
       </div>
 
@@ -233,11 +241,13 @@
         <h2>Meine Charaktere</h2>
         <button type="button" id="profileCreateBtn">＋ Erstellen</button>
       </div>
+
       <div id="myProfileCharacters" class="character-grid"></div>
 
       <div class="section-heading">
         <h2>Meine Favoriten</h2>
       </div>
+
       <div id="profileFavoriteGrid" class="character-grid"></div>
 
     </section>
@@ -246,7 +256,10 @@
     <section id="chatView" class="view">
 
       <header class="chat-header">
-        <button type="button" id="backHomeBtn" aria-label="Zurück">←</button>
+
+        <button type="button" id="backHomeBtn" aria-label="Zurück">
+          ←
+        </button>
 
         <div class="chat-character">
           <div id="chatAvatar">✨</div>
@@ -259,31 +272,41 @@
         <button type="button" id="chatSettingsBtn" aria-label="Chat-Einstellungen">
           ⚙️
         </button>
+
       </header>
 
-           <div class="chat-tools">
-        <button type="button" id="newChatFromChatBtn">＋ Neuer Chat</button>
-        <button type="button" id="chatHistoryBtn">Verlauf</button>
-      </div>
+      <div class="chat-tools">
+        <button type="button" id="newChatFromChatBtn">
+          ＋ Neuer Chat
+        </button>
 
-      <div class="chat-persona-bar">
-        <div class="chat-persona-info">
-          <span>Meine Persona</span>
-          <select id="chatPersonaSelect">
-            <option value="">Keine Persona ausgewählt</option>
-          </select>
-        </div>
-
-        <button type="button" id="createChatPersonaBtn">
-          ＋ Persona erstellen
+        <button type="button" id="chatHistoryBtn">
+          Verlauf
         </button>
       </div>
 
       <div id="chatMessages" class="chat-messages"></div>
 
       <form id="chatForm" class="chat-input-area">
-        <textarea id="messageInput" placeholder="Schreibe eine Nachricht ..." rows="1"></textarea>
-        <button type="submit" id="sendBtn" aria-label="Senden">➤</button>
+
+        <button
+          type="button"
+          id="chatPersonaBtn"
+          class="chat-persona-icon"
+          aria-label="Persona verwalten"
+          title="Persona">
+          ♙
+        </button>
+
+        <textarea
+          id="messageInput"
+          placeholder="Schreibe eine Nachricht ..."
+          rows="1"></textarea>
+
+        <button type="submit" id="sendBtn" aria-label="Senden">
+          ➤
+        </button>
+
       </form>
 
     </section>
@@ -328,27 +351,35 @@
   <!-- ANMELDUNG -->
   <dialog id="authDialog">
     <form id="authForm">
+
       <button type="button" class="close" id="closeAuthBtn">×</button>
+
       <h2>Willkommen bei NOIR</h2>
       <p id="authStatus">Melde dich an oder erstelle ein Konto.</p>
+
       <input id="authEmail" type="email" placeholder="E-Mail" required>
       <input id="authPassword" type="password" placeholder="Passwort" required>
+
       <button type="button" id="signInBtn">Anmelden</button>
       <button type="button" id="signUpBtn">Registrieren</button>
       <button type="button" id="googleSignInBtn">Mit Google anmelden</button>
       <button type="button" id="signOutBtn">Abmelden</button>
+
     </form>
   </dialog>
 
   <!-- CHARAKTER EDITOR -->
   <dialog id="editorDialog">
     <form id="editorForm">
+
       <button type="button" class="close closeEditor">×</button>
+
       <h2 id="editorTitle">Charakter erstellen</h2>
 
       <input type="hidden" id="editId">
 
       <div id="previewAvatar">✦</div>
+
       <label for="avatarUpload">Charakterbild</label>
       <input type="file" id="avatarUpload" accept="image/*">
 
@@ -386,64 +417,73 @@
 
       <button type="submit" class="primary-btn">Speichern</button>
       <button type="button" id="deleteChar" class="danger-btn">Löschen</button>
+
     </form>
   </dialog>
 
-  <!-- PROFIL BEARBEITEN: VORBEREITET -->
-<dialog id="profileDialog">
-  <div class="dialog-content">
+  <!-- PROFIL BEARBEITEN -->
+  <dialog id="profileDialog">
+    <div class="dialog-content">
 
-    <button type="button" class="close" data-close-dialog="">×</button>
+      <button type="button" class="close" data-close-dialog>×</button>
 
-    <h2>Profil bearbeiten</h2>
+      <h2>Profil bearbeiten</h2>
 
-    <label for="profileDisplayName">Anzeigename</label>
+      <label for="profileDisplayName">Anzeigename</label>
 
-    <div class="profile-input-wrap">
-      <input id="profileDisplayName" type="text" placeholder="Dein Name">
+      <div class="profile-input-wrap">
+        <input id="profileDisplayName" type="text" placeholder="Dein Name">
 
-      <button type="button"
-        class="profile-emoji-toggle"
-        data-emoji-target="profileDisplayName"
-        aria-label="Emoji auswählen">☺</button>
+        <button
+          type="button"
+          class="profile-emoji-toggle"
+          data-emoji-target="profileDisplayName"
+          aria-label="Emoji auswählen">
+          ☺
+        </button>
+      </div>
+
+      <label for="profileBioInput">Biografie</label>
+
+      <div class="profile-bio-wrap">
+        <textarea
+          id="profileBioInput"
+          placeholder="Erzähle etwas über dich ..."></textarea>
+
+        <button
+          type="button"
+          class="profile-emoji-toggle"
+          data-emoji-target="profileBioInput"
+          aria-label="Emoji auswählen">
+          ☺
+        </button>
+      </div>
+
+      <div id="recentEmojiSection" hidden>
+        <div class="recent-emoji-title">Zuletzt verwendet</div>
+        <div id="recentEmojiList"></div>
+      </div>
+
+      <emoji-picker
+        id="profileEmojiPicker"
+        locale="en"
+        data-source="https://cdn.jsdelivr.net/npm/emoji-picker-element-data@^1/en/emojibase/data.json"
+        hidden>
+      </emoji-picker>
+
+      <button type="button" id="saveProfileBtn" class="primary-btn">
+        Speichern
+      </button>
+
     </div>
+  </dialog>
 
-    <label for="profileBioInput">Biografie</label>
-
-    <div class="profile-bio-wrap">
-      <textarea id="profileBioInput"
-        placeholder="Erzähle etwas über dich ..."></textarea>
-
-      
-<button type="button"
-        class="profile-emoji-toggle"
-        data-emoji-target="profileBioInput"
-        aria-label="Emoji auswählen">☺</button>
-    </div>
-
-<div id="recentEmojiSection" hidden>
-  <div class="recent-emoji-title">Zuletzt verwendet</div>
-  <div id="recentEmojiList"></div>
-</div>
-
-<emoji-picker
-  id="profileEmojiPicker"
-  locale="en"
-  data-source="https://cdn.jsdelivr.net/npm/emoji-picker-element-data@^1/en/emojibase/data.json"
-  hidden>
-</emoji-picker>
-
-    <button type="button" id="saveProfileBtn" class="primary-btn">
-      Speichern
-    </button>
-
-  </div>
-</dialog>
-     
-  <!-- GESCHICHTEN-EDITOR: VORBEREITET -->
+  <!-- GESCHICHTEN-EDITOR -->
   <dialog id="storyDialog">
     <form id="storyForm">
+
       <button type="button" class="close" data-close-dialog>×</button>
+
       <h2>Geschichte erstellen</h2>
 
       <label for="storyName">Name der Geschichte</label>
@@ -458,119 +498,231 @@
       <label for="storyGreeting">Einführung</label>
       <textarea id="storyGreeting" placeholder="Wie beginnt deine Geschichte?"></textarea>
 
-      <button type="button" id="saveStoryBtn" class="primary-btn">Geschichte speichern</button>
+      <button type="button" id="saveStoryBtn" class="primary-btn">
+        Geschichte speichern
+      </button>
+
     </form>
   </dialog>
 
   <!-- ALLGEMEINE EINSTELLUNGEN -->
   <dialog id="settingsDialog">
     <div class="dialog-content">
+
       <button type="button" class="close">×</button>
+
       <h2>Einstellungen</h2>
+
       <div id="generalSettings"></div>
       <div id="adminSettings"></div>
+
     </div>
   </dialog>
 
   <!-- CHAT-EINSTELLUNGEN -->
   <dialog id="chatSettingsDialog">
     <div class="dialog-content">
+
       <button type="button" class="close">×</button>
+
       <h2>Chat-Einstellungen</h2>
+
       <div id="chatSettingsContent"></div>
+
     </div>
   </dialog>
 
   <!-- GEDÄCHTNIS -->
   <dialog id="memoryDialog">
     <div class="dialog-content">
+
       <button type="button" class="close" id="closeMemoryBtn">×</button>
+
       <h2>Charakter-Gedächtnis</h2>
-      <textarea id="memoryText" placeholder="Was soll sich dein Charakter merken?"></textarea>
-      <button type="button" id="saveMemoryBtn" class="primary-btn">Speichern</button>
-      <button type="button" id="deleteMemoryBtn" class="danger-btn">Löschen</button>
+
+      <textarea
+        id="memoryText"
+        placeholder="Was soll sich dein Charakter merken?"></textarea>
+
+      <button type="button" id="saveMemoryBtn" class="primary-btn">
+        Speichern
+      </button>
+
+      <button type="button" id="deleteMemoryBtn" class="danger-btn">
+        Löschen
+      </button>
+
     </div>
   </dialog>
-  
-<dialog id="personaDialog">
-  <div class="dialog-content">
-    <button type="button" class="close" id="closePersonaBtn">×</button>
 
-    <h2 id="personaDialogTitle">Persona erstellen</h2>
+  <!-- PERSONA ERSTELLEN / BEARBEITEN -->
+  <dialog id="personaDialog">
+    <div class="dialog-content">
 
-    <input type="hidden" id="personaId">
+      <button type="button" class="close" id="closePersonaBtn">×</button>
 
-    <div class="setting-group">
-      <label for="personaName">Name</label>
-      <input id="personaName" type="text" maxlength="60"
-        placeholder="Name deiner Persona">
+      <h2 id="personaDialogTitle">Persona erstellen</h2>
+
+      <input type="hidden" id="personaId">
+
+      <div class="setting-group">
+        <label for="personaName">Name</label>
+        <input
+          id="personaName"
+          type="text"
+          maxlength="60"
+          placeholder="Name deiner Persona">
+      </div>
+
+      <div class="setting-group">
+        <label for="personaGender">Geschlecht</label>
+        <select id="personaGender">
+          <option value="">Bitte auswählen</option>
+          <option value="Weiblich">Weiblich</option>
+          <option value="Männlich">Männlich</option>
+          <option value="Divers">Divers</option>
+          <option value="Keine Angabe">Keine Angabe</option>
+        </select>
+      </div>
+
+      <div class="setting-group">
+        <label for="personaAge">Alter</label>
+        <input
+          id="personaAge"
+          type="number"
+          min="1"
+          max="120"
+          placeholder="Alter">
+      </div>
+
+      <div class="setting-group">
+        <label for="personaDescription">Persönlichkeit</label>
+        <textarea
+          id="personaDescription"
+          placeholder="Wie ist deine Persona?"></textarea>
+      </div>
+
+      <div class="setting-group">
+        <label for="personaLikes">Das mag ich</label>
+        <textarea
+          id="personaLikes"
+          placeholder="Vorlieben und Interessen"></textarea>
+      </div>
+
+      <div class="setting-group">
+        <label for="personaDislikes">Das mag ich nicht</label>
+        <textarea
+          id="personaDislikes"
+          placeholder="Abneigungen"></textarea>
+      </div>
+
+      <div class="setting-group">
+        <label for="personaAppearance">Aussehen</label>
+        <textarea
+          id="personaAppearance"
+          placeholder="Beschreibe dein Aussehen"></textarea>
+      </div>
+
+      <div class="setting-group">
+        <label for="personaRelationship">
+          Was bin ich für den Charakter?
+        </label>
+        <input
+          id="personaRelationship"
+          type="text"
+          maxlength="100"
+          placeholder="z. B. Partnerin, Freundin, Fremde, Rivalin">
+      </div>
+
+      <button type="button" id="savePersonaBtn" class="primary-btn">
+        Persona speichern
+      </button>
+
+      <button
+        type="button"
+        id="deletePersonaBtn"
+        class="danger-btn"
+        hidden>
+        Persona löschen
+      </button>
+
     </div>
+  </dialog>
 
-    <div class="setting-group">
-      <label for="personaGender">Geschlecht</label>
-      <select id="personaGender">
-        <option value="">Bitte auswählen</option>
-        <option value="Weiblich">Weiblich</option>
-        <option value="Männlich">Männlich</option>
-        <option value="Divers">Divers</option>
-        <option value="Keine Angabe">Keine Angabe</option>
+  <!-- PERSONA MENÜ IM CHAT -->
+  <dialog id="chatPersonaMenu">
+    <div class="dialog-content">
+
+      <button type="button" class="close" id="closeChatPersonaMenu">×</button>
+
+      <h2>Meine Persona</h2>
+      <p>Verwalte deine Identität für diesen Chat.</p>
+
+      <button
+        type="button"
+        id="selectChatPersonaAction"
+        class="secondary-btn">
+        ♙ Persona auswählen
+      </button>
+
+      <button
+        type="button"
+        id="editChatPersonaAction"
+        class="secondary-btn">
+        ✎ Persona bearbeiten
+      </button>
+
+      <button
+        type="button"
+        id="createChatPersonaAction"
+        class="primary-btn">
+        ＋ Persona erstellen
+      </button>
+
+    </div>
+  </dialog>
+
+  <!-- PERSONA AUSWÄHLEN -->
+  <dialog id="chatPersonaSelectDialog">
+    <div class="dialog-content">
+
+      <button type="button" class="close" id="closeChatPersonaSelect">×</button>
+
+      <h2 id="chatPersonaSelectTitle">Persona auswählen</h2>
+      <p id="chatPersonaSelectDescription">
+        Welche Persona möchtest du in diesem Chat verwenden?
+      </p>
+
+      <label for="chatPersonaSelect">Deine Personas</label>
+
+      <select id="chatPersonaSelect">
+        <option value="">Keine Persona ausgewählt</option>
       </select>
+
+      <button
+        type="button"
+        id="confirmChatPersonaBtn"
+        class="primary-btn">
+        Auswahl übernehmen
+      </button>
+
+      <button
+        type="button"
+        id="editSelectedChatPersonaBtn"
+        class="secondary-btn">
+        Ausgewählte Persona bearbeiten
+      </button>
+
     </div>
+  </dialog>
 
-    <div class="setting-group">
-      <label for="personaAge">Alter</label>
-      <input id="personaAge" type="number" min="1" max="120"
-        placeholder="Alter">
-    </div>
-
-    <div class="setting-group">
-      <label for="personaDescription">Persönlichkeit</label>
-      <textarea id="personaDescription"
-        placeholder="Wie ist deine Persona?"></textarea>
-    </div>
-
-    <div class="setting-group">
-      <label for="personaLikes">Das mag ich</label>
-      <textarea id="personaLikes"
-        placeholder="Vorlieben und Interessen"></textarea>
-    </div>
-
-    <div class="setting-group">
-      <label for="personaDislikes">Das mag ich nicht</label>
-      <textarea id="personaDislikes"
-        placeholder="Abneigungen"></textarea>
-    </div>
-
-    <div class="setting-group">
-      <label for="personaAppearance">Aussehen</label>
-      <textarea id="personaAppearance"
-        placeholder="Beschreibe dein Aussehen"></textarea>
-    </div>
-
-    <div class="setting-group">
-      <label for="personaRelationship">
-        Was bin ich für den Charakter?
-      </label>
-      <input id="personaRelationship" type="text" maxlength="100"
-        placeholder="z. B. Partnerin, Freundin, Fremde, Rivalin">
-    </div>
-
-    <button type="button" id="savePersonaBtn" class="primary-btn">
-      Persona speichern
-    </button>
-
-    <button type="button" id="deletePersonaBtn" class="danger-btn"
-      hidden>
-      Persona löschen
-    </button>
-  </div>
-</dialog>
-
-
+  <!-- STATUSMELDUNGEN -->
   <div id="toast" role="status"></div>
 
-<script type="module" src="https://cdn.jsdelivr.net/npm/emoji-picker-element@^1/index.js"></script>
+</div>
 
+<!-- EMOJI PICKER -->
+<script type="module" src="https://cdn.jsdelivr.net/npm/emoji-picker-element@^1/index.js"></script>
 
 <script type="module">
   import de from "https://cdn.jsdelivr.net/npm/emoji-picker-element@^1/i18n/de.js";
@@ -583,5 +735,6 @@
     picker.i18n = de;
   }
 </script>
+
 </body>
 </html>
