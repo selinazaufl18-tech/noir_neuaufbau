@@ -1236,6 +1236,23 @@ dialog input[type="checkbox"] {
   bottom: 9px;
 }
 
+.profile-emoji-toggle {
+  background: transparent;
+  color: #fff;
+  border: none;
+  border-radius: 0;
+  width: 38px;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 28px;
+  padding: 0;
+  box-shadow: none;
+}
+
 .profile-emoji-toggle:hover {
-  background: rgba(255,255,255,0.12);
+  background: transparent;
+  transform: scale(1.12);
 }
