@@ -283,22 +283,41 @@ function showView(viewName) {
 /* ---------- 6. NAVIGATION ---------- */
 
 function bindNavigation() {
-  const favoritesButton = $("favoritesTab");
-
-if (favoritesButton) {
-  favoritesButton.onclick = () => {
-    showView("favorites");
+  const navigation = {
+    homeTab: "home",
+    searchTab: "search",
+    createTab: "create",
+    chatsTab: "chats",
+    favoritesTab: "favorites",
+    profileTab: "profile",
+    homeLogo: "home"
   };
+
+  Object.entries(navigation).forEach(([id, view]) => {
+    const element = $(id);
+
+    if (element) {
+      element.addEventListener("click", event => {
+        event.preventDefault();
+        showView(view);
+      });
+    }
+  });
+
+  $("accountBtn")?.addEventListener("click", () => {
+    $("authDialog")?.showModal();
+  });
+
+  $("settingsBtn")?.addEventListener("click", openGlobalSettings);
+
+  $("createCharBtn")?.addEventListener("click", () => {
+    openCharacterEditor();
+  });
+
+  $("createPageBtn")?.addEventListener("click", () => {
+    openCharacterEditor();
+  });
 }
-const navigation = {
-  homeTab: "home",
-  searchTab: "search",
-  createTab: "create",
-  chatsTab: "chats",
-  favoritesTab: "favorites",
-  profileTab: "profile",
-  homeLogo: "home"
-};
 
 
   Object.entries(navigation).forEach(([id, view]) => {
