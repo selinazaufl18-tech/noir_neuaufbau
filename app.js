@@ -1743,6 +1743,9 @@ function buildSystemPrompt(character) {
   const memory = settings.memoryEnabled
     ? memories[id] || ""
     : "";
+   const automaticMemory = settings.memoryEnabled
+  ? autoMemories[id] || ""
+  : "";
 
   const responseInstructions = {
     short: "Antworte eher kurz und auf den Punkt.",
@@ -1788,7 +1791,12 @@ ${
 }
 
 CHARAKTER-GEDÄCHTNIS:
-${memory || "Noch keine zusätzlichen Erinnerungen gespeichert."}
+
+Manuelle Erinnerungen:
+${memory || "Keine manuellen Erinnerungen vorhanden."}
+
+Automatische Erinnerungen und gemeinsame Erlebnisse:
+${automaticMemory || "Noch keine automatischen Erinnerungen vorhanden."}
 
 WICHTIG:
 Behandle die letzte Nachricht des Users als aktuellen Gesprächsbeitrag.
