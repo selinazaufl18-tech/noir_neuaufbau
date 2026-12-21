@@ -1005,3 +1005,31 @@ button,
     transform: translateY(0);
   }
 }
+/* NOIR AI – KORREKTUR NACHRICHTEN-AUSRICHTUNG */
+
+#chatView .message {
+  display: flex !important;
+  width: 100%;
+}
+
+#chatView .message.user-message {
+  justify-content: flex-end !important;
+}
+
+#chatView .message.ai-message {
+  justify-content: flex-start !important;
+}
+
+#chatView .message.user-message .message-content {
+  margin-left: auto;
+  margin-right: 0;
+  background: linear-gradient(135deg, #7045a5, #49306d);
+  border-radius: 17px 17px 5px 17px;
+}
+
+#chatView .message.ai-message .message-content {
+  margin-right: auto;
+  margin-left: 0;
+  background: #211a2d;
+  border-radius: 17px 17px 17px 5px;
+}
