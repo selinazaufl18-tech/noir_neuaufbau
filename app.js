@@ -2739,7 +2739,13 @@ async function generateRelationshipReward(characterId, reward) {
   const result = await noirAI(messages, 0.85);
   reward.content = result;
   reward.generatedAt = new Date().toISOString();
-  await persistRelationshipProgress(characterId, getRelationshipProgress(characterId));
+  const latest = getRelationshipProgress(characterId);
+  const storedReward = latest.rewards.find(item => String(item.id) === String(reward.id));
+  if (storedReward) {
+    storedReward.content = result;
+    storedReward.generatedAt = reward.generatedAt;
+    await persistRelationshipProgress(characterId, latest);
+  }
   return result;
 }
 
@@ -2765,6 +2771,7 @@ async function countRelationshipMessage(characterId) {
       content: ""
     };
     progress.rewards.push(entry);
+    await persistRelationshipProgress(characterId, progress);
     toast(`Neue Belohnung freigeschaltet: ${reward.title}!`);
     if (entry.type === "letter" || entry.type === "thought") {
       try {
