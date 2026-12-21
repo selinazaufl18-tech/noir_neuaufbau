@@ -1517,26 +1517,14 @@ dialog input[type="checkbox"] {
     font-size: 15px;
   }
 }
-/* Favoritenknopf rechts unten auf der Charakterkarte */
-.character-image .favorite-btn {
-  position: absolute;
-  right: 12px;
-  bottom: 12px;
-  left: auto;
-  top: auto;
-  z-index: 5;
-}
-.character-info-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.character-info-header .favorite-btn {
-  position: static;
-  flex-shrink: 0;
-}
+/* Like-Funktion auf Charakterkarten */
+.character-info-header { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.character-info-header > div { min-width:0; }
+.character-info-header .like-btn { flex:0 0 auto; display:flex; align-items:center; gap:5px; padding:7px 9px; border:1px solid rgba(255,255,255,.16); border-radius:20px; background:rgba(255,255,255,.05); color:#fff; cursor:pointer; }
+.character-info-header .like-btn span { font-size:20px; line-height:1; }
+.character-info-header .like-btn small { color:#fff; font-size:11px; }
+.character-info-header .like-btn.active { color:#ff6b9d; border-color:rgba(255,107,157,.45); }
+.character-info-header .like-btn.active small { color:#fff; }
 
 /* =====================================
    NOIR CHAT PERSONA ICON
