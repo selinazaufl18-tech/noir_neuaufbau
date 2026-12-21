@@ -349,6 +349,45 @@ p {
 .character-info {
   min-width: 0;
   padding: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.character-info h3 {
+  margin: 0;
+  min-width: 0;
+}
+
+.character-info p {
+  margin: 4px 0 0;
+}
+
+.character-info .favorite-btn {
+  position: static;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(181, 138, 255, 0.3);
+  border-radius: 50%;
+  background: rgba(181, 138, 255, 0.1);
+  color: var(--purple);
+  font-size: 20px;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.character-info .favorite-btn:hover {
+  background: rgba(181, 138, 255, 0.22);
+  transform: scale(1.08);
+}
+
+.character-info .favorite-btn.active {
+  color: #ff75b5;
 }
 
 .character-category {
