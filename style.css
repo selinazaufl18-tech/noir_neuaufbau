@@ -1278,3 +1278,30 @@ dialog input[type="checkbox"] {
   box-shadow: none !important;
   transform: scale(1.12);
 }
+/* NOIR – Emoji-Picker Design */
+
+#profileEmojiPicker {
+  --background: #14131a;
+  --border-color: #ffffff30;
+  --button-active-background: #292431;
+  --button-hover-background: #292431;
+  --category-font-color: #ffffff;
+  --input-border-color: #ffffff50;
+  --input-font-color: #ffffff;
+  --input-placeholder-color: #aaaaaa;
+  --indicator-color: #ffffff;
+  --outline-color: #ffffff;
+  --preview-placeholder-color: #aaaaaa;
+
+  width: 100%;
+  max-width: 360px;
+  height: 400px;
+  margin: 15px auto;
+  border: 1px solid #ffffff30;
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+#profileEmojiPicker[hidden] {
+  display: none !important;
+}
