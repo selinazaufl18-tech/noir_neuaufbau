@@ -283,6 +283,9 @@ function showView(viewName) {
 
 /* ---------- 6. NAVIGATION ---------- */
 
+
+/* ---------- 6. NAVIGATION ---------- */
+
 function bindNavigation() {
   const navigation = {
     homeTab: "home",
