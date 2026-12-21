@@ -479,6 +479,8 @@ async function startStoryWithCharacter(storyId) {
   openNewChatDialog();
 }
 
+function addStoryCharacterRow(item = {}) { const row=document.createElement("div"); row.className="story-character-entry"; row.innerHTML='<input class="story-character-name" maxlength="50" placeholder="Name des Charakters"><textarea class="story-character-details" maxlength="20000" placeholder="Aussehen und Persönlichkeit …"></textarea><button type="button" aria-label="Entfernen">×</button>'; row.querySelector(".story-character-name").value=item.name||""; row.querySelector(".story-character-details").value=item.description||item.personality||""; row.querySelector("button").addEventListener("click",()=>row.remove()); $("storyCharactersList")?.appendChild(row); }
+
 function saveStoryFromEditor() {
   const name = $("storyName")?.value.trim();
   if (!name) {
@@ -1452,6 +1454,12 @@ async function saveCharacter(event) {
     personality: $("charPersonality")?.value.trim() || "",
     background: $("charBackground")?.value.trim() || "",
     greeting: $("charGreeting")?.value.trim() || "",
+    gender: $("newCharGender")?.value || existing?.gender || "",
+    introduction: $("newCharIntro")?.value.trim() || existing?.introduction || "",
+    description: $("newCharDescription")?.value.trim() || existing?.description || "",
+    htmlStyling: Boolean($("newCharHtml")?.checked),
+    watermark: Boolean($("characterWatermark")?.checked),
+    dynamicCover: Boolean($("characterDynamicCover")?.checked),
     is_public: Boolean($("charPublic")?.checked),
     avatar: existing?.avatar || "✨",
     image_url: existing?.image_url || existing?.image || null,
@@ -1491,6 +1499,7 @@ async function saveCharacter(event) {
     renderProfile();
 
     toast("Charakter erfolgreich gespeichert.");
+    return true;
   } catch (error) {
     console.error("NOIR Charakter speichern:", error);
     toast(error.message || "Charakter konnte nicht gespeichert werden.");
@@ -1589,12 +1598,41 @@ function bindEditor() {
   openCharacterEditor();
 });
 
- // Charakter erstellen – Editor direkt öffnen
-$("createPageBtn")?.addEventListener("click", (event) => {
-  event.preventDefault();
-  event.stopPropagation();
-  openCharacterEditor();
-});
+ // Inline-Erstellen: Modus, Zähler und Uploads
+  document.querySelectorAll("[data-create-mode]").forEach(button => button.addEventListener("click", () => {
+    const mode=button.dataset.createMode;
+    document.querySelectorAll("[data-create-mode]").forEach(item=>{item.classList.toggle("active",item===button);item.setAttribute("aria-selected",String(item===button));});
+    $("newStoryForm").hidden=mode!=="story"; $("newCharacterForm").hidden=mode!=="character";
+  }));
+  document.querySelectorAll(".creation-field input[maxlength], .creation-field textarea[maxlength]").forEach(field=>{
+    const update=()=>{const counter=document.querySelector('[data-count-for="'+field.id+'"]');if(counter)counter.textContent=field.value.length.toLocaleString("de-DE")+" / "+Number(field.maxLength).toLocaleString("de-DE");};
+    field.addEventListener("input",update);update();
+  });
+  ["characterCoverUpload","storyCoverUpload","characterReferenceUpload"].forEach(id=>$(id)?.addEventListener("change",event=>{
+    const file=event.target.files?.[0];if(!file)return;
+    if(!file.type.startsWith("image/")||file.size>2*1024*1024){toast("Bitte ein Bild bis maximal 2 MB auswählen.");event.target.value="";return;}
+    if(id==="characterCoverUpload")selectedImageFile=file;
+    event.target.closest("label")?.classList.add("has-file");
+  }));
+  $("characterIntroVideo")?.addEventListener("change",event=>{const file=event.target.files?.[0];if(file&&(!file.type.startsWith("video/")||file.size>50*1024*1024)){toast("Bitte ein Video bis maximal 50 MB auswählen.");event.target.value="";}});
+  $("addStoryCharacter")?.addEventListener("click",()=>addStoryCharacterRow());
+  $("importStoryCharacter")?.addEventListener("click",()=>$("storyCharacterImport")?.click());
+  $("storyCharacterImport")?.addEventListener("change",async event=>{const file=event.target.files?.[0];if(!file)return;try{const data=JSON.parse(await file.text());(Array.isArray(data)?data:[data]).forEach(item=>addStoryCharacterRow(item));}catch{toast("Die JSON-Datei konnte nicht importiert werden.");}event.target.value="";});
+  $("newStoryForm")?.addEventListener("submit",event=>{
+    event.preventDefault();if(!noirUser){toast("Bitte melde dich zuerst an.");$("authDialog")?.showModal();return;}
+    const entries=[...document.querySelectorAll(".story-character-entry")].map(row=>({name:row.querySelector(".story-character-name")?.value.trim()||"",description:row.querySelector(".story-character-details")?.value.trim()||""})).filter(item=>item.name&&item.description);
+    if(entries.length<2){toast("Bitte füge mindestens 2 Charaktere mit Beschreibung hinzu.");return;}
+    const story={id:makeId(),name:$("storyNameNew").value.trim(),background:$("storyBackgroundNew").value.trim(),characters:entries,introduction:$("storyIntroNew").value.trim(),description:$("storyIntroNew").value.trim(),greeting:$("storyOpeningNew").value.trim(),opening:$("storyOpeningNew").value.trim(),watermark:$("storyWatermark").checked,dynamicCover:$("storyDynamicCover").checked,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};
+    stories.push(story);saveStories();renderStories();event.target.reset();$("storyCharactersList").innerHTML="";document.querySelectorAll('[data-count-for]').forEach(counter=>{const field=$(counter.dataset.countFor);if(field)counter.textContent="0 / "+Number(field.maxLength).toLocaleString("de-DE");});toast("Geschichte wurde gespeichert.");
+  });
+  $("newCharacterForm")?.addEventListener("submit",async event=>{
+    event.preventDefault();if(!noirUser){toast("Bitte melde dich zuerst an.");$("authDialog")?.showModal();return;}
+    $("charName").value=$("newCharName").value.trim();$("charCategory").value="Eigene";$("charAge").value="25";$("charPersonality").value=$("newCharDescription").value.trim();$("charBackground").value=$("newCharBackground").value.trim();$("charGreeting").value=$("newCharOpening").value.trim();$("charPublic").checked=true;$("editId").value="";
+    const result=await saveCharacter({preventDefault(){}});
+    const saved=characters.find(item=>String(item.id)===String(characters[characters.length-1]?.id));
+    if(saved){saved.gender=$("newCharGender").value;saved.introduction=$("newCharIntro").value.trim();saved.htmlStyling=$("newCharHtml").checked;saved.watermark=$("characterWatermark").checked;saved.dynamicCover=$("characterDynamicCover").checked;saved.description=$("newCharDescription").value.trim();saveCharacters();}
+    if(result!==false){event.target.reset();selectedImageFile=null;}
+  });
 
   // Geschichte erstellen
   $("createStoryBtn")?.addEventListener("click", (event) => {
