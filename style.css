@@ -32,7 +32,6 @@ html {
   min-height: 100%;
   overflow-x: hidden;
   background: var(--bg);
-  text-size-adjust: 100%;
 }
 
 body {
@@ -1567,4 +1566,36 @@ dialog input[type="checkbox"] {
 #chatView .chat-input-area textarea {
   flex: 1;
   min-width: 0;
+}
+
+
+/* =========================================
+   GESCHICHTEN-BIBLIOTHEK
+   ========================================= */
+.story-library-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px;
+}
+.story-library-card {
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+}
+.story-library-card h3 {
+  margin: 0 0 10px;
+  color: var(--purple-light);
+}
+.story-library-card p {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.story-library-details {
+  white-space: pre-wrap;
+  font-size: 12px;
+}
+.story-library-card .danger-btn {
+  margin-top: 8px;
 }
