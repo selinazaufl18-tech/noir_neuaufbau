@@ -1,0 +1,2 @@
+[functions.noir-chat]
+verify_jwt = true
