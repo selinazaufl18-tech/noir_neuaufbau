@@ -788,7 +788,17 @@ function getCharacterName(character) {
 }
 
 function getCharacterImage(character) {
-  return character?.image_url || character?.image || "";
+  // Vorhandene Cloud-/LocalStorage-Datensätze können ein leeres image_url
+  // enthalten. Für NOIR-Startcharaktere deshalb immer das lokale Standardbild
+  // als Fallback verwenden.
+  const savedImage = character?.image_url || character?.image || "";
+  if (savedImage) return savedImage;
+
+  const characterId = String(character?.local_id || character?.id || "");
+  const starter = defaultCharacters.find((item) =>
+    String(item.id) === characterId
+  );
+  return starter?.image_url || starter?.image || "";
 }
 
 function getCharacterAvatar(character) {
