@@ -3738,23 +3738,10 @@ renderGlobalSettings();
 
   await initializeAuth();
 
-  // Letzte Ansicht nach dem Aktualisieren wiederherstellen
-  const savedView = localStorage.getItem("noir_last_view");
-
-  const allowedViews = [
-    "homeView",
-    "searchView",
-    "createView",
-    "chatsView",
-    "favoritesView",
-    "profileView"
-  ];
-
-  showView(
-    allowedViews.includes(savedView)
-      ? savedView
-      : "homeView"
-  );
+  // NOIR soll bei jedem Öffnen und Neuladen auf dem Home-Bildschirm starten.
+  // Eine zuvor geöffnete Unterseite wird nicht als Startseite wiederhergestellt.
+  localStorage.setItem("noir_last_view", "homeView");
+  showView("homeView");
 
   console.log("NOIR AI erfolgreich initialisiert.");
 }
