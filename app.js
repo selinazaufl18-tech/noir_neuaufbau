@@ -597,12 +597,12 @@ function renderCharacters() {
   });
 
   renderGrid("characterGrid", filtered);
+renderGrid("searchResults", filtered);
 
-  renderGrid(
-    "recommendedGrid",
-    filtered.slice(0, 4)
-  );
-
+renderGrid(
+  "recommendedGrid",
+  filtered.slice(0, 4)
+);
   renderGrid(
     "trendingGrid",
     [...filtered].reverse().slice(0, 4)
