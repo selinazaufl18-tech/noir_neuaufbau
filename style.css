@@ -940,11 +940,13 @@ button,
 }
 
 #chatView #messageInput {
-  flex: 1 1 auto;
-  min-width: 0;
-  max-height: 120px;
+  height: 48px !important;
+  min-height: 48px !important;
+  max-height: 120px !important;
+  overflow-y: hidden;
   resize: none;
-  font-size: 16px;
+  line-height: 1.5;
+  box-sizing: border-box;
 }
 
 #chatView #sendBtn {
