@@ -282,14 +282,17 @@ function showView(viewName) {
 /* ---------- 6. NAVIGATION ---------- */
 
 function bindNavigation() {
-  const navigation = {
-    homeTab: "home",
-    searchTab: "search",
-    createTab: "create",
-    chatsTab: "chats",
-    profileTab: "profile",
-    homeLogo: "home"
-  };
+  
+const navigation = {
+  homeTab: "home",
+  searchTab: "search",
+  createTab: "create",
+  chatsTab: "chats",
+  favoritesTab: "favorites",
+  profileTab: "profile",
+  homeLogo: "home"
+};
+
 
   Object.entries(navigation).forEach(([id, view]) => {
     const element = $(id);
