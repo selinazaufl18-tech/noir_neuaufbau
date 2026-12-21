@@ -226,6 +226,77 @@ function saveSessions() {
 function saveMemories() {
   saveJSON(STORAGE_KEYS.memories, memories);
 }
+function saveAutoMemories() {
+  saveJSON("noir_auto_memories", autoMemories);
+}
+
+async function updateCharacterMemory(character) {
+  if (!character) return;
+
+  const id = String(character.local_id || character.id);
+  const settings = getSettingsForCharacter(id);
+
+  if (!settings.memoryEnabled) return;
+
+  const history = (chats[activeChatId] || [])
+    .filter((message) =>
+      ["user", "assistant"].includes(message.role) &&
+      typeof message.content === "string"
+    )
+    .slice(-30);
+
+  if (history.length < 6) return;
+
+  const conversation = history.map((message) => ({
+    role: message.role,
+    content: message.content
+  }));
+
+  const previousMemory = autoMemories[id] || "";
+
+  const prompt = `
+Du verwaltest das Langzeitgedächtnis eines Rollenspiel-Charakters.
+
+Bisheriges automatisches Gedächtnis:
+${previousMemory || "Noch keine Erinnerungen vorhanden."}
+
+Analysiere den folgenden Gesprächsverlauf.
+
+Speichere ausschließlich wichtige, tatsächlich erwähnte Informationen:
+- Gemeinsame Erlebnisse und Ereignisse
+- Entwicklung der Beziehung
+- Namen und persönliche Informationen
+- Vorlieben und Abneigungen
+- Versprechen und wichtige Absprachen
+- Laufende Geschichten und offene Situationen
+
+Erfinde keine Informationen.
+Entferne keine weiterhin wichtigen älteren Erinnerungen.
+Vermeide Wiederholungen.
+Formuliere knapp und übersichtlich.
+
+Gib ausschließlich das aktualisierte Gedächtnis zurück.
+`;
+
+  try {
+    const answer = await noirAI([
+      { role: "system", content: prompt },
+      ...conversation
+    ], 0.3);
+
+    const updatedMemory = answer.trim();
+
+    if (!updatedMemory) return;
+
+    autoMemories[id] = updatedMemory.slice(0, 8000);
+
+    saveAutoMemories();
+
+    console.log("NOIR: Charakter-Gedächtnis aktualisiert.", id);
+  } catch (error) {
+    console.error("NOIR Gedächtnis-Update:", error);
+  }
+}
 
 function saveFavorites() {
   saveJSON(STORAGE_KEYS.favorites, favorites);
@@ -2044,16 +2115,21 @@ async function sendMessage(event) {
       messages,
       Number(settings.creativity) / 100
     );
+const assistantMessage = addMessage("assistant", answer);
 
-    const assistantMessage = addMessage("assistant", answer);
+if (assistantMessage) {
+  await saveCloudMessage(session, assistantMessage);
+}
 
-    if (assistantMessage) {
-      await saveCloudMessage(session, assistantMessage);
-    }
+// Automatisches Charakter-Gedächtnis alle 6 Nachrichten aktualisieren
+const messageCount = getActiveMessages().length;
 
-    session.updatedAt = new Date().toISOString();
-    saveSessions();
+if (messageCount >= 6 && messageCount % 6 === 0) {
+  await updateCharacterMemory(activeCharacter);
+}
 
+session.updatedAt = new Date().toISOString();
+saveSessions();
   } catch (error) {
     console.error("NOIR Chat:", error);
 
