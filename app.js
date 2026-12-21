@@ -975,11 +975,16 @@ delete storyModes[id];
 
   $("editorDialog")?.close();
 
-  renderCharacters();
+    renderCharacters();
   renderMyCharacters();
   renderSearchResults($("globalSearchInput")?.value || "");
   renderFavorites();
   renderChatList();
+
+  toast("Charakter erfolgreich gelöscht.");
+}
+
+/* ---------- CHARAKTER SPEICHERN ---------- */
 
 function saveCharacter(event) {
   event?.preventDefault();
