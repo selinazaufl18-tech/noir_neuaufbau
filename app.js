@@ -320,6 +320,7 @@ function bindNavigation() {
 
 /* ---------- 7. CHARAKTER-KARTEN ---------- */
 
+
 function characterCard(character) {
   const image = character.image || character.image_url || "";
   const background = image
@@ -327,6 +328,10 @@ function characterCard(character) {
     : "";
 
   const initial = escapeHTML((character.name || "?").charAt(0));
+
+  const liked = (favorites || []).some(id =>
+    String(id) === String(character.id)
+  );
 
   return `
     <article class="character-card" data-character-id="${escapeHTML(character.id)}">
@@ -336,13 +341,22 @@ function characterCard(character) {
       <div class="character-info">
         <h3>${escapeHTML(character.name)}</h3>
         <p>${escapeHTML(character.category || "Eigene")}</p>
-        <button class="character-open" data-open-character="${escapeHTML(character.id)}">
-          Chat starten
-        </button>
+        <div class="character-actions">
+          <button class="character-open" data-open-character="${escapeHTML(character.id)}">
+            Chat starten
+          </button>
+          <button
+            class="character-like ${liked ? "liked" : ""}"
+            data-like-character="${escapeHTML(character.id)}"
+            aria-label="Favorit"
+            aria-pressed="${liked}"
+          >${liked ? "❤️" : "🤍"}</button>
+        </div>
       </div>
     </article>
   `;
 }
+
 
 function bindCharacterCards(container) {
   if (!container) return;
