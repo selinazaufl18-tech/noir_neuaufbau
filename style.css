@@ -1641,3 +1641,15 @@ dialog input[type="checkbox"] {
   .chat-settings-tabs { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .chat-settings-tabs button:last-child { grid-column:span 2; }
 }
+
+/* Adminbereich */
+#adminSettings[hidden] { display:none !important; }
+#adminSettings { margin-top:18px; padding-top:16px; border-top:1px solid var(--border); }
+#adminSettings h3 { color:var(--purple-light); }
+#adminSettings h4 { margin:18px 0 8px; }
+.admin-character-list,.admin-user-row { display:flex; flex-direction:column; gap:8px; }
+.admin-character-row { display:flex; align-items:center; flex-wrap:wrap; gap:8px; padding:10px; border:1px solid var(--border); border-radius:10px; }
+.admin-character-row span { flex:1 1 180px; }
+.admin-character-row button,#adminSettings button { padding:8px 12px; border:1px solid var(--border); border-radius:9px; background:var(--surface-2); color:var(--text); }
+.admin-user-row { padding:12px 0; border-bottom:1px solid var(--border); }
+.admin-user-row textarea { min-height:70px; }
