@@ -849,6 +849,7 @@ function showView(viewName) {
   });
 
   if (viewName === "homeView") loadCommunityFeed();
+  if (viewName === "searchView") renderSearchResults($("globalSearchInput")?.value || "");
   if (viewName === "chatsView") {
     renderChatList();
     renderChatNotifications();
@@ -1299,7 +1300,7 @@ function refreshDiscoverEvents(){
 function bindDiscoverFilters(){
  $("openDiscoverFilter")?.addEventListener("click",()=>{$("discoverFilterDialog")?.showModal();refreshDiscoverEvents();updateDiscoverFilterButtons();});
  $("closeDiscoverFilter")?.addEventListener("click",()=>$("discoverFilterDialog")?.close());
- $("editDiscoverInterests")?.addEventListener("click",()=>toast("Wähle deine Interessen über die Tags aus."));
+ $("editDiscoverInterests")?.addEventListener("click",event=>{const button=event.currentTarget;const editing=button.dataset.editing!=="true";button.dataset.editing=String(editing);button.textContent=editing?"✓ Fertig":"✎ Bearbeiten";$("discoverInterestTags")?.classList.toggle("editing",editing);toast(editing?"Wähle deine Interessen aus.":"Interessen-Auswahl beendet.");});
  $("discoverFilterDialog")?.addEventListener("click",event=>{
   const b=event.target.closest("[data-filter-group]");if(!b)return;
   const group=b.dataset.filterGroup,value=b.dataset.filterValue;
