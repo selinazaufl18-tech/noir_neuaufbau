@@ -1475,13 +1475,19 @@ async function sendMessage(event) {
   }
 }
 
-function bindChatForm() {
+ffunction bindChatForm() {
   const form = $("chatForm");
-  if (form) form.addEventListener("submit", sendMessage);
 
-  const backButton = $("chatBackBtn");
+  if (form) {
+    form.addEventListener("submit", sendMessage);
+  }
+
+  const backButton = $("chatBackBtn") || $("backHomeBtn");
+
   if (backButton) {
-    backButton.addEventListener("click", () => showView("chats"));
+    backButton.addEventListener("click", () => {
+      showView("chats");
+    });
   }
 }
 
@@ -1742,19 +1748,22 @@ function bindAuth() {
   if ($("signUpBtn")) $("signUpBtn").addEventListener("click", signUp);
   if ($("registerBtn")) $("registerBtn").addEventListener("click", signUp);
 
-  if ($("googleLoginBtn")) {
-    $("googleLoginBtn").addEventListener("click", async () => {
-      const { error } = await supabaseClient.auth.signInWithOAuth({
-        provider: "google",
-        options: {
-          redirectTo: window.location.origin + window.location.pathname
-        }
-      });
+const googleButton = $("googleLoginBtn") || $("googleSignInBtn");
 
-      if (error) toast(error.message);
+if (googleButton) {
+  googleButton.addEventListener("click", async () => {
+    const { error } = await supabaseClient.auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        redirectTo: window.location.origin + window.location.pathname
+      }
     });
-  }
 
+    if (error) {
+      toast(error.message);
+    }
+  });
+}
   supabaseClient.auth.getSession().then(async ({ data, error }) => {
     if (error) console.error(error);
 
