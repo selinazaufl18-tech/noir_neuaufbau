@@ -930,14 +930,20 @@ function bindEditor() {
     });
   });
 
- $("createPageBtn")?.addEventListener("click", () => {
+
+$("createCharBtn")?.addEventListener("click", () => {
+  openCharacterEditor();
+});
+
+$("createPageBtn")?.addEventListener("click", () => {
   showView("createView");
 });
 
-  $("createPageBtn")?.addEventListener("click", () => {
-    openCharacterEditor();
-  });
-}
+$("createStoryBtn")?.addEventListener("click", () => {
+  const dialog = $("storyDialog");
+  if (dialog) dialog.showModal();
+});
+
 
 /* ---------- 22. AUTHENTIFIZIERUNG ---------- */
 
