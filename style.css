@@ -1614,3 +1614,30 @@ dialog input[type="checkbox"] {
   background: var(--surface-2);
   color: var(--text);
 }
+
+
+/* NOIR – fünf Bereiche der Chat-Einstellungen */
+#chatSettingsDialog { width: min(96vw, 1040px); max-width: 1040px; }
+#chatSettingsDialog .dialog-content { gap: 16px; }
+.chat-settings-tabs { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:7px; }
+.chat-settings-tabs button { min-width:0; padding:10px 7px; border:1px solid var(--border); border-radius:11px; background:var(--surface); color:var(--muted); font-size:12px; }
+.chat-settings-tabs button.active { border-color:var(--purple); background:rgba(181,138,255,.14); color:var(--purple-light); }
+.chat-settings-panel { display:flex; flex-direction:column; gap:12px; padding:16px; border:1px solid var(--border); border-radius:15px; background:var(--surface); }
+.chat-settings-panel[hidden] { display:none !important; }
+.chat-settings-panel h3 { margin:0 0 4px; color:var(--purple-light); }
+.chat-settings-panel .setting-group { display:flex; flex-direction:column; gap:8px; }
+.chat-settings-panel input:not([type=checkbox]), .chat-settings-panel select, .chat-settings-panel textarea { width:100%; min-height:42px; padding:10px; border:1px solid var(--border); border-radius:10px; background:var(--surface-2); color:var(--text); }
+.chat-settings-panel input[type=range] { padding:0; accent-color:var(--purple); }
+.chat-settings-panel .setting-toggle { display:flex; align-items:center; gap:10px; padding:10px; border:1px solid var(--border); border-radius:10px; background:var(--surface-2); color:var(--text); }
+.chat-settings-panel .setting-toggle input { width:18px; height:18px; accent-color:var(--purple); }
+.chat-settings-panel button { min-height:40px; padding:10px 13px; border:1px solid var(--border); border-radius:10px; background:var(--surface-2); color:var(--purple-light); text-align:left; }
+.settings-note { margin:0; color:var(--muted); font-size:12px; line-height:1.5; }
+#chatView[data-bubble-style="rounded"] .message { border-radius:24px; }
+#chatView[data-bubble-style="minimal"] .message { border-radius:8px; border-color:transparent; box-shadow:none; }
+#chatView[data-chat-background="midnight"] .chat-messages { background:#080d18; }
+#chatView[data-chat-background="plum"] .chat-messages { background:#1b1022; }
+@media(max-width:700px) {
+  #chatSettingsDialog { width:96vw; padding:14px; }
+  .chat-settings-tabs { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .chat-settings-tabs button:last-child { grid-column:span 2; }
+}
