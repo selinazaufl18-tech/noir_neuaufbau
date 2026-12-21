@@ -919,6 +919,7 @@ async function deleteCharacter() {
 /* ---------- 21. EDITOR-EVENTS ---------- */
 
 
+
 function bindEditor() {
   if (editorInitialized) return;
   editorInitialized = true;
@@ -938,7 +939,10 @@ function bindEditor() {
   document.querySelectorAll(".closeEditor").forEach((button) => {
     button.addEventListener("click", (event) => {
       event.preventDefault();
-      $("editorDialog")?.close();
+      event.stopPropagation();
+
+      const dialog = $("editorDialog");
+      if (dialog?.open) dialog.close();
     });
   });
 
@@ -959,22 +963,25 @@ function bindEditor() {
     event.preventDefault();
 
     const dialog = $("storyDialog");
-
-    if (dialog && !dialog.open) {
-      dialog.showModal();
-    }
+    if (dialog && !dialog.open) dialog.showModal();
   });
 
-  // Kreuz im Geschichten-Fenster
-  document.querySelectorAll(
-    "#storyDialog .close, #storyDialog [data-close-dialog]"
-  ).forEach((button) => {
-    button.addEventListener("click", (event) => {
-      event.preventDefault();
-      $("storyDialog")?.close();
+  // Geschichten-Fenster schließen
+  const storyDialog = $("storyDialog");
+
+  storyDialog?.querySelectorAll(".close, [data-close-dialog]")
+    .forEach((button) => {
+      button.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+
+        if (storyDialog.open) {
+          storyDialog.close();
+        }
+      }, true);
     });
-  });
 }
+
 
 
 /* ---------- 22. AUTHENTIFIZIERUNG ---------- */
