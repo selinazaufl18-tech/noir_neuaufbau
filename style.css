@@ -1256,3 +1256,25 @@ dialog input[type="checkbox"] {
   background: transparent;
   transform: scale(1.12);
 }
+/* NOIR – Emoji-Icons endgültig anpassen */
+
+#profileDialog .profile-emoji-toggle {
+  font-size: 34px !important;
+  width: 42px !important;
+  height: 42px !important;
+  min-width: 42px !important;
+  min-height: 42px !important;
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #fff !important;
+  padding: 0 !important;
+}
+
+#profileDialog .profile-emoji-toggle:hover {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  transform: scale(1.12);
+}
