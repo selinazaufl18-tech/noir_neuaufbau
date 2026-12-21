@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "noir-ai-v6";
+const CACHE_NAME = "noir-ai-v7";
 
 const APP_FILES = [
   "./",
