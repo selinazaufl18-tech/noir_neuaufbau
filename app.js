@@ -280,6 +280,7 @@ function showView(viewName) {
 }
 
 
+
 /* ---------- 6. NAVIGATION ---------- */
 
 function bindNavigation() {
@@ -293,6 +294,11 @@ function bindNavigation() {
     homeLogo: "home"
   };
 
+  Object.entries(navigation).forEach(([id, view]) => {
+    const element = $(id);
+
+    if (element) {
+      element.addEventListener("click", () => showView(view));
     }
   });
 
@@ -310,7 +316,6 @@ function bindNavigation() {
     openCharacterEditor();
   });
 }
-
 
 /* ---------- 7. CHARAKTER-KARTEN ---------- */
 
