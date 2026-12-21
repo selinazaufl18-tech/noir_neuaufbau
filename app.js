@@ -361,6 +361,29 @@ function characterCard(character) {
 function bindCharacterCards(container) {
   if (!container) return;
 
+  container.querySelectorAll("[data-like-character]").forEach(button => {
+    button.addEventListener("click", event => {
+      event.stopPropagation();
+
+      const id = button.dataset.likeCharacter;
+      const index = favorites.findIndex(item =>
+        String(item) === String(id)
+      );
+
+      if (index >= 0) {
+        favorites.splice(index, 1);
+      } else {
+        favorites.push(id);
+      }
+
+      localStorage.setItem("noir_favorites", JSON.stringify(favorites));
+
+      renderCharacters();
+      renderMyCharacters();
+      renderSearchResults($("globalSearchInput")?.value || "");
+    });
+  });
+
   container.querySelectorAll("[data-open-character]").forEach(button => {
     button.addEventListener("click", () => {
       const character = findCharacter(button.dataset.openCharacter);
