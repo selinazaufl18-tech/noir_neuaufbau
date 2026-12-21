@@ -283,7 +283,13 @@ function showView(viewName) {
 /* ---------- 6. NAVIGATION ---------- */
 
 function bindNavigation() {
-  
+  const favoritesButton = $("favoritesTab");
+
+if (favoritesButton) {
+  favoritesButton.onclick = () => {
+    showView("favorites");
+  };
+}
 const navigation = {
   homeTab: "home",
   searchTab: "search",
