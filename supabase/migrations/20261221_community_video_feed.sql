@@ -53,3 +53,25 @@ drop policy if exists "Users upload own NOIR community videos" on storage.object
 create policy "Users upload own NOIR community videos" on storage.objects for insert to authenticated with check (bucket_id='noir-community-videos' and (storage.foldername(name))[1]=auth.uid()::text);
 drop policy if exists "Users delete own NOIR community videos" on storage.objects;
 create policy "Users delete own NOIR community videos" on storage.objects for delete to authenticated using (bucket_id='noir-community-videos' and (storage.foldername(name))[1]=auth.uid()::text);
+
+-- Keep the displayed like count synchronized with actual likes.
+create or replace function public.noir_update_community_like_count()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if tg_op = 'INSERT' then
+    update public.noir_community_posts
+      set like_count = (select count(*) from public.noir_community_likes where post_id = new.post_id)
+      where id = new.post_id;
+    return new;
+  else
+    update public.noir_community_posts
+      set like_count = (select count(*) from public.noir_community_likes where post_id = old.post_id)
+      where id = old.post_id;
+    return old;
+  end if;
+end;
+$$;
+drop trigger if exists noir_community_like_count_trigger on public.noir_community_likes;
+create trigger noir_community_like_count_trigger
+after insert or delete on public.noir_community_likes
+for each row execute function public.noir_update_community_like_count();
