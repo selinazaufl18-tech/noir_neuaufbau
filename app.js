@@ -1725,3 +1725,33 @@ if (document.readyState === "loading") {
 } else {
   initializeNoir();
 }
+/* NOIR AI – AUTO-RESIZE NACHRICHTENFELD */
+
+(() => {
+  const input = document.getElementById("messageInput");
+  const form = document.getElementById("chatForm");
+
+  if (!input || input.dataset.autoResizeReady === "true") return;
+
+  input.dataset.autoResizeReady = "true";
+
+  function resizeMessageInput() {
+    input.style.height = "auto";
+
+    const height = Math.min(input.scrollHeight, 120);
+
+    input.style.height = height + "px";
+    input.style.overflowY =
+      input.scrollHeight > 120 ? "auto" : "hidden";
+  }
+
+  input.addEventListener("input", resizeMessageInput);
+
+  if (form) {
+    form.addEventListener("submit", () => {
+      requestAnimationFrame(resizeMessageInput);
+    });
+  }
+
+  resizeMessageInput();
+})();
