@@ -1305,3 +1305,12 @@ dialog input[type="checkbox"] {
 #profileEmojiPicker[hidden] {
   display: none !important;
 }
+/* NOIR – Emoji-Icons bleiben beim Hover an ihrer Position */
+
+#profileDialog .profile-input-wrap .profile-emoji-toggle:hover {
+  transform: translateY(-50%) scale(1.12) !important;
+}
+
+#profileDialog .profile-bio-wrap .profile-emoji-toggle:hover {
+  transform: scale(1.12) !important;
+}
