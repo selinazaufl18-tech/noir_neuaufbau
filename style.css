@@ -1653,3 +1653,16 @@ dialog input[type="checkbox"] {
 .admin-character-row button,#adminSettings button { padding:8px 12px; border:1px solid var(--border); border-radius:9px; background:var(--surface-2); color:var(--text); }
 .admin-user-row { padding:12px 0; border-bottom:1px solid var(--border); }
 .admin-user-row textarea { min-height:70px; }
+
+
+/* NOIR Beziehungslevel im Chatkopf */
+.relationship-progress { display:flex; align-items:center; gap:10px; padding:8px 14px 12px; background:var(--surface); border-bottom:1px solid var(--border); flex-wrap:wrap; }
+.relationship-progress-track { flex:1 1 130px; height:7px; overflow:hidden; border-radius:99px; background:var(--surface-2); }
+.relationship-progress-track span { display:block; width:0; height:100%; border-radius:99px; background:linear-gradient(90deg,#7d52b5,#c5a3ff); transition:width .25s ease; }
+#relationshipProgressLabel { color:var(--muted); font-size:11px; }
+#relationshipRewardsBtn { border:1px solid var(--border); border-radius:10px; padding:7px 10px; background:var(--surface-2); color:var(--purple-light); font-size:12px; }
+.relationship-rewards-list { display:flex; flex-direction:column; gap:10px; max-height:55vh; overflow:auto; }
+.relationship-reward-card { padding:14px; border:1px solid var(--border); border-radius:13px; background:var(--surface); }
+.relationship-reward-card h3 { margin:0 0 7px; color:var(--purple-light); }
+.relationship-reward-card p { margin:0 0 8px; }
+.relationship-reward-card small { color:var(--muted); line-height:1.45; }
