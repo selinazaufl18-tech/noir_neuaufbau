@@ -836,6 +836,7 @@ function showView(viewName) {
 
   if (target) {
     target.classList.add("active");
+    translateInterface();
 
     // Die zuletzt geöffnete normale Ansicht speichern
     if (viewName !== "chatView") {
@@ -2248,8 +2249,33 @@ async function renderAdminPanel() {
   });
 }
 
+const SUPPORTED_LANGUAGES = ["de","en","es","fr","it","tr","pl","pt","ru"];
+const LANGUAGE_NAMES = {de:"Deutsch",en:"English",es:"Español",fr:"Français",it:"Italiano",tr:"Türkçe",pl:"Polski",pt:"Português",ru:"Русский"};
+const UI_TRANSLATIONS = {
+en:{"Home":"Home","Entdecken":"Discover","Erstellen":"Create","Chats":"Chats","Profil":"Profile","Einstellungen":"Settings","Sprache":"Language","Automatisch erkennen":"Detect automatically","Name der Geschichte":"Story name","Hintergrund":"Background","Charaktere":"Characters","Einführung":"Introduction","Eröffnung":"Opening scene","Importieren":"Import","Hinzufügen":"Add","Geschichte erstellen":"Create story","Charakter erstellen":"Create character","Was möchtest du zum Leben erwecken?":"What would you like to bring to life?","Wasserzeichen":"Watermark","Dynamisches Cover":"Dynamic cover","Bild einfügen":"Add image","Geschlecht":"Gender","Referenzbild des Charakters (optional)":"Character reference image (optional)","HTML-Styling":"HTML styling","Beschreibung":"Description","Charakter-Intro-Video (optional)":"Character intro video (optional)","Auf der Startseite empfohlen werden":"Recommend on the home page","Meine Kreationen":"My creations","Meine Geschichten":"My stories","Meine Personas":"My personas","Bitte auswählen …":"Please select …","Aus / Ein":"Off / On","Kreativität:":"Creativity:","Antwortlänge":"Response length","Schreibstil":"Writing style"},
+es:{"Home":"Inicio","Entdecken":"Descubrir","Erstellen":"Crear","Chats":"Chats","Profil":"Perfil","Einstellungen":"Ajustes","Sprache":"Idioma","Automatisch erkennen":"Detectar automáticamente","Hintergrund":"Trasfondo","Charaktere":"Personajes","Einführung":"Introducción","Eröffnung":"Escena inicial","Importieren":"Importar","Hinzufügen":"Añadir","Geschichte erstellen":"Crear historia","Charakter erstellen":"Crear personaje","Wasserzeichen":"Marca de agua","Dynamisches Cover":"Portada dinámica","Bild einfügen":"Añadir imagen","Geschlecht":"Género","Beschreibung":"Descripción"},
+fr:{"Home":"Accueil","Entdecken":"Découvrir","Erstellen":"Créer","Chats":"Discussions","Profil":"Profil","Einstellungen":"Paramètres","Sprache":"Langue","Automatisch erkennen":"Détection automatique","Hintergrund":"Contexte","Charaktere":"Personnages","Einführung":"Introduction","Eröffnung":"Scène d'ouverture","Importieren":"Importer","Hinzufügen":"Ajouter","Geschichte erstellen":"Créer une histoire","Charakter erstellen":"Créer un personnage","Wasserzeichen":"Filigrane","Dynamisches Cover":"Couverture dynamique","Bild einfügen":"Ajouter une image","Geschlecht":"Genre","Beschreibung":"Description"},
+it:{"Home":"Home","Entdecken":"Scopri","Erstellen":"Crea","Chats":"Chat","Profil":"Profilo","Einstellungen":"Impostazioni","Sprache":"Lingua","Automatisch erkennen":"Rileva automaticamente","Hintergrund":"Contesto","Charaktere":"Personaggi","Einführung":"Introduzione","Eröffnung":"Scena iniziale","Importieren":"Importa","Hinzufügen":"Aggiungi","Geschichte erstellen":"Crea storia","Charakter erstellen":"Crea personaggio","Wasserzeichen":"Filigrana","Dynamisches Cover":"Copertina dinamica","Bild einfügen":"Aggiungi immagine","Geschlecht":"Genere","Beschreibung":"Descrizione"},
+tr:{"Home":"Ana Sayfa","Entdecken":"Keşfet","Erstellen":"Oluştur","Chats":"Sohbetler","Profil":"Profil","Einstellungen":"Ayarlar","Sprache":"Dil","Automatisch erkennen":"Otomatik algıla","Hintergrund":"Arka plan","Charaktere":"Karakterler","Einführung":"Tanıtım","Eröffnung":"Açılış sahnesi","Importieren":"İçe aktar","Hinzufügen":"Ekle","Geschichte erstellen":"Hikâye oluştur","Charakter erstellen":"Karakter oluştur","Wasserzeichen":"Filigran","Dynamisches Cover":"Dinamik kapak","Bild einfügen":"Görsel ekle","Geschlecht":"Cinsiyet","Beschreibung":"Açıklama"},
+pl:{"Home":"Start","Entdecken":"Odkrywaj","Erstellen":"Utwórz","Chats":"Czaty","Profil":"Profil","Einstellungen":"Ustawienia","Sprache":"Język","Automatisch erkennen":"Wykryj automatycznie","Hintergrund":"Tło","Charaktere":"Postacie","Einführung":"Wprowadzenie","Eröffnung":"Scena otwierająca","Importieren":"Importuj","Hinzufügen":"Dodaj","Geschichte erstellen":"Utwórz historię","Charakter erstellen":"Utwórz postać","Wasserzeichen":"Znak wodny","Dynamisches Cover":"Dynamiczna okładka","Bild einfügen":"Dodaj obraz","Geschlecht":"Płeć","Beschreibung":"Opis"},
+pt:{"Home":"Início","Entdecken":"Descobrir","Erstellen":"Criar","Chats":"Conversas","Profil":"Perfil","Einstellungen":"Definições","Sprache":"Idioma","Automatisch erkennen":"Detetar automaticamente","Hintergrund":"Contexto","Charaktere":"Personagens","Einführung":"Introdução","Eröffnung":"Cena inicial","Importieren":"Importar","Hinzufügen":"Adicionar","Geschichte erstellen":"Criar história","Charakter erstellen":"Criar personagem","Wasserzeichen":"Marca de água","Dynamisches Cover":"Capa dinâmica","Bild einfügen":"Adicionar imagem","Geschlecht":"Género","Beschreibung":"Descrição"},
+ru:{"Home":"Главная","Entdecken":"Обзор","Erstellen":"Создать","Chats":"Чаты","Profil":"Профиль","Einstellungen":"Настройки","Sprache":"Язык","Automatisch erkennen":"Определять автоматически","Hintergrund":"Предыстория","Charaktere":"Персонажи","Einführung":"Введение","Eröffnung":"Начальная сцена","Importieren":"Импортировать","Hinzufügen":"Добавить","Geschichte erstellen":"Создать историю","Charakter erstellen":"Создать персонажа","Wasserzeichen":"Водяной знак","Dynamisches Cover":"Динамическая обложка","Bild einfügen":"Добавить изображение","Geschlecht":"Пол","Beschreibung":"Описание"}
+};
+let activeLanguage = loadJSON("noir_language", null) || (SUPPORTED_LANGUAGES.includes((navigator.language||"de").slice(0,2)) ? (navigator.language||"de").slice(0,2) : "de");
+function translateInterface(){
+ const lang=activeLanguage==="auto"?(SUPPORTED_LANGUAGES.includes((navigator.language||"de").slice(0,2))?(navigator.language||"de").slice(0,2):"de"):activeLanguage;
+ document.documentElement.lang=lang;
+ const dict=UI_TRANSLATIONS[lang]||{};
+ if(!dict||lang==="de")return;
+ const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+ const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
+ nodes.forEach(node=>{const key=node.nodeValue.trim();if(dict[key])node.nodeValue=node.nodeValue.replace(key,dict[key]);});
+ document.querySelectorAll("[placeholder],[aria-label],[title]").forEach(el=>["placeholder","aria-label","title"].forEach(attr=>{const value=el.getAttribute(attr);if(dict[value])el.setAttribute(attr,dict[value]);}));
+}
+
 function getGlobalSettingsHTML() {
   return `
+    <div class="setting-group language-setting"><label for="noirLanguage">🌐 Sprache / Language</label><select id="noirLanguage"><option value="auto">Automatisch erkennen</option>${SUPPORTED_LANGUAGES.map(code=>`<option value="${code}">${LANGUAGE_NAMES[code]}</option>`).join("")}</select><p class="settings-note">Die App übernimmt nach Möglichkeit die Sprache deines Geräts. Du kannst sie jederzeit ändern.</p></div>
     <div class="setting-group">
       <label for="globalCreativity">
         Kreativität: <span id="globalCreativityValue">
@@ -2292,6 +2318,8 @@ function renderGlobalSettings() {
   if (!container) return;
 
   container.innerHTML = getGlobalSettingsHTML();
+  const languageSelect=$("noirLanguage");
+  if(languageSelect){languageSelect.value=activeLanguage;languageSelect.addEventListener("change",event=>{activeLanguage=event.target.value;saveJSON("noir_language",activeLanguage);location.reload();});}
   renderAdminPanel();
 
   $("globalResponseLength").value =
@@ -3952,6 +3980,7 @@ async function initializeNoir() {
   if (appInitialized) return;
 
   appInitialized = true;
+  translateInterface();
 
  bindNavigation();
 bindDialogs();
