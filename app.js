@@ -308,10 +308,16 @@ function bindChatPersonaMenu() {
     menu.close();
   });
 
-  $("createChatPersonaAction")?.addEventListener("click", () => {
+  const createBtn = $("createChatPersonaAction");
+
+if (createBtn) {
+  createBtn.addEventListener("click", () => {
     menu.close();
-    openPersonaEditor();
+    setTimeout(() => {
+      openPersonaEditor();
+    }, 100);
   });
+}
 
   $("editChatPersonaAction")?.addEventListener("click", () => {
     menu.close();
