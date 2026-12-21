@@ -298,8 +298,33 @@ function deletePersonaFromEditor() {
 function bindChatPersonaMenu() {
   const icon = $("chatPersonaBtn");
   const menu = $("chatPersonaMenu");
+  const selectDialog = $("chatPersonaSelectDialog");
+  const personaSelect = $("chatPersonaSelect");
 
-  if (!icon || !menu) return;
+  if (!icon || !menu || !selectDialog || !personaSelect) return;
+
+  function openPersonaSelection() {
+    personaSelect.replaceChildren();
+
+    const emptyOption = document.createElement("option");
+    emptyOption.value = "";
+    emptyOption.textContent = "Keine Persona ausgewählt";
+    personaSelect.appendChild(emptyOption);
+
+    personas.forEach((persona) => {
+      const option = document.createElement("option");
+      option.value = persona.id;
+      option.textContent = persona.name;
+      personaSelect.appendChild(option);
+    });
+
+    const session = chatSessions.find(
+      (item) => String(item.id) === String(activeChatId)
+    );
+
+    personaSelect.value = session?.personaId || "";
+    selectDialog.showModal();
+  }
 
   icon.addEventListener("click", () => menu.showModal());
 
@@ -309,41 +334,26 @@ function bindChatPersonaMenu() {
 
   $("createChatPersonaAction")?.addEventListener("click", () => {
     menu.close();
-    setTimeout(() => openPersonaEditor(), 100);
+    openPersonaEditor();
   });
 
   $("selectChatPersonaAction")?.addEventListener("click", () => {
     menu.close();
+    openPersonaSelection();
+  });
 
-    const select = $("chatPersonaSelect");
-    const dialog = $("chatPersonaSelectDialog");
-
-    if (!select || !dialog) return;
-
-    select.innerHTML = '<option value="">Keine Persona</option>';
-
-    personas.forEach(persona => {
-      const option = document.createElement("option");
-      option.value = persona.id;
-      option.textContent = persona.name;
-      select.appendChild(option);
-    });
-
-    const session = chatSessions.find(
-      item => String(item.id) === String(activeChatId)
-    );
-
-    select.value = session?.personaId || "";
-    dialog.showModal();
+  $("editChatPersonaAction")?.addEventListener("click", () => {
+    menu.close();
+    openPersonaSelection();
   });
 
   $("closeChatPersonaSelect")?.addEventListener("click", () => {
-    $("chatPersonaSelectDialog")?.close();
+    selectDialog.close();
   });
 
   $("confirmChatPersonaBtn")?.addEventListener("click", () => {
     const session = chatSessions.find(
-      item => String(item.id) === String(activeChatId)
+      (item) => String(item.id) === String(activeChatId)
     );
 
     if (!session) {
@@ -351,57 +361,32 @@ function bindChatPersonaMenu() {
       return;
     }
 
-    session.personaId = $("chatPersonaSelect").value || null;
+    session.personaId = personaSelect.value || null;
     session.updatedAt = new Date().toISOString();
-
     saveSessions();
 
-    $("chatPersonaSelectDialog").close();
-
     const selected = getPersonaById(session.personaId);
-    $("chatPersonaBtn").title = selected
+    icon.title = selected
       ? "Persona: " + selected.name
       : "Persona auswählen";
+
+    selectDialog.close();
+    toast(selected ? "Persona für diesen Chat ausgewählt." : "Persona entfernt.");
   });
 
-  $("editSelectedPersonaBtn")?.addEventListener("click", () => {
-    const personaId = $("chatPersonaSelect")?.value;
+  $("editSelectedChatPersonaBtn")?.addEventListener("click", () => {
+    const personaId = personaSelect.value;
 
     if (!personaId) {
       alert("Bitte wähle zuerst eine Persona aus.");
       return;
     }
 
-    $("chatPersonaSelectDialog").close();
+    selectDialog.close();
     openPersonaEditor(personaId);
   });
 }
 
-
-  $("editChatPersonaAction")?.addEventListener("click", () => {
-    menu.close();
-
-    const session = chatSessions.find(
-      item => String(item.id) === String(activeChatId)
-    );
-
-    const persona = session?.personaId
-      ? getPersonaById(session.personaId)
-      : null;
-
-    if (!persona) {
-     alert("Bitte wähle zuerst eine Persona aus.");
-      return;
-    }
-
-    openPersonaEditor(persona.id);
-  });
-
-  $("selectChatPersonaAction")?.addEventListener("click", () => {
-    menu.close();
-   alert("Bitte wähle zuerst eine Persona aus.");
-  });
-}
 function bindPersonaEditor() {
   $("createPersonaBtn")?.addEventListener("click", () => {
     openPersonaEditor();
