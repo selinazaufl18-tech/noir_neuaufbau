@@ -2654,6 +2654,8 @@ function renderRelationshipHeader() {
   if (rewardsButton) rewardsButton.textContent = `🎁 Belohnungen (${progress.rewards.length})`;
 }
 
+let relationshipCloudWarningShown = false;
+
 async function persistRelationshipProgress(characterId, progress) {
   const all = loadJSON("noir_relationship_progress", {});
   all[relationshipKey(characterId)] = progress;
@@ -2670,7 +2672,10 @@ async function persistRelationshipProgress(characterId, progress) {
     if (error) throw error;
   } catch (error) {
     console.error("NOIR Level-Synchronisierung:", error);
-    toast("Level lokal gespeichert; Cloud-Synchronisierung benötigt noch die Level-SQL-Migration.");
+    if (!relationshipCloudWarningShown) {
+      relationshipCloudWarningShown = true;
+      toast("Level lokal gespeichert. Für Synchronisierung auf anderen Geräten bitte die SQL-Migration ausführen.");
+    }
   }
 }
 
