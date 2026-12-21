@@ -75,3 +75,10 @@ drop trigger if exists noir_community_like_count_trigger on public.noir_communit
 create trigger noir_community_like_count_trigger
 after insert or delete on public.noir_community_likes
 for each row execute function public.noir_update_community_like_count();
+
+
+-- SQL table privileges for authenticated NOIR users
+grant select, insert, delete on public.noir_community_posts to authenticated;
+grant select, insert, delete on public.noir_community_likes to authenticated;
+grant select, insert on public.noir_community_comments to authenticated;
+grant usage, select on sequence public.noir_community_comments_id_seq to authenticated;
