@@ -3739,7 +3739,6 @@ function bindNavigation() {
   $("communityFeed")?.addEventListener("click", handleFeedAction);
   $("feedUploadForm")?.addEventListener("submit", publishCommunityVideo);
   $("feedCommentForm")?.addEventListener("submit", submitFeedComment);
-  $("newChatFromChatBtn")?.addEventListener("click", startNewChat);
   $("relationshipRewardsBtn")?.addEventListener("click", openRelationshipRewards);
 
   $("chatHistoryBtn")?.addEventListener("click", () => {
