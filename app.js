@@ -1328,6 +1328,22 @@ function bindProfile() {
     if (!activeInput) return;
 
     const emoji = event.detail.unicode;
+     // Zuletzt verwendete Emojis speichern
+const recentKey = "noir_recent_emojis";
+
+let recentEmojis = JSON.parse(
+  localStorage.getItem(recentKey) || "[]"
+);
+
+recentEmojis = [
+  emoji,
+  ...recentEmojis.filter(item => item !== emoji)
+].slice(0, 20);
+
+localStorage.setItem(
+  recentKey,
+  JSON.stringify(recentEmojis)
+);
     const start = activeInput.selectionStart;
     const end = activeInput.selectionEnd;
     const value = activeInput.value;
