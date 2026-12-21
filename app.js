@@ -327,24 +327,6 @@ function bindNavigation() {
     }
   });
 
-  if ($("accountBtn")) {
-    $("accountBtn").addEventListener("click", () => {
-      if ($("authDialog")) $("authDialog").showModal();
-    });
-  }
-
-  if ($("settingsBtn")) {
-    $("settingsBtn").addEventListener("click", openGlobalSettings);
-  }
-
-  if ($("createCharBtn")) {
-    $("createCharBtn").addEventListener("click", () => openCharacterEditor());
-  }
-
-  if ($("createPageBtn")) {
-    $("createPageBtn").addEventListener("click", () => openCharacterEditor());
-  }
-}
 
 
 /* ---------- 7. CHARAKTER-KARTEN ---------- */
@@ -720,11 +702,6 @@ function openCharacterEditor(character = null) {
     };
   }
 
-  dialog.dataset.editingId = character?.id || "";
-
-  if (!dialog.open) {
-    dialog.showModal();
-  }
 }
   dialog.dataset.editingId = character?.id || "";
 
@@ -1475,7 +1452,7 @@ async function sendMessage(event) {
   }
 }
 
-ffunction bindChatForm() {
+function bindChatForm() {
   const form = $("chatForm");
 
   if (form) {
