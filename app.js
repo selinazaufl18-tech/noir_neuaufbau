@@ -3480,13 +3480,19 @@ function renderChatList() {
     dot.setAttribute("aria-label", dot.hidden ? "" : "Ungelesene Nachricht");
     meta.append(time, dot);
     open.append(avatar, details, meta);
-    open.addEventListener("click", () => openChat(session.characterId, session.id));
+    open.addEventListener("click", () => {
+      if (item.dataset.suppressClick === "true") {
+        item.dataset.suppressClick = "false";
+        return;
+      }
+      openChat(session.characterId, session.id);
+    });
     content.appendChild(open);
     item.append(actions, content);
 
     let startPoint = null;
     item.addEventListener("pointerdown", event => {
-      if (!event.target.closest("button")) startPoint = { x: event.clientX, y: event.clientY };
+      if (!event.target.closest(".chat-list-actions button")) startPoint = { x: event.clientX, y: event.clientY };
     });
     item.addEventListener("pointerup", event => {
       if (!startPoint) return;
