@@ -1236,28 +1236,89 @@ function toggleCharacterLike(characterId, button) {
 
 /* ---------- 16. SUCHE ---------- */
 
-function renderSearchResults(query) {
-  const term = String(query || "").trim().toLowerCase();
-
-  const results = getVisibleCharacters().filter((character) => {
-    const matchesTerm = [
-      character.name,
-      character.category,
-      character.personality,
-      character.background
-    ].some((value) =>
-      String(value || "").toLowerCase().includes(term)
-    );
-
-    const matchesCategory =
-      selectedCategory === "Alle" ||
-      character.category === selectedCategory ||
-      (selectedCategory === "Eigene" && noirUser && character.owner_id === noirUser.id);
-
-    return matchesTerm && matchesCategory;
-  });
-
-  renderGrid("searchResults", results);
+const discoverFilters = { interests:[], type:"Alle", voice:"Alle", event:"", identity:[], personality:[], relationship:[], mood:[], perspective:[], theme:[] };
+let discoverTab = "Für dich";
+function discoverText(item){return Object.entries(item||{}).filter(([k,v])=>!["image","image_url","avatar","id","owner_id"].includes(k)&&["string","number","boolean"].includes(typeof v)).map(([,v])=>String(v)).join(" ").toLowerCase();}
+function matchesDiscoverFilters(item){
+ const text=discoverText(item);
+ const groups=["identity","personality","relationship","mood","perspective","theme"];
+ if(discoverFilters.interests.length&&!discoverFilters.interests.some(v=>text.includes(v.toLowerCase())))return false;
+ if(discoverFilters.voice!=="Alle"){const hasVoice=Boolean(item.voice_url||item.voice_id||item.has_voice||item.voiceEnabled);if((discoverFilters.voice==="Mit Stimme")!==hasVoice)return false;}
+ if(discoverFilters.event&&String(item.event||item.event_name||"")!==discoverFilters.event)return false;
+ return groups.every(group=>!discoverFilters[group].length||discoverFilters[group].some(v=>text.includes(v.toLowerCase())));
+}
+function renderSearchResults(query){
+ const term=String(query||"").trim().toLowerCase();
+ const allCharacters=getVisibleCharacters();
+ const matchingCharacters=allCharacters.filter(character=>{
+  const matchesTerm=!term||discoverText(character).includes(term);
+  const matchesCategory=selectedCategory==="Alle"||character.category===selectedCategory||(selectedCategory==="Eigene"&&noirUser&&character.owner_id===noirUser.id);
+  return matchesTerm&&matchesCategory&&matchesDiscoverFilters(character);
+ });
+ const type=discoverFilters.type;
+ const resultRoot=$("searchResults"); if(!resultRoot)return;
+ resultRoot.replaceChildren();
+ let count=0;
+ if(type!=="Geschichte"){
+  let ordered=[...matchingCharacters];
+  if(discoverTab==="Neuerscheinungen")ordered.sort((a,b)=>String(b.updated_at||"").localeCompare(String(a.updated_at||"")));
+  if(discoverTab==="Beliebte Chats"||discoverTab==="Absolute Favoriten")ordered.sort((a,b)=>Number(b.like_count||0)-Number(a.like_count||0));
+  if(discoverTab==="Magisch"||discoverTab==="Szenario"||discoverTab==="Schutzmafia"||discoverTab==="Wöchentliche Auswahl")ordered=ordered.filter(c=>discoverText(c).includes(discoverTab==="Schutzmafia"?"mafia":discoverTab.toLowerCase()));
+  ordered.forEach(character=>resultRoot.appendChild(createCharacterCard(character)));
+  count+=ordered.length;
+ }
+ if(type!=="Charakter"&&(!term||discoverTab==="Für dich")){
+  const matchingStories=stories.filter(story=>(!term||discoverText(story).includes(term))&&(!discoverFilters.interests.length||discoverFilters.interests.some(v=>discoverText(story).includes(v.toLowerCase()))));
+  matchingStories.forEach(story=>{
+   const card=document.createElement("article");card.className="story-library-card discover-story-card";
+   const title=document.createElement("h3");title.textContent=story.name||"Unbenannte Geschichte";
+   const desc=document.createElement("p");desc.textContent=story.description||story.background||"Eigene Geschichte";
+   const open=document.createElement("button");open.type="button";open.className="primary-btn";open.textContent="Geschichte starten";open.addEventListener("click",()=>startStoryWithCharacter(story.id));
+   card.append(title,desc,open);resultRoot.appendChild(card);
+  });count+=matchingStories.length;
+ }
+ if(!count)resultRoot.innerHTML='<p class="empty-state">Keine passenden Inhalte gefunden. Passe deine Filter an.</p>';
+ $("discoverResultTitle").textContent=discoverTab;
+ $("discoverResultCount").textContent=count+" Inhalte";
+}
+function updateDiscoverFilterButtons(){
+ document.querySelectorAll("#discoverFilterDialog .filter-chip").forEach(button=>{
+  const group=button.dataset.filterGroup,value=button.dataset.filterValue;
+  const active=group==="type"||group==="voice"?discoverFilters[group]===value:discoverFilters[group]?.includes(value);
+  button.classList.toggle("active",Boolean(active));
+ });
+}
+function refreshDiscoverEvents(){
+ const wrap=$("discoverEventOptions"),preview=$("discoverEventCharacters");if(!wrap)return;
+ const events=[...new Set(getVisibleCharacters().map(c=>c.event||c.event_name).filter(Boolean).map(String))];
+ wrap.replaceChildren();preview.replaceChildren();
+ if(!events.length){wrap.innerHTML='<span class="filter-hint">Zurzeit sind keine Events hinterlegt.</span>';return;}
+ events.forEach(eventName=>{const b=document.createElement("button");b.type="button";b.className="filter-chip";b.dataset.filterGroup="event";b.dataset.filterValue=eventName;b.textContent=eventName;wrap.appendChild(b);});
+ if(discoverFilters.event){getVisibleCharacters().filter(c=>String(c.event||c.event_name||"")===discoverFilters.event).forEach(c=>{const n=document.createElement("span");n.className="event-character";n.textContent=c.name;preview.appendChild(n);});}
+}
+function bindDiscoverFilters(){
+ $("openDiscoverFilter")?.addEventListener("click",()=>{$("discoverFilterDialog")?.showModal();refreshDiscoverEvents();updateDiscoverFilterButtons();});
+ $("closeDiscoverFilter")?.addEventListener("click",()=>$("discoverFilterDialog")?.close());
+ $("editDiscoverInterests")?.addEventListener("click",()=>toast("Wähle deine Interessen über die Tags aus."));
+ $("discoverFilterDialog")?.addEventListener("click",event=>{
+  const b=event.target.closest("[data-filter-group]");if(!b)return;
+  const group=b.dataset.filterGroup,value=b.dataset.filterValue;
+  if(group==="type"||group==="voice")discoverFilters[group]=value;
+  else if(group==="event")discoverFilters.event=discoverFilters.event===value?"":value;
+  else{const list=discoverFilters[group];const i=list.indexOf(value);if(i>=0)list.splice(i,1);else list.push(value);}
+  updateDiscoverFilterButtons();refreshDiscoverEvents();
+ });
+ $("resetDiscoverFilters")?.addEventListener("click",()=>{
+  Object.assign(discoverFilters,{interests:[],type:"Alle",voice:"Alle",event:"",identity:[],personality:[],relationship:[],mood:[],perspective:[],theme:[]});
+  updateDiscoverFilterButtons();refreshDiscoverEvents();toast("Filter zurückgesetzt.");
+ });
+ $("applyDiscoverFilters")?.addEventListener("click",()=>{$("discoverFilterDialog")?.close();renderSearchResults($("globalSearchInput")?.value||"");toast("Filter angewendet.");});
+ document.querySelectorAll("[data-discover-tab]").forEach(button=>button.addEventListener("click",()=>{
+  discoverTab=button.dataset.discoverTab;document.querySelectorAll("[data-discover-tab]").forEach(b=>b.classList.toggle("active",b===button));
+  if(["Magisch","Szenario","Schutzmafia"].includes(discoverTab)){const term=discoverTab==="Schutzmafia"?"mafia":discoverTab; $("globalSearchInput").value=term;}
+  else $("globalSearchInput").value="";
+  renderSearchResults($("globalSearchInput").value);
+ }));
 }
 
 
@@ -3751,6 +3812,7 @@ function bindNavigation() {
   $("globalSearchInput")?.addEventListener("input", (event) => {
     renderSearchResults(event.target.value);
   });
+  bindDiscoverFilters();
 
  document.addEventListener("click", (event) => {
   const button = event.target.closest(
