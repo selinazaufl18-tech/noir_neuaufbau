@@ -2515,9 +2515,7 @@ async function loadCloudMessages(session) {
 /* ---------- 32. CLOUD-NACHRICHT SPEICHERN ---------- */
 
 async function saveCloudMessage(session, message) {
-  if (!noirUser || !supabaseClient || !session?.cloudId) {
-    return;
-  }
+  if (!noirUser || !supabaseClient || !session?.cloudId) return;
 
   const { error } = await supabaseClient
     .from("messages")
@@ -2530,17 +2528,28 @@ async function saveCloudMessage(session, message) {
 
   if (error) {
     console.error("NOIR Nachricht speichern:", error);
-    toast("Nachricht konnte nicht synchronisiert werden.");
+    toast("Nachricht bleibt lokal; Cloud-Synchronisierung fehlgeschlagen.");
     return;
   }
 
-  await supabaseClient
+  const { error: updateError } = await supabaseClient
     .from("chats")
-    .update({
-      updated_at: new Date().toISOString()
-    })
+    .update({ updated_at: new Date().toISOString() })
     .eq("id", session.cloudId)
     .eq("user_id", noirUser.id);
+
+  if (updateError) {
+    console.error("NOIR Chat-Zeitstempel:", updateError);
+  }
+}
+
+async function safelySaveCloudMessage(session, message) {
+  try {
+    await saveCloudMessage(session, message);
+  } catch (error) {
+    console.error("NOIR Cloud-Speicherung nicht erreichbar:", error);
+    toast("Nachricht wurde lokal gespeichert. Cloud-Sync derzeit nicht erreichbar.");
+  }
 }
 
 /* ---------- 33. CHAT ÖFFNEN ---------- */
@@ -2584,7 +2593,12 @@ async function openChat(characterId, sessionId = null) {
   activeChatId = session.id;
   chats[activeChatId] ||= [];
 
-  await loadCloudMessages(session);
+  try {
+    await loadCloudMessages(session);
+  } catch (error) {
+    console.error("NOIR Cloud-Verlauf konnte nicht geladen werden:", error);
+    toast("Cloud-Verlauf nicht erreichbar. Lokaler Chat wird geöffnet.");
+  }
 
   $("chatName").textContent = character.name;
   $("chatAvatar").innerHTML = getCharacterAvatar(character);
@@ -2602,7 +2616,7 @@ async function openChat(characterId, sessionId = null) {
     const greeting = addMessage("assistant", openingMessage);
 
     if (greeting) {
-      await saveCloudMessage(session, greeting);
+      await safelySaveCloudMessage(session, greeting);
     }
   }
 }
@@ -2639,7 +2653,7 @@ async function sendMessage(event) {
   const userMessage = addMessage("user", text);
 
   if (userMessage) {
-    await saveCloudMessage(session, userMessage);
+    await safelySaveCloudMessage(session, userMessage);
   }
 
   if (sendButton) {
@@ -2676,7 +2690,7 @@ async function sendMessage(event) {
 const assistantMessage = addMessage("assistant", answer);
 
 if (assistantMessage) {
-  await saveCloudMessage(session, assistantMessage);
+  await safelySaveCloudMessage(session, assistantMessage);
 }
 
 // Automatisches Charakter-Gedächtnis alle 6 Nachrichten aktualisieren
@@ -2995,6 +3009,10 @@ function bindNavigation() {
 /* ---------- 39. DIALOG-EVENTS ---------- */
 
 function bindDialogs() {
+  $("newChatDialog")?.addEventListener("cancel", () => {
+    pendingStoryId = null;
+  });
+
   $("signInBtn")?.addEventListener("click", signIn);
   $("signUpBtn")?.addEventListener("click", signUp);
   $("googleSignInBtn")?.addEventListener("click", signInWithGoogle);
