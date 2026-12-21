@@ -777,7 +777,10 @@ function showView(viewName) {
   if (viewName === "homeView") renderCharacters();
   if (viewName === "chatsView") renderChatList();
   if (viewName === "favoritesView") renderFavorites();
-  if (viewName === "profileView") renderProfile();
+  if (viewName === "profileView") {
+    renderProfile();
+    renderPersonas();
+  }
   if (viewName === "createView") renderMyCharacters();
 }
 
