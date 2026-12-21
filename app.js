@@ -918,46 +918,64 @@ async function deleteCharacter() {
 
 /* ---------- 21. EDITOR-EVENTS ---------- */
 
+
 function bindEditor() {
   if (editorInitialized) return;
   editorInitialized = true;
 
+  // Bildvorschau
   $("avatarUpload")?.addEventListener("change", (event) => {
     updateCharacterPreview(event.target.files?.[0]);
   });
 
+  // Charakter speichern
   $("editorForm")?.addEventListener("submit", saveCharacter);
 
+  // Charakter löschen
   $("deleteChar")?.addEventListener("click", deleteCharacter);
 
+  // Charakter-Editor schließen
   document.querySelectorAll(".closeEditor").forEach((button) => {
-    button.addEventListener("click", () => {
+    button.addEventListener("click", (event) => {
+      event.preventDefault();
       $("editorDialog")?.close();
     });
   });
 
-  $("createCharBtn")?.addEventListener("click", () => {
+  // Charakter erstellen
+  $("createCharBtn")?.addEventListener("click", (event) => {
+    event.preventDefault();
     openCharacterEditor();
   });
 
-  $("createPageBtn")?.addEventListener("click", () => {
+  // Zur Erstellen-Seite wechseln
+  $("createPageBtn")?.addEventListener("click", (event) => {
+    event.preventDefault();
     showView("createView");
   });
 
-  $("createStoryBtn")?.addEventListener("click", () => {
-    console.log("Story-Button wurde geklickt");
+  // Geschichte erstellen
+  $("createStoryBtn")?.addEventListener("click", (event) => {
+    event.preventDefault();
 
     const dialog = $("storyDialog");
 
-    console.log("Story-Dialog:", dialog);
-
-    if (dialog) {
+    if (dialog && !dialog.open) {
       dialog.showModal();
-    } else {
-      alert("Story-Dialog wurde nicht gefunden!");
     }
   });
+
+  // Kreuz im Geschichten-Fenster
+  document.querySelectorAll(
+    "#storyDialog .close, #storyDialog [data-close-dialog]"
+  ).forEach((button) => {
+    button.addEventListener("click", (event) => {
+      event.preventDefault();
+      $("storyDialog")?.close();
+    });
+  });
 }
+
 
 /* ---------- 22. AUTHENTIFIZIERUNG ---------- */
 
