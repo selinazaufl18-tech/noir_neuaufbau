@@ -275,6 +275,7 @@ function savePersonaFromEditor() {
   $("personaDialog")?.close();
 
   renderPersonas();
+  updateChatPersonaButton();
 }
 
 function deletePersonaFromEditor() {
@@ -288,11 +289,42 @@ function deletePersonaFromEditor() {
 
   deletePersona(personaId);
 
+  // Entfernte Persona aus allen lokalen Chat-Sitzungen lösen.
+  chatSessions.forEach((session) => {
+    if (String(session.personaId || "") === String(personaId)) {
+      session.personaId = null;
+      session.updatedAt = new Date().toISOString();
+    }
+  });
+  saveSessions();
+
   $("personaDialog")?.close();
 
   renderPersonas();
+  updateChatPersonaButton();
 
   toast("Persona gelöscht.");
+}
+
+function updateChatPersonaButton() {
+  const icon = $("chatPersonaBtn");
+  if (!icon) return;
+
+  const session = chatSessions.find(
+    (item) => String(item.id) === String(activeChatId)
+  );
+
+  const persona = session?.personaId
+    ? getPersonaById(session.personaId)
+    : null;
+
+  icon.title = persona
+    ? "Aktive Persona: " + persona.name
+    : "Persona auswählen";
+  icon.setAttribute(
+    "aria-label",
+    persona ? "Persona: " + persona.name : "Persona verwalten"
+  );
 }
 
 function bindChatPersonaMenu() {
@@ -344,7 +376,21 @@ function bindChatPersonaMenu() {
 
   $("editChatPersonaAction")?.addEventListener("click", () => {
     menu.close();
-    openPersonaSelection();
+
+    const session = chatSessions.find(
+      (item) => String(item.id) === String(activeChatId)
+    );
+
+    const assignedPersona = session?.personaId
+      ? getPersonaById(session.personaId)
+      : null;
+
+    if (assignedPersona) {
+      openPersonaEditor(assignedPersona.id);
+    } else {
+      openPersonaSelection();
+      toast("Wähle zuerst eine Persona aus, die du bearbeiten möchtest.");
+    }
   });
 
   $("closeChatPersonaSelect")?.addEventListener("click", () => {
@@ -366,9 +412,7 @@ function bindChatPersonaMenu() {
     saveSessions();
 
     const selected = getPersonaById(session.personaId);
-    icon.title = selected
-      ? "Persona: " + selected.name
-      : "Persona auswählen";
+    updateChatPersonaButton();
 
     selectDialog.close();
     toast(selected ? "Persona für diesen Chat ausgewählt." : "Persona entfernt.");
@@ -2474,6 +2518,7 @@ async function openChat(characterId, sessionId = null) {
   // Bestehende Chats behalten ihre gespeicherte Persona
   activeChatId = session.id;
   chats[activeChatId] ||= [];
+  updateChatPersonaButton();
 
   await loadCloudMessages(session);
 
