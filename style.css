@@ -1852,3 +1852,47 @@ body:has(#chatsView.active) .topbar { display:none !important; }
   }
   #chatsView .chat-section-tab { min-height:72px !important; }
 }
+
+
+/* =========================================
+   NOIR DISCOVER – NEUES LAYOUT
+   ========================================= */
+#searchView.noir-discover-view{padding:18px 4.5% 35px}
+.discover-brand{display:flex;align-items:center;margin:0 0 15px}
+.discover-brand .logo{font-size:23px}
+.discover-search-row{display:flex;align-items:center;gap:11px;width:100%;margin-bottom:13px}
+.discover-search-row .searchbar{flex:1;max-width:none;margin:0;padding:0 16px;min-width:0}
+.discover-search-row .searchbar input{padding:14px 0}
+.discover-filter-button{flex-shrink:0;display:flex;align-items:center;gap:7px;min-height:48px;padding:0 16px;border:1px solid var(--border);border-radius:26px;background:linear-gradient(135deg,#21172e,#17111f);color:var(--purple-light);font-weight:700}
+.discover-filter-button span{font-size:19px}
+.discover-tags{display:flex;gap:9px;overflow-x:auto;padding:3px 1px 17px;scrollbar-width:none;overscroll-behavior-x:contain}
+.discover-tags::-webkit-scrollbar{display:none}
+.discover-tag{flex:0 0 auto;min-height:38px;padding:9px 15px;border:1px solid var(--border);border-radius:22px;background:#15111d;color:var(--muted);font-size:12px;font-weight:700;white-space:nowrap}
+.discover-tag.active,.discover-tag:hover{background:linear-gradient(120deg,#8153b9,#57317e);border-color:#b58aff;color:#fff}
+.discover-results-heading{display:flex;justify-content:space-between;align-items:center;margin:5px 0 14px;color:var(--text);font-weight:700}
+.discover-results-heading small{color:var(--muted);font-weight:500}
+.discover-filter-dialog{width:min(720px,calc(100% - 24px));max-width:720px;max-height:min(90dvh,900px);padding:0;border:1px solid rgba(181,138,255,.28);border-radius:22px;background:#100c18;color:var(--text);box-shadow:0 24px 90px #000b;overflow:hidden}
+.discover-filter-dialog::backdrop{background:rgba(3,2,7,.78);backdrop-filter:blur(8px)}
+.discover-filter-panel{max-height:min(90dvh,900px);overflow-y:auto;padding:22px 24px 18px}
+.discover-filter-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.discover-filter-header h2{margin:2px 0 8px;font-size:30px}
+.discover-filter-header .close{position:static;width:38px;height:38px;border:1px solid var(--border);border-radius:50%;background:#21182c;color:#fff;font-size:25px}
+.filter-section{padding:16px 0;border-top:1px solid rgba(181,138,255,.13)}
+.filter-section h3{margin:0 0 11px;font-size:15px;font-family:'DM Sans',sans-serif}
+.filter-section-title{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.filter-section-title h3{margin:0}
+.interest-edit{border:0;background:transparent;color:var(--purple-light);font-size:12px;font-weight:700}
+.filter-hint{margin:7px 0 10px;color:var(--muted);font-size:11px}
+.filter-chip-group{display:flex;flex-wrap:wrap;gap:8px}
+.filter-chip{min-height:34px;padding:8px 12px;border:1px solid rgba(181,138,255,.2);border-radius:18px;background:#1a1424;color:#d9cbe9;font-size:12px}
+.filter-chip.active{border-color:var(--purple);background:linear-gradient(135deg,#8052bd,#4d2b70);color:white;box-shadow:0 0 15px rgba(181,138,255,.13)}
+.filter-chip-row{flex-wrap:nowrap}
+.filter-chip-row .filter-chip{flex:1;padding-inline:8px;white-space:nowrap}
+.event-character-list{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.event-character-list:empty{display:none}
+.event-character{padding:6px 9px;border-radius:12px;background:#21182c;color:var(--muted);font-size:11px}
+.discover-filter-actions{position:sticky;bottom:-18px;display:flex;gap:10px;padding:15px 0 4px;background:linear-gradient(0deg,#100c18 82%,rgba(16,12,24,.92));}
+.filter-reset,.filter-apply{flex:1;min-height:45px;border-radius:13px;font-weight:800}
+.filter-reset{border:1px solid var(--border);background:#1b1524;color:var(--purple-light)}
+.filter-apply{border:1px solid #b58aff;background:linear-gradient(120deg,#a878e7,#7546ad);color:#fff}
+@media(max-width:520px){#searchView.noir-discover-view{padding:12px 14px 28px}.discover-filter-panel{padding:17px 15px 14px}.discover-filter-dialog{width:calc(100% - 14px);max-height:92dvh}.discover-filter-panel{max-height:92dvh}.discover-tag{padding:9px 13px}.discover-search-row .searchbar input{font-size:13px}.discover-filter-button{padding:0 12px}}
