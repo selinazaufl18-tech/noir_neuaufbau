@@ -2707,6 +2707,42 @@ async function loadRelationshipProgress(characterId) {
   renderRelationshipHeader();
 }
 
+async function generateRelationshipReward(characterId, reward) {
+  if (!activeCharacter || !reward) return;
+  const session = chatSessions.find(item => String(item.id) === String(activeChatId));
+  const persona = session?.personaId ? getPersonaById(session.personaId) : null;
+  const history = getActiveMessages()
+    .filter(message => ["user", "assistant"].includes(message.role))
+    .slice(-24)
+    .map(message => ({ role: message.role, content: String(message.content || "").slice(0, 2500) }));
+  const character = activeCharacter;
+  const personaDetails = persona
+    ? `Persona: ${persona.name}; Aussehen: ${persona.appearance || "nicht festgelegt"}; Persönlichkeit: ${persona.description || "nicht festgelegt"}; Beziehung: ${persona.relationship || "nicht festgelegt"}.`
+    : "Es ist keine Persona ausgewählt. Sprich die Person daher als User an und erfinde kein Aussehen.";
+  const task = reward.type === "letter"
+    ? "Schreibe einen persönlichen, emotional glaubwürdigen Brief direkt von diesem Charakter an die Persona. Er soll konkrete gemeinsame Momente aus dem Verlauf aufgreifen, charaktertreu klingen und keine Ereignisse erfinden."
+    : reward.type === "thought"
+      ? "Schreibe einen vertraulichen inneren Monolog dieses Charakters über die Persona und eure bisherige Verbindung. Zeige Gefühle und Gedanken, die zur Persönlichkeit und zu den tatsächlichen Chatereignissen passen."
+      : reward.type === "polaroid"
+        ? "Erstelle eine sehr konkrete, atmosphärische Bildvorlage für ein gemeinsames Polaroid: Szene, Kleidung, Aussehen der Persona gemäß Angaben, Körpersprache, Licht, Hintergrund und Bildkomposition. Keine unbekannten Merkmale erfinden."
+        : "Erstelle ein kurzes Storyboard für einen persönlichen gemeinsamen Videomoment: 3 bis 5 Einstellungen mit Bewegung, Umgebung, Körpersprache und Stimmung. Keine unbekannten Merkmale erfinden.";
+  const messages = [
+    {
+      role: "system",
+      content: `Du schreibst exklusive Beziehungsbelohnungen für NOIR AI. Bleibe vollständig in der Stimme und Persönlichkeit von ${character.name}. Nutze nur Tatsachen aus dem Chat und den Persona-Angaben. Schreibe auf Deutsch, konkret, persönlich und ohne technische Erklärungen. ${task}`
+    },
+    {
+      role: "user",
+      content: `Charakter: ${character.name}\nPersönlichkeit: ${character.personality || ""}\nHintergrund: ${character.background || ""}\nBeziehungslevel: ${reward.level} · ${relationshipSeal(reward.level)}\n${personaDetails}\nBelohnung: ${reward.title}\n\nLetzter gemeinsamer Chatverlauf:\n${history.map(item => (item.role === "user" ? "PERSONA/USER" : character.name.toUpperCase()) + ": " + item.content).join("\n\n") || "Noch kein längerer Chatverlauf vorhanden. Schreibe zurückhaltend und erfinde keine gemeinsamen Erlebnisse."}`
+    }
+  ];
+  const result = await noirAI(messages, 0.85);
+  reward.content = result;
+  reward.generatedAt = new Date().toISOString();
+  await persistRelationshipProgress(characterId, getRelationshipProgress(characterId));
+  return result;
+}
+
 async function countRelationshipMessage(characterId) {
   const progress = getRelationshipProgress(characterId);
   if (progress.messageCount >= 2000) return;
@@ -2717,7 +2753,7 @@ async function countRelationshipMessage(characterId) {
     const reward = RELATIONSHIP_REWARDS[Math.floor(Math.random() * RELATIONSHIP_REWARDS.length)];
     const session = chatSessions.find(item => String(item.id) === String(activeChatId));
     const persona = session?.personaId ? getPersonaById(session.personaId) : null;
-    progress.rewards.push({
+    const entry = {
       id: makeId(),
       level: newLevel,
       type: reward.type,
@@ -2725,38 +2761,86 @@ async function countRelationshipMessage(characterId) {
       icon: reward.icon,
       description: reward.description,
       personaName: persona?.name || "deine Persona",
-      createdAt: new Date().toISOString()
-    });
+      createdAt: new Date().toISOString(),
+      content: ""
+    };
+    progress.rewards.push(entry);
     toast(`Neue Belohnung freigeschaltet: ${reward.title}!`);
+    if (entry.type === "letter" || entry.type === "thought") {
+      try {
+        await generateRelationshipReward(characterId, entry);
+        toast(`${reward.title} wurde für dich erstellt.`);
+      } catch (error) {
+        console.error("NOIR Belohnung konnte nicht erstellt werden:", error);
+        entry.generationError = true;
+        toast("Belohnung freigeschaltet. Öffne das Archiv, um den Text erneut zu erstellen.");
+      }
+    }
   }
   await persistRelationshipProgress(characterId, progress);
   renderRelationshipHeader();
 }
 
-function openRelationshipRewards() {
+async function renderRelationshipRewardList() {
   if (!activeCharacter) return;
-  const progress = getRelationshipProgress(activeCharacter.local_id || activeCharacter.id);
+  const characterId = activeCharacter.local_id || activeCharacter.id;
+  const progress = getRelationshipProgress(characterId);
   const list = $("relationshipRewardsList");
   if (!list) return;
   list.replaceChildren();
   if (!progress.rewards.length) {
     list.innerHTML = '<p class="empty-state">Noch keine Belohnungen. Bei jedem fünften Level wartet eine Überraschung.</p>';
-  } else {
-    progress.rewards.slice().reverse().forEach(reward => {
-      const card = document.createElement("article");
-      card.className = "relationship-reward-card";
-      const heading = document.createElement("h3");
-      heading.textContent = `${reward.icon || "🎁"} ${reward.title} · LV ${reward.level}`;
-      const desc = document.createElement("p");
-      desc.textContent = reward.description || "";
-      const note = document.createElement("small");
-      note.textContent = reward.type === "letter" || reward.type === "thought"
-        ? `Für ${reward.personaName || "deine Persona"} · Textinhalt wird im nächsten Ausbauschritt KI-generiert.`
-        : "Das Motiv ist freigeschaltet; die echte Bild-/Videogenerierung wird separat angebunden.";
-      card.append(heading, desc, note);
-      list.appendChild(card);
-    });
+    return;
   }
+  progress.rewards.slice().reverse().forEach(reward => {
+    const card = document.createElement("article");
+    card.className = "relationship-reward-card";
+    const heading = document.createElement("h3");
+    heading.textContent = `${reward.icon || "🎁"} ${reward.title} · LV ${reward.level}`;
+    const desc = document.createElement("p");
+    desc.textContent = reward.description || "";
+    const content = document.createElement("div");
+    content.className = "relationship-reward-content";
+    content.style.whiteSpace = "pre-wrap";
+    content.textContent = reward.content || "";
+    content.hidden = !reward.content;
+    const action = document.createElement("button");
+    action.type = "button";
+    action.className = "secondary-btn";
+    action.textContent = reward.content ? "Belohnung anzeigen / verbergen" : "Persönliche Belohnung erstellen";
+    action.addEventListener("click", async () => {
+      if (reward.content) {
+        content.hidden = !content.hidden;
+        return;
+      }
+      action.disabled = true;
+      action.textContent = "Wird persönlich erstellt …";
+      try {
+        await generateRelationshipReward(characterId, reward);
+        content.textContent = reward.content || "";
+        content.hidden = false;
+        action.textContent = "Belohnung anzeigen / verbergen";
+        toast("Deine persönliche Belohnung ist gespeichert.");
+      } catch (error) {
+        console.error("NOIR Belohnung:", error);
+        action.textContent = "Erneut versuchen";
+        toast(error.message || "Belohnung konnte nicht erstellt werden.");
+      } finally {
+        action.disabled = false;
+      }
+    });
+    const note = document.createElement("small");
+    note.textContent = reward.content
+      ? `Für ${reward.personaName || "deine Persona"} · dauerhaft im Archiv gespeichert.`
+      : "Wird aus eurem Chat und den Persona-Angaben erstellt.";
+    card.append(heading, desc, action, content, note);
+    list.appendChild(card);
+  });
+}
+
+async function openRelationshipRewards() {
+  if (!activeCharacter) return;
+  await renderRelationshipRewardList();
   $("relationshipRewardsDialog")?.showModal();
 }
 
