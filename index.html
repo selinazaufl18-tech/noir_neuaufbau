@@ -24,7 +24,7 @@
   <link rel="stylesheet" href="./style.css">
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="./app.js?v=20261221-3" defer></script>
+  <script src="./app.js?v=20261221-4" defer></script>
 </head>
 
 <body>
@@ -724,6 +724,18 @@
         Ausgewählte Persona bearbeiten
       </button>
 
+    </div>
+  </dialog>
+
+  <!-- NEUEN CHAT STARTEN -->
+  <dialog id="newChatDialog">
+    <div class="dialog-content">
+      <button type="button" class="close" id="closeNewChatBtn" aria-label="Schließen">×</button>
+      <h2>Neuen Chat starten</h2>
+      <p>Wähle den Charakter für deine Unterhaltung.</p>
+      <label for="newChatCharacterSelect">Charakter</label>
+      <select id="newChatCharacterSelect"></select>
+      <button type="button" id="confirmNewChatBtn" class="primary-btn">Chat öffnen</button>
     </div>
   </dialog>
 
