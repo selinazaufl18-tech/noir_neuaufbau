@@ -788,15 +788,26 @@ function getCharacterName(character) {
 }
 
 function getCharacterImage(character) {
-  // Vorhandene Cloud-/LocalStorage-Datensätze können ein leeres image_url
-  // enthalten. Für NOIR-Startcharaktere deshalb immer das lokale Standardbild
-  // als Fallback verwenden.
+  const characterId = String(
+    character?.local_id || character?.id || character?.cloudId || ""
+  ).toLowerCase();
+
+  // Für die NOIR-Standardcharaktere gelten feste, geprüfte Bildpfade.
+  // Alte LocalStorage-/Cloud-Bildadressen dürfen diese nicht überschreiben.
+  const starterImages = {
+    soap: "/noir_neuaufbau/images/Soap.png.png",
+    price: "/noir_neuaufbau/images/price.png.png",
+    raven: "/noir_neuaufbau/images/raven.png.png",
+    mia: "/noir_neuaufbau/images/mia.png.png"
+  };
+
+  if (starterImages[characterId]) return starterImages[characterId];
+
   const savedImage = character?.image_url || character?.image || "";
   if (savedImage) return savedImage;
 
-  const characterId = String(character?.local_id || character?.id || "");
   const starter = defaultCharacters.find((item) =>
-    String(item.id) === characterId
+    String(item.id).toLowerCase() === characterId
   );
   return starter?.image_url || starter?.image || "";
 }
@@ -1074,6 +1085,24 @@ function createCharacterCard(character) {
       </div>
     </div>
   `;
+
+  const characterImageElement = card.querySelector(".character-image img");
+  if (characterImageElement) {
+    characterImageElement.addEventListener("error", () => {
+      const fallbackImage = defaultCharacters.find((item) =>
+        String(item.id) === characterId
+      );
+      const fallbackSrc = fallbackImage?.image || fallbackImage?.image_url;
+      if (fallbackSrc && characterImageElement.src !== new URL(fallbackSrc, location.href).href) {
+        characterImageElement.src = fallbackSrc;
+      } else {
+        characterImageElement.remove();
+        const avatar = document.createElement("span");
+        avatar.textContent = character.avatar || "✨";
+        card.querySelector(".character-image")?.appendChild(avatar);
+      }
+    }, { once: true });
+  }
 
   card.addEventListener("click", (event) => {
     if (event.target.closest(".like-btn")) return;
