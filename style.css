@@ -1599,3 +1599,18 @@ dialog input[type="checkbox"] {
 .story-library-card .danger-btn {
   margin-top: 8px;
 }
+
+
+/* Dialog zur Charakterauswahl für neue Chats */
+#newChatDialog .dialog-content {
+  width: min(92vw, 480px);
+}
+#newChatCharacterSelect {
+  width: 100%;
+  margin: 12px 0 18px;
+  padding: 13px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--text);
+}
