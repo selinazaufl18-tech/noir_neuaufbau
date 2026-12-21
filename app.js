@@ -953,9 +953,10 @@ function bindEditor() {
   openCharacterEditor();
 });
 
-  // Zur Erstellen-Seite wechseln
-  $("createPageBtn")?.addEventListener("click", (event) => {
+ // Charakter erstellen – Editor direkt öffnen
+$("createPageBtn")?.addEventListener("click", (event) => {
   event.preventDefault();
+  event.stopPropagation();
   openCharacterEditor();
 });
 
