@@ -399,17 +399,19 @@
       <textarea id="profileBioInput"
         placeholder="Erzähle etwas über dich ..."></textarea>
 
-      <button type="button"
+      
+<button type="button"
         class="profile-emoji-toggle"
         data-emoji-target="profileBioInput"
         aria-label="Emoji auswählen">☺</button>
     </div>
 
-<emoji-picker
-  <div id="recentEmojiSection" hidden>
+<div id="recentEmojiSection" hidden>
   <div class="recent-emoji-title">Zuletzt verwendet</div>
   <div id="recentEmojiList"></div>
 </div>
+
+<emoji-picker
   id="profileEmojiPicker"
   locale="en"
   data-source="https://cdn.jsdelivr.net/npm/emoji-picker-element-data@^1/en/emojibase/data.json"
