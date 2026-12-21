@@ -312,15 +312,6 @@ function bindNavigation() {
 }
 
 
-  Object.entries(navigation).forEach(([id, view]) => {
-    const element = $(id);
-    if (element) {
-      element.addEventListener("click", () => showView(view));
-    }
-  });
-
-
-
 /* ---------- 7. CHARAKTER-KARTEN ---------- */
 
 
@@ -633,6 +624,7 @@ function bindSearch() {
 
 /* ---------- 9. CHARAKTER ERSTELLEN UND BEARBEITEN ---------- */
 
+
 function openCharacterEditor(character = null) {
   const dialog = $("editorDialog");
   if (!dialog) return;
@@ -673,9 +665,7 @@ function openCharacterEditor(character = null) {
       ? `url('${character.image}')`
       : "";
 
-    preview.textContent = character?.image
-      ? ""
-      : "✨";
+    preview.textContent = character?.image ? "" : "✨";
   }
 
   const imageInput = $("avatarUpload");
@@ -696,9 +686,7 @@ function openCharacterEditor(character = null) {
 
   dialog.dataset.editingId = character?.id || "";
 
-  if (!dialog.open) {
-    dialog.showModal();
-  }
+  if (!dialog.open) dialog.showModal();
 }
 
 function bindCharacterEditor() {
