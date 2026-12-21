@@ -375,8 +375,6 @@ function bindChatPersonaMenu() {
     $("chatPersonaSelectDialog").close();
     openPersonaEditor(personaId);
   });
-}
-
 
   $("editChatPersonaAction")?.addEventListener("click", () => {
     menu.close();
@@ -390,16 +388,11 @@ function bindChatPersonaMenu() {
       : null;
 
     if (!persona) {
-     alert("Bitte wähle zuerst eine Persona aus.");
+      alert("Bitte wähle zuerst eine Persona aus.");
       return;
     }
 
     openPersonaEditor(persona.id);
-  });
-
-  $("selectChatPersonaAction")?.addEventListener("click", () => {
-    menu.close();
-   alert("Bitte wähle zuerst eine Persona aus.");
   });
 }
 function bindPersonaEditor() {
