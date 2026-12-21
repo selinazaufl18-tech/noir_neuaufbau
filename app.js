@@ -2194,6 +2194,15 @@ async function initializeNoir() {
   bindNavigation();
   bindDialogs();
   bindEditor();
+   document.getElementById("createCharBtn")?.addEventListener("click", (event) => {
+  event.preventDefault();
+
+  const dialog = document.getElementById("editorDialog");
+
+  if (dialog && !dialog.open) {
+    openCharacterEditor();
+  }
+});
   bindChatForm();
 
   updateAuthUI();
