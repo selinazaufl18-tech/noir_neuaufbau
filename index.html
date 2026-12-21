@@ -1,19 +1,42 @@
 
 <!DOCTYPE html>
 <html lang="de">
+
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <!-- Mobile Darstellung -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+
+  <!-- App-Farben -->
   <meta name="theme-color" content="#09070f">
+  <meta name="background-color" content="#09070f">
+
+  <!-- Beschreibung -->
   <meta name="description" content="NOIR AI – Deine Charaktere. Deine Geschichten. Deine Welt.">
+
+  <!-- iPhone / iPad -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="NOIR AI">
+
+  <!-- Android / PWA -->
+  <meta name="mobile-web-app-capable" content="yes">
 
   <title>NOIR AI</title>
 
-  <link rel="icon" type="image/png" href="./favicon.png">
-  <link rel="apple-touch-icon" href="./favicon.png">
+  <!-- App-Symbole -->
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+  <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png">
+  <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png">
+
+  <!-- PWA -->
   <link rel="manifest" href="./manifest.json">
+
+  <!-- Design -->
   <link rel="stylesheet" href="./style.css">
 
+  <!-- Supabase -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./app.js" defer></script>
 </head>
