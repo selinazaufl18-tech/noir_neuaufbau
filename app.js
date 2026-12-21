@@ -825,6 +825,101 @@ async function syncCharacterToCloud(character) {
   }
 }
 
+/* ---------- EIGENE CHARAKTERE LÖSCHEN ---------- */
+
+async function deleteCharacter(id) {
+  const character = characters.find(item =>
+    String(item.id) === String(id)
+  );
+
+  if (!character) {
+    toast("Charakter wurde nicht gefunden.");
+    return;
+  }
+
+  // Schutz vor dem Löschen fremder Cloud-Charaktere
+  if (
+    character.owner &&
+    character.owner !== "local" &&
+    character.owner !== currentUser?.id
+  ) {
+    toast("Du kannst nur deine eigenen Charaktere löschen.");
+    return;
+  }
+
+  if (
+    character.cloudId &&
+    (!currentUser || !supabaseClient)
+  ) {
+    toast("Bitte melde dich an, um diesen Charakter zu löschen.");
+    return;
+  }
+
+  if (!confirm(`Möchtest du „${character.name}“ wirklich löschen?`)) {
+    return;
+  }
+
+  // Cloud-Charakter löschen
+  if (character.cloudId && currentUser && supabaseClient) {
+    const { error } = await supabaseClient
+      .from("characters")
+      .delete()
+      .eq("id", character.cloudId)
+      .eq("owner_id", currentUser.id);
+
+    if (error) {
+      console.error("Cloud-Charakter konnte nicht gelöscht werden:", error);
+      toast("Charakter konnte nicht aus der Cloud gelöscht werden.");
+      return;
+    }
+  }
+
+  // Charakter lokal entfernen
+  characters = characters.filter(item =>
+    String(item.id) !== String(id)
+  );
+
+  // Aus Favoriten entfernen
+  favorites = favorites.filter(item =>
+    String(item) !== String(id)
+  );
+
+  // Zugehörige lokale Chat-Sitzungen entfernen
+  const removedSessions = chatSessions.filter(session =>
+    String(session.characterId) === String(id)
+  );
+
+  removedSessions.forEach(session => {
+    delete chats[session.id];
+  });
+
+  chatSessions = chatSessions.filter(session =>
+    String(session.characterId) !== String(id)
+  );
+
+  saveAll();
+
+  // Falls der Charakter gerade geöffnet ist
+  if (
+    activeCharacter &&
+    String(activeCharacter.id) === String(id)
+  ) {
+    activeCharacter = null;
+    activeChatId = null;
+    showView("home");
+  }
+
+  $("editorDialog")?.close();
+
+  renderCharacters();
+  renderMyCharacters();
+  renderSearchResults($("globalSearchInput")?.value || "");
+  renderFavorites();
+  renderChatList();
+
+  toast("Charakter erfolgreich gelöscht.");
+}
+
 function saveCharacter(event) {
   event?.preventDefault();
 
