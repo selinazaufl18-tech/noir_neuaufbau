@@ -24,7 +24,7 @@
   <link rel="stylesheet" href="./style.css">
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="./app.js?v=20261221-12" defer></script>
+  <script src="./app.js?v=20261221-13" defer></script>
 </head>
 
 <body>
@@ -42,58 +42,18 @@
   <main>
 
     <!-- HOME -->
-    <section id="homeView" class="view active">
-
-      <div class="hero">
-        <p class="eyebrow">YOUR WORLD · YOUR STORIES</p>
-        <h1>Willkommen in der <span>NOIR</span>-Welt.</h1>
-        <p>Entdecke neue Charaktere und tauche in Geschichten ein.</p>
+    <section id="homeView" class="view active noir-feed-view">
+      <div class="feed-topbar">
+        <a href="#" class="logo" id="homeLogo">NOIR<span>AI</span></a>
+        <div class="feed-top-actions">
+          <button type="button" id="feedSearchBtn" aria-label="Entdecken">⌕</button>
+          <button type="button" id="feedUploadBtn" aria-label="Video hochladen">＋</button>
+        </div>
       </div>
-
-      <div class="searchbar">
-        <span>⌕</span>
-        <input id="searchInput" type="search" placeholder="Charaktere suchen ...">
+      <div class="feed-tabs"><span class="active">Für dich</span><span>Entdecken</span></div>
+      <div id="communityFeed" class="community-feed">
+        <div class="feed-empty"><strong>Deine NOIR-Welt wartet.</strong><p>Lade das erste Video deines Charakters hoch.</p><button type="button" id="feedEmptyUploadBtn">＋ Video hochladen</button></div>
       </div>
-
-      <nav id="categoryList" class="category-list">
-        <button class="category active" data-category="Alle">Alle</button>
-        <button class="category" data-category="Gaming">Gaming</button>
-        <button class="category" data-category="Romance">Romance</button>
-        <button class="category" data-category="Fantasy">Fantasy</button>
-        <button class="category" data-category="Anime">Anime</button>
-        <button class="category" data-category="Drama">Drama</button>
-        <button class="category" data-category="Horror">Horror</button>
-        <button class="category" data-category="Alltag">Alltag</button>
-        <button class="category" data-category="Eigene">Eigene</button>
-      </nav>
-
-      <div class="section-heading">
-        <h2>Für dich</h2>
-        <span>Empfohlen</span>
-      </div>
-      <div id="recommendedGrid" class="character-grid"></div>
-
-      <div class="section-heading">
-        <h2>Trending</h2>
-      </div>
-      <div id="trendingGrid" class="character-grid"></div>
-
-      <div class="section-heading">
-        <h2>Beliebt</h2>
-      </div>
-      <div id="popularGrid" class="character-grid"></div>
-
-      <div class="section-heading">
-        <h2>Neueste Charaktere</h2>
-      </div>
-      <div id="newestGrid" class="character-grid"></div>
-
-      <div class="section-heading">
-        <h2>Alle Charaktere</h2>
-        <button type="button" id="createCharBtn">＋ Erstellen</button>
-      </div>
-      <div id="characterGrid" class="character-grid"></div>
-
     </section>
 
     <!-- ENTDECKEN / SUCHE -->
@@ -364,6 +324,27 @@
     </button>
 
   </nav>
+
+
+  <dialog id="feedUploadDialog" class="feed-dialog">
+    <form id="feedUploadForm">
+      <button type="button" class="close" data-close-dialog>×</button>
+      <h2>Video teilen</h2>
+      <p>Zeige der NOIR-Community deinen Charakter.</p>
+      <label for="feedCharacterSelect">Charakter</label>
+      <select id="feedCharacterSelect" required></select>
+      <label for="feedVideoFile">Video (MP4, WebM oder MOV · max. 50 MB)</label>
+      <input id="feedVideoFile" type="file" accept="video/mp4,video/webm,video/quicktime" required>
+      <label for="feedCaption">Beschreibung (optional)</label>
+      <textarea id="feedCaption" maxlength="500" placeholder="Was passiert in deinem Video?"></textarea>
+      <button type="submit" id="feedPublishBtn">Video veröffentlichen</button>
+    </form>
+  </dialog>
+  <dialog id="feedCommentsDialog" class="feed-dialog">
+    <div class="feed-comments-head"><h2>Kommentare</h2><button type="button" class="close" data-close-dialog>×</button></div>
+    <div id="feedCommentsList"></div>
+    <form id="feedCommentForm"><input id="feedCommentInput" maxlength="500" placeholder="Deine Meinung …" required><button type="submit">Senden</button></form>
+  </dialog>
 
   <!-- ANMELDUNG -->
   <dialog id="authDialog">
