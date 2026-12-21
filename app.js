@@ -508,25 +508,31 @@ function createCharacterCard(character) {
   const image = getCharacterImage(character);
 
   card.innerHTML = `
-    <div class="character-image">
-      ${
-        image
-          ? `<img src="${escapeHTML(image)}"
-                 alt="${escapeHTML(getCharacterName(character))}"
-                 loading="lazy">`
-          : `<span>${escapeHTML(character.avatar || "✨")}</span>`
-      }
-      <button
-        type="button"
-        class="favorite-btn ${isFavorite ? "active" : ""}"
-        aria-label="Favorit"
-        data-favorite-id="${escapeHTML(characterId)}"
-      >${isFavorite ? "♥" : "♡"}</button>
-    </div>
-    <div class="character-info">
+  <div class="character-image">
+  ${
+    image
+      ? `<img src="${escapeHTML(image)}"
+             alt="${escapeHTML(getCharacterName(character))}"
+             loading="lazy">`
+      : `<span>${escapeHTML(character.avatar || "✨")}</span>`
+  }
+</div>
+
+<div class="character-info">
+  <div class="character-info-header">
+    <div>
       <h3>${escapeHTML(getCharacterName(character))}</h3>
       <p>${escapeHTML(character.category || "Eigene")}</p>
     </div>
+
+    <button
+      type="button"
+      class="favorite-btn ${isFavorite ? "active" : ""}"
+      aria-label="Favorit"
+      data-favorite-id="${escapeHTML(characterId)}"
+    >${isFavorite ? "♥" : "♡"}</button>
+  </div>
+</div>
   `;
 
   card.addEventListener("click", (event) => {
