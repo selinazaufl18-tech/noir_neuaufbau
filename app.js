@@ -92,6 +92,7 @@ let autoMemories = loadJSON("noir_auto_memories", {});
 // =====================================
 
 let personas = loadJSON("noir_personas", []);
+let stories = loadJSON("noir_stories", []);
 
 function savePersonas() {
   saveJSON("noir_personas", personas);
@@ -413,6 +414,83 @@ function bindPersonaEditor() {
   $("closePersonaBtn")?.addEventListener("click", () => {
     $("personaDialog")?.close();
   });
+}
+
+function saveStories() {
+  saveJSON("noir_stories", stories);
+}
+
+function renderStories() {
+  const container = $("myStoryList");
+  if (!container) return;
+
+  container.replaceChildren();
+
+  if (!stories.length) {
+    container.innerHTML = '<p class="empty-state">Du hast noch keine Geschichten gespeichert.</p>';
+    return;
+  }
+
+  stories.slice().sort((a, b) =>
+    String(b.updatedAt || b.createdAt || "").localeCompare(
+      String(a.updatedAt || a.createdAt || "")
+    )
+  ).forEach((story) => {
+    const card = document.createElement("article");
+    card.className = "story-library-card";
+
+    const title = document.createElement("h3");
+    title.textContent = story.name || "Unbenannte Geschichte";
+
+    const description = document.createElement("p");
+    description.textContent = story.description || story.background || "Keine Beschreibung.";
+
+    const details = document.createElement("p");
+    details.className = "story-library-details";
+    details.textContent = story.background || "";
+
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "danger-btn";
+    remove.textContent = "Geschichte löschen";
+    remove.addEventListener("click", () => {
+      if (!confirm("Möchtest du diese Geschichte wirklich löschen?")) return;
+      stories = stories.filter((item) => item.id !== story.id);
+      saveStories();
+      renderStories();
+      toast("Geschichte gelöscht.");
+    });
+
+    card.append(title, description, details, remove);
+    container.appendChild(card);
+  });
+}
+
+function saveStoryFromEditor() {
+  const name = $("storyName")?.value.trim();
+  if (!name) {
+    toast("Bitte gib deiner Geschichte einen Namen.");
+    $("storyName")?.focus();
+    return;
+  }
+
+  const story = {
+    id: makeId(),
+    name,
+    background: $("storyBackground")?.value.trim() || "",
+    description: $("storyDescription")?.value.trim() || "",
+    greeting: $("storyGreeting")?.value.trim() || "",
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString()
+  };
+
+  stories.push(story);
+  saveStories();
+
+  $("storyForm")?.reset();
+  $("storyDialog")?.close();
+  renderStories();
+  toast("Geschichte wurde auf diesem Gerät gespeichert.");
 }
 
 let favorites = loadJSON(STORAGE_KEYS.favorites, []);
@@ -742,7 +820,10 @@ function showView(viewName) {
   if (viewName === "chatsView") renderChatList();
   if (viewName === "favoritesView") renderFavorites();
   if (viewName === "profileView") renderProfile();
-  if (viewName === "createView") renderMyCharacters();
+  if (viewName === "createView") {
+    renderMyCharacters();
+    renderStories();
+  }
 }
 
 
@@ -1119,16 +1200,23 @@ function renderFavorites() {
 function renderSearchResults(query) {
   const term = String(query || "").trim().toLowerCase();
 
-  const results = getVisibleCharacters().filter((character) =>
-    [
+  const results = getVisibleCharacters().filter((character) => {
+    const matchesTerm = [
       character.name,
       character.category,
       character.personality,
       character.background
     ].some((value) =>
       String(value || "").toLowerCase().includes(term)
-    )
-  );
+    );
+
+    const matchesCategory =
+      selectedCategory === "Alle" ||
+      character.category === selectedCategory ||
+      (selectedCategory === "Eigene" && noirUser && character.owner_id === noirUser.id);
+
+    return matchesTerm && matchesCategory;
+  });
 
   renderGrid("searchResults", results);
 }
@@ -1426,6 +1514,8 @@ $("createPageBtn")?.addEventListener("click", (event) => {
         }
       }, true);
     });
+
+  $("saveStoryBtn")?.addEventListener("click", saveStoryFromEditor);
 }
 
 
@@ -2862,6 +2952,7 @@ function bindNavigation() {
   });
 
   renderCharacters();
+  renderSearchResults($("globalSearchInput")?.value || "");
 });
 }
 
@@ -2939,15 +3030,6 @@ bindProfile();
    bindPersonaEditor();
    bindChatPersonaMenu();
 
-document.getElementById("createCharBtn")?.addEventListener("click", (event) => {
-  event.preventDefault();
-
-  const dialog = document.getElementById("editorDialog");
-
-  if (dialog && !dialog.open) {
-    openCharacterEditor();
-  }
-});
   bindChatForm();
 
   updateAuthUI();
@@ -2956,6 +3038,7 @@ renderFavorites();
 renderChatList();
 renderProfile();
 renderPersonas();
+renderStories();
 renderGlobalSettings();
 
   await initializeAuth();
