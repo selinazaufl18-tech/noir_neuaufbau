@@ -694,13 +694,13 @@ function openCharacterEditor(character = null) {
     };
   }
 
-}
-   dialog.dataset.editingId = character?.id || "";
+  dialog.dataset.editingId = character?.id || "";
 
   if (!dialog.open) {
     dialog.showModal();
   }
 }
+
 function bindCharacterEditor() {
   const form = $("editorForm");
 
