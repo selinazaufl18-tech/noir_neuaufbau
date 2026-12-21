@@ -166,6 +166,155 @@ function deletePersona(personaId) {
   return true;
 }
 
+// =====================================
+// NOIR PERSONA EDITOR
+// =====================================
+
+function renderPersonas() {
+  const grid = $("personaGrid");
+  if (!grid) return;
+
+  if (!personas.length) {
+    grid.innerHTML = `
+      <p class="empty-state">
+        Du hast noch keine Personas erstellt.
+      </p>
+    `;
+    return;
+  }
+
+  grid.innerHTML = personas.map(persona => `
+    <article class="persona-card">
+      <div class="persona-card-content">
+        <h3>${escapeHTML(persona.name)}</h3>
+
+        <p>
+          ${escapeHTML(persona.gender || "Keine Angabe")}
+          ${persona.age ? " · " + escapeHTML(String(persona.age)) + " Jahre" : ""}
+        </p>
+
+        <p class="persona-relationship">
+          ${escapeHTML(persona.relationship || "Keine Beziehung angegeben")}
+        </p>
+
+        <p>
+          ${escapeHTML(persona.description || "Keine Beschreibung")}
+        </p>
+
+        <button
+          type="button"
+          class="secondary-btn edit-persona-btn"
+          data-persona-id="${escapeHTML(persona.id)}">
+          Bearbeiten
+        </button>
+      </div>
+    </article>
+  `).join("");
+
+  grid.querySelectorAll(".edit-persona-btn").forEach(button => {
+    button.addEventListener("click", () => {
+      openPersonaEditor(button.dataset.personaId);
+    });
+  });
+}
+
+function openPersonaEditor(personaId = null) {
+  const persona = personaId
+    ? getPersonaById(personaId)
+    : null;
+
+  $("personaDialogTitle").textContent = persona
+    ? "Persona bearbeiten"
+    : "Persona erstellen";
+
+  $("personaId").value = persona?.id || "";
+  $("personaName").value = persona?.name || "";
+  $("personaGender").value = persona?.gender || "";
+  $("personaAge").value = persona?.age || "";
+  $("personaDescription").value = persona?.description || "";
+  $("personaLikes").value = persona?.likes || "";
+  $("personaDislikes").value = persona?.dislikes || "";
+  $("personaAppearance").value = persona?.appearance || "";
+  $("personaRelationship").value = persona?.relationship || "";
+
+  $("deletePersonaBtn").hidden = !persona;
+
+  $("personaDialog")?.showModal();
+}
+
+function savePersonaFromEditor() {
+  const name = $("personaName").value.trim();
+
+  if (!name) {
+    toast("Bitte gib deiner Persona einen Namen.");
+    $("personaName").focus();
+    return;
+  }
+
+  const data = {
+    name,
+    gender: $("personaGender").value,
+    age: $("personaAge").value,
+    description: $("personaDescription").value.trim(),
+    likes: $("personaLikes").value.trim(),
+    dislikes: $("personaDislikes").value.trim(),
+    appearance: $("personaAppearance").value.trim(),
+    relationship: $("personaRelationship").value.trim()
+  };
+
+  const personaId = $("personaId").value;
+
+  if (personaId) {
+    updatePersona(personaId, data);
+    toast("Persona aktualisiert.");
+  } else {
+    createPersona(data);
+    toast("Persona erstellt.");
+  }
+
+  $("personaDialog")?.close();
+
+  renderPersonas();
+}
+
+function deletePersonaFromEditor() {
+  const personaId = $("personaId").value;
+
+  if (!personaId) return;
+
+  if (!confirm("Möchtest du diese Persona wirklich löschen?")) {
+    return;
+  }
+
+  deletePersona(personaId);
+
+  $("personaDialog")?.close();
+
+  renderPersonas();
+
+  toast("Persona gelöscht.");
+}
+
+function bindPersonaEditor() {
+  $("createPersonaBtn")?.addEventListener("click", () => {
+    openPersonaEditor();
+  });
+
+  $("savePersonaBtn")?.addEventListener(
+    "click",
+    savePersonaFromEditor
+  );
+
+  $("deletePersonaBtn")?.addEventListener(
+    "click",
+    deletePersonaFromEditor
+  );
+
+  $("closePersonaBtn")?.addEventListener("click", () => {
+    $("personaDialog")?.close();
+  });
+}
+
 let favorites = loadJSON(STORAGE_KEYS.favorites, []);
 let chatSettings = loadJSON(STORAGE_KEYS.settings, {});
 let chatModes = loadJSON(STORAGE_KEYS.modes, {});
@@ -2613,6 +2762,7 @@ async function initializeNoir() {
 bindDialogs();
 bindEditor();
 bindProfile();
+   bindPersonaEditor();
 
 document.getElementById("createCharBtn")?.addEventListener("click", (event) => {
   event.preventDefault();
@@ -2626,12 +2776,12 @@ document.getElementById("createCharBtn")?.addEventListener("click", (event) => {
   bindChatForm();
 
   updateAuthUI();
-
-  renderCharacters();
-  renderFavorites();
-  renderChatList();
-  renderProfile();
-  renderGlobalSettings();
+renderCharacters();
+renderFavorites();
+renderChatList();
+renderProfile();
+renderPersonas();
+renderGlobalSettings();
 
   await initializeAuth();
 
