@@ -1249,8 +1249,8 @@ async function openChat(character, sessionId = null) {
 
 /* ---------- 16. NACHRICHTEN ANZEIGEN ---------- */
 
+
 function renderMessages(messages) {
- function renderMessages(messages) {
   const container = $("chatMessages");
   if (!container) return;
 
@@ -1268,7 +1268,6 @@ function renderMessages(messages) {
 
   requestAnimationFrame(() => {
     scrollToBottom();
-
     requestAnimationFrame(scrollToBottom);
   });
 }
