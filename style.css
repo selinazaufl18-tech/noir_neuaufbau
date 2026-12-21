@@ -1375,3 +1375,85 @@ dialog input[type="checkbox"] {
   background: #49365f;
   transform: scale(1.08);
 }
+
+/* =========================================
+   NOIR 2.0 – VERFEINERTE CHARAKTERKARTEN
+   ========================================= */
+
+.character-grid {
+  gap: 18px;
+}
+
+.character-card {
+  position: relative;
+  border: 1px solid rgba(181,138,255,.13);
+  border-radius: 20px;
+  background: linear-gradient(
+    180deg,
+    #1b1625 0%,
+    #110e18 100%
+  );
+  box-shadow: 0 8px 25px rgba(0,0,0,.2);
+  transition: transform .25s ease, border-color .25s ease,
+              box-shadow .25s ease;
+}
+
+.character-card:hover {
+  transform: translateY(-5px);
+  border-color: rgba(181,138,255,.55);
+  box-shadow: 0 12px 30px rgba(93,52,139,.2);
+}
+
+.character-image {
+  aspect-ratio: 4 / 5;
+  background:
+    linear-gradient(180deg,transparent 65%,rgba(9,7,15,.55)),
+    radial-gradient(circle at center,#563078,#171020 75%);
+}
+
+.character-image img {
+  transition: transform .4s ease;
+}
+
+.character-card:hover .character-image img {
+  transform: scale(1.04);
+}
+
+.character-info {
+  padding: 14px;
+}
+
+.character-info h3 {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: .2px;
+}
+
+.character-category {
+  display: inline-block;
+  padding: 4px 9px;
+  border: 1px solid rgba(181,138,255,.2);
+  border-radius: 20px;
+  background: rgba(181,138,255,.08);
+  color: var(--purple-light);
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.character-info p {
+  color: #b7adc5;
+}
+
+@media (max-width: 600px) {
+  .character-grid {
+    gap: 11px;
+  }
+
+  .character-info {
+    padding: 11px;
+  }
+
+  .character-info h3 {
+    font-size: 15px;
+  }
+}
