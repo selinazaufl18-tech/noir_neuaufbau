@@ -940,8 +940,17 @@ $("createPageBtn")?.addEventListener("click", () => {
 });
 
 $("createStoryBtn")?.addEventListener("click", () => {
+  console.log("Story-Button wurde geklickt");
+
   const dialog = $("storyDialog");
-  if (dialog) dialog.showModal();
+
+  console.log("Story-Dialog:", dialog);
+
+  if (dialog) {
+    dialog.showModal();
+  } else {
+    alert("Story-Dialog wurde nicht gefunden!");
+  }
 });
 
 
