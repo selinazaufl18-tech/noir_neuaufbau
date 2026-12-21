@@ -475,37 +475,8 @@ function renderStories() {
 async function startStoryWithCharacter(storyId) {
   const story = stories.find((item) => String(item.id) === String(storyId));
   if (!story) return;
-
-  const available = getVisibleCharacters();
-  if (!available.length) {
-    toast("Es sind keine Charaktere verfügbar.");
-    return;
-  }
-
-  const choice = prompt(
-    "Mit welchem Charakter möchtest du diese Geschichte spielen?\\n\\n" +
-    available.map((character, index) => `${index + 1}. ${character.name}`).join("\\n")
-  );
-  if (choice === null || choice.trim() === "") return;
-
-  const index = Number(choice) - 1;
-  if (!Number.isInteger(index) || index < 0 || index >= available.length) {
-    toast("Ungültige Auswahl.");
-    return;
-  }
-
-  const character = available[index];
-  try {
-    const session = await createChatSession(character);
-    session.storyId = story.id;
-    session.title = `${story.name} · ${character.name}`;
-    session.updatedAt = new Date().toISOString();
-    saveSessions();
-    await openChat(character.local_id || character.id, session.id);
-  } catch (error) {
-    console.error("NOIR Geschichte starten:", error);
-    toast("Die Geschichte konnte nicht gestartet werden.");
-  }
+  pendingStoryId = story.id;
+  openNewChatDialog();
 }
 
 function saveStoryFromEditor() {
@@ -551,6 +522,7 @@ let noirUser = null;
 let activeCharacter = null;
 let activeChatId = null;
 let selectedCategory = "Alle";
+let pendingStoryId = null;
 let selectedImageFile = null;
 
 let authInitialized = false;
@@ -2596,44 +2568,11 @@ async function openChat(characterId, sessionId = null) {
     );
   }
 
-  // Persona für diesen Chat auswählen
+  // Neue Chats werden ohne blockierende Browser-Abfrage erstellt.
+  // Eine Persona kann anschließend über das Persona-Menü im Chat gewählt werden.
   if (!session) {
-    let selectedPersonaId = null;
-
-    if (personas.length === 1) {
-      selectedPersonaId = personas[0].id;
-    } else if (personas.length > 1) {
-      const personaChoices = personas
-        .map((persona, index) =>
-          `${index + 1}. ${persona.name}`
-        )
-        .join("\n");
-
-      const choice = prompt(
-        `Welche Persona möchtest du für ${character.name} verwenden?\n\n` +
-        `${personaChoices}\n\n` +
-        "Gib die Nummer ein. Leer lassen für keine Persona."
-      );
-
-      if (choice === null) return;
-
-      const selectedIndex = Number(choice) - 1;
-
-      if (
-        choice.trim() !== "" &&
-        Number.isInteger(selectedIndex) &&
-        selectedIndex >= 0 &&
-        selectedIndex < personas.length
-      ) {
-        selectedPersonaId = personas[selectedIndex].id;
-      }
-    }
-
     try {
-      session = await createChatSession(
-        character,
-        selectedPersonaId
-      );
+      session = await createChatSession(character);
     } catch (error) {
       console.error(error);
       toast("Chat konnte nicht erstellt werden.");
@@ -2929,39 +2868,54 @@ function renderChatList() {
 
 /* ---------- 37. NEUEN CHAT STARTEN ---------- */
 
-async function startNewChat() {
-  const visible = getVisibleCharacters();
-
-  if (!visible.length) {
+function openNewChatDialog() {
+  const select = $("newChatCharacterSelect");
+  const dialog = $("newChatDialog");
+  if (!select || !dialog) return;
+  const available = getVisibleCharacters();
+  select.replaceChildren();
+  available.forEach((character) => {
+    const option = document.createElement("option");
+    option.value = String(character.local_id || character.id);
+    option.textContent = `${character.name} · ${character.category || "Eigene"}`;
+    select.appendChild(option);
+  });
+  if (!available.length) {
     toast("Es sind keine Charaktere verfügbar.");
     return;
   }
+  if (!dialog.open) dialog.showModal();
+}
 
-  const choice = prompt(
-    "Mit welchem Charakter möchtest du chatten?\n\n" +
-    visible.map((character, index) =>
-      `${index + 1}. ${character.name}`
-    ).join("\n")
-  );
-
-  if (!choice) return;
-
-  const index = Number(choice) - 1;
-
-  if (!Number.isInteger(index) || index < 0 || index >= visible.length) {
-    toast("Ungültige Auswahl.");
+async function confirmNewChat() {
+  const characterId = $("newChatCharacterSelect")?.value;
+  const character = getCharacterById(characterId) || defaultCharacters.find((item) => item.id === characterId);
+  if (!character) {
+    toast("Bitte wähle einen Charakter aus.");
     return;
   }
-
-  const character = visible[index];
-
+  const storyId = pendingStoryId;
+  pendingStoryId = null;
   try {
     const session = await createChatSession(character);
+    if (storyId) {
+      session.storyId = storyId;
+      const story = stories.find((item) => String(item.id) === String(storyId));
+      if (story) session.title = `${story.name} · ${character.name}`;
+      session.updatedAt = new Date().toISOString();
+      saveSessions();
+    }
+    $("newChatDialog")?.close();
     await openChat(character.local_id || character.id, session.id);
   } catch (error) {
     console.error("NOIR neuen Chat starten:", error);
     toast("Neuer Chat konnte nicht gestartet werden.");
   }
+}
+
+async function startNewChat() {
+  pendingStoryId = null;
+  openNewChatDialog();
 }
 
 /* ---------- 38. NAVIGATION UND EVENTS ---------- */
@@ -3003,6 +2957,11 @@ function bindNavigation() {
   });
 
   $("newChatBtn")?.addEventListener("click", startNewChat);
+  $("newChatFromChatBtn")?.addEventListener("click", startNewChat);
+  $("chatHistoryBtn")?.addEventListener("click", () => {
+    renderChatList();
+    showView("chatsView");
+  });
 
   $("searchInput")?.addEventListener("input", renderCharacters);
 
@@ -3043,6 +3002,12 @@ function bindDialogs() {
 
   $("closeAuthBtn")?.addEventListener("click", () => {
     $("authDialog")?.close();
+  });
+
+  $("confirmNewChatBtn")?.addEventListener("click", confirmNewChat);
+  $("closeNewChatBtn")?.addEventListener("click", () => {
+    $("newChatDialog")?.close();
+    pendingStoryId = null;
   });
 
   $("saveMemoryBtn")?.addEventListener("click", saveMemory);
