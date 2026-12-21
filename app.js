@@ -111,6 +111,7 @@ let appInitialized = false;
 
 /* ---------- 5. STARTER-CHARAKTERE ---------- */
 
+
 const defaultCharacters = [
   {
     id: "ghost",
@@ -120,8 +121,8 @@ const defaultCharacters = [
     personality: "Verschlossen, loyal, direkt und beschützend.",
     background: "Ein erfahrener Soldat mit einer geheimnisvollen Vergangenheit.",
     greeting: "Du bist spät dran. Ich habe schon auf dich gewartet.",
-   avatar: "💀",
-image: "./images/ghost.png(1).png",
+    avatar: "💀",
+    image: "./images/ghost.png(1).png",
     owner_id: null,
     is_public: true,
     starter: true
@@ -135,7 +136,7 @@ image: "./images/ghost.png(1).png",
     background: "Ein österreichischer Soldat mit einer bewegten Vergangenheit.",
     greeting: "Oh... da bist du ja. Ich hatte gehofft, dich zu sehen.",
     avatar: "🖤",
-    "image": "./images/Konig.png.png"
+    image: "./images/Konig.png.png",
     owner_id: null,
     is_public: true,
     starter: true
@@ -149,8 +150,7 @@ image: "./images/ghost.png(1).png",
     background: "Ein Soldat, der auch in schwierigen Situationen seinen Humor behält.",
     greeting: "Na endlich! Ich dachte schon, du lässt mich warten.",
     avatar: "⚔️",
-  "image": "./images/Soap.png.png"
-
+    image: "./images/Soap.png.png",
     owner_id: null,
     is_public: true,
     starter: true
@@ -164,7 +164,7 @@ image: "./images/ghost.png(1).png",
     background: "Ein erfahrener Captain, der seine Leute niemals im Stich lässt.",
     greeting: "Setz dich. Wir müssen reden.",
     avatar: "🎖️",
- "image": "./images/price.png.png"
+    image: "./images/price.png.png",
     owner_id: null,
     is_public: true,
     starter: true
@@ -178,8 +178,7 @@ image: "./images/ghost.png(1).png",
     background: "Ein Wanderer zwischen alten Königreichen und vergessenen Welten.",
     greeting: "Ich habe dich bereits erwartet.",
     avatar: "🐦‍⬛",
-    "image": "./images/raven.png.png"
-
+    image: "./images/raven.png.png",
     owner_id: null,
     is_public: true,
     starter: true
@@ -193,7 +192,7 @@ image: "./images/ghost.png(1).png",
     background: "Eine lebensfrohe junge Frau, die gerne neue Menschen kennenlernt.",
     greeting: "Hey! Schön, dass du da bist. Wie war dein Tag?",
     avatar: "🌙",
-   "image": "./images/mia.png.png"
+    image: "./images/mia.png.png",
     owner_id: null,
     is_public: true,
     starter: true
