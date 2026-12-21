@@ -331,7 +331,7 @@ if (createBtn) {
       : null;
 
     if (!persona) {
-      showToast("Wähle zuerst eine Persona aus.");
+     alert("Bitte wähle zuerst eine Persona aus.");
       return;
     }
 
@@ -340,7 +340,7 @@ if (createBtn) {
 
   $("selectChatPersonaAction")?.addEventListener("click", () => {
     menu.close();
-    showToast("Die Persona-Auswahl verbinden wir im nächsten Schritt.");
+   alert("Bitte wähle zuerst eine Persona aus.");
   });
 }
 function bindPersonaEditor() {
