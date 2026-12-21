@@ -1405,10 +1405,23 @@ dialog input[type="checkbox"] {
 }
 
 .character-image {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
   aspect-ratio: 4 / 5;
   background:
     linear-gradient(180deg,transparent 65%,rgba(9,7,15,.55)),
     radial-gradient(circle at center,#563078,#171020 75%);
+}
+
+.character-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center center;
 }
 
 .character-image img {
@@ -1456,4 +1469,13 @@ dialog input[type="checkbox"] {
   .character-info h3 {
     font-size: 15px;
   }
+}
+/* Favoritenknopf rechts unten auf der Charakterkarte */
+.character-image .favorite-btn {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  left: auto;
+  top: auto;
+  z-index: 5;
 }
