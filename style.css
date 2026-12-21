@@ -1187,3 +1187,55 @@ dialog input[type="checkbox"] {
     font-size: 8px;
   }
 }
+/* NOIR Profil Emoji-Icons */
+
+.profile-input-wrap,
+.profile-bio-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.profile-input-wrap input {
+  width: 100%;
+  padding-right: 48px;
+  box-sizing: border-box;
+}
+
+.profile-bio-wrap textarea {
+  width: 100%;
+  min-height: 120px;
+  padding: 12px 45px 40px 12px;
+  box-sizing: border-box;
+}
+
+.profile-emoji-toggle {
+  background: transparent;
+  color: #fff;
+  border: 1px solid #fff;
+  border-radius: 50%;
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 19px;
+  padding: 0;
+}
+
+.profile-input-wrap .profile-emoji-toggle {
+  position: absolute;
+  right: 9px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.profile-bio-wrap .profile-emoji-toggle {
+  position: absolute;
+  right: 9px;
+  bottom: 9px;
+}
+
+.profile-emoji-toggle:hover {
+  background: rgba(255,255,255,0.12);
+}
