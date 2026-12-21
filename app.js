@@ -230,6 +230,7 @@ function saveAutoMemories() {
   saveJSON("noir_auto_memories", autoMemories);
 }
 
+
 async function updateCharacterMemory(character) {
   if (!character) return;
 
@@ -241,44 +242,79 @@ async function updateCharacterMemory(character) {
   const history = (chats[activeChatId] || [])
     .filter((message) =>
       ["user", "assistant"].includes(message.role) &&
-      typeof message.content === "string"
+      typeof message.content === "string" &&
+      message.content.trim()
     )
-    .slice(-30);
+    .slice(-40);
 
   if (history.length < 6) return;
-
-  const conversation = history.map((message) => ({
-    role: message.role,
-    content: message.content
-  }));
 
   const previousMemory = autoMemories[id] || "";
 
   const prompt = `
-Du verwaltest das Langzeitgedächtnis eines Rollenspiel-Charakters.
+Du bist das Langzeitgedächtnis von ${character.name}.
 
-Bisheriges automatisches Gedächtnis:
+Deine Aufgabe ist es, wichtige Informationen aus der gemeinsamen
+Geschichte dauerhaft und zuverlässig festzuhalten.
+
+BISHERIGES GEDÄCHTNIS:
 ${previousMemory || "Noch keine Erinnerungen vorhanden."}
 
-Analysiere den folgenden Gesprächsverlauf.
+WAS DU SPEICHERN SOLLST:
 
-Speichere ausschließlich wichtige, tatsächlich erwähnte Informationen:
-- Gemeinsame Erlebnisse und Ereignisse
+1. GEMEINSAME ERLEBNISSE
+- Besondere gemeinsame Situationen
+- Wichtige Ereignisse und Wendepunkte
+- Erlebnisse, die später wieder aufgegriffen werden können
+
+2. BEZIEHUNG
 - Entwicklung der Beziehung
-- Namen und persönliche Informationen
-- Vorlieben und Abneigungen
-- Versprechen und wichtige Absprachen
-- Laufende Geschichten und offene Situationen
+- Vertrauen, Nähe, Konflikte und Versöhnungen
+- Bedeutende emotionale Momente
 
-Erfinde keine Informationen.
-Entferne keine weiterhin wichtigen älteren Erinnerungen.
-Vermeide Wiederholungen.
-Formuliere knapp und übersichtlich.
+3. PERSÖNLICHE INFORMATIONEN
+- Namen, Vorlieben und Abneigungen
+- Persönliche Hintergründe
+- Wichtige Gewohnheiten
 
-Gib ausschließlich das aktualisierte Gedächtnis zurück.
+4. VERSPRECHEN UND ABSPRACHEN
+- Gegebene Versprechen
+- Geheimnisse und wichtige Vereinbarungen
+- Gemeinsame Pläne
+
+5. LAUFENDE GESCHICHTE
+- Aktuelle Situation
+- Wichtige offene Fragen
+- Noch nicht abgeschlossene Ereignisse
+
+WAS DU NICHT SPEICHERN SOLLST:
+- Einfache Begrüßungen und Verabschiedungen
+- Wiederholte Anreden
+- Testnachrichten und zufällige Zeichenfolgen
+- Belanglose Einzelnachrichten
+- Unwichtige Beschreibungen ohne Bedeutung für die Geschichte
+
+WICHTIGE REGELN:
+- Erfinde niemals Erinnerungen.
+- Unterscheide tatsächliche Ereignisse von Vermutungen.
+- Behalte wichtige ältere Erinnerungen.
+- Aktualisiere veraltete Informationen nur, wenn neue Nachrichten sie eindeutig korrigieren.
+- Fasse zusammen, statt Informationen mehrfach zu speichern.
+- Schreibe in der dritten Person und verständlich.
+- Halte das Gedächtnis übersichtlich und auf maximal 8000 Zeichen begrenzt.
+
+Wenn der neue Gesprächsverlauf keine wichtigen Informationen enthält,
+behalte das bisherige Gedächtnis unverändert bei.
+
+Gib ausschließlich das vollständige aktualisierte Gedächtnis zurück.
 `;
 
   try {
+    const conversation = history.map((message) => ({
+      role: message.role,
+      content: message.content
+    }));
+
     const answer = await noirAI([
       { role: "system", content: prompt },
       ...conversation
@@ -292,11 +328,16 @@ Gib ausschließlich das aktualisierte Gedächtnis zurück.
 
     saveAutoMemories();
 
-    console.log("NOIR: Charakter-Gedächtnis aktualisiert.", id);
+    console.log(
+      "NOIR: Charakter-Gedächtnis aktualisiert.",
+      character.name
+    );
+
   } catch (error) {
     console.error("NOIR Gedächtnis-Update:", error);
   }
 }
+
 
 function saveFavorites() {
   saveJSON(STORAGE_KEYS.favorites, favorites);
