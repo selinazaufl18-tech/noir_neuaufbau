@@ -75,7 +75,7 @@ const STORAGE_KEYS = {
   chats: "noir_chats",
   sessions: "noir_chat_sessions",
   memories: "noir_memories",
-  favorites: "noir_favorites",
+  characterLikes: "noir_character_likes",
   settings: "noir_chat_settings",
   modes: "noir_chat_modes",
   global: "noir_settings"
@@ -506,7 +506,7 @@ function saveStoryFromEditor() {
   toast("Geschichte wurde auf diesem Gerät gespeichert.");
 }
 
-let favorites = loadJSON(STORAGE_KEYS.favorites, []);
+let likedCharacters = loadJSON(STORAGE_KEYS.characterLikes, []);
 let chatSettings = loadJSON(STORAGE_KEYS.settings, {});
 let chatModes = loadJSON(STORAGE_KEYS.modes, {});
 
@@ -624,7 +624,7 @@ const defaultCharacters = [
 
 if (!Array.isArray(characters)) characters = [];
 if (!Array.isArray(chatSessions)) chatSessions = [];
-if (!Array.isArray(favorites)) favorites = [];
+if (!Array.isArray(likedCharacters)) likedCharacters = [];
 
 if (characters.length === 0) {
   characters = [...defaultCharacters];
@@ -761,10 +761,6 @@ Gib ausschließlich das vollständige aktualisierte Gedächtnis zurück.
 }
 
 
-function saveFavorites() {
-  saveJSON(STORAGE_KEYS.favorites, favorites);
-}
-
 function saveChatSettings() {
   saveJSON(STORAGE_KEYS.settings, chatSettings);
 }
@@ -833,7 +829,6 @@ function showView(viewName) {
 
   if (viewName === "homeView") loadCommunityFeed();
   if (viewName === "chatsView") renderChatList();
-  if (viewName === "favoritesView") renderFavorites();
   if (viewName === "profileView") renderProfile();
   if (viewName === "createView") {
     renderMyCharacters();
@@ -1045,42 +1040,39 @@ function createCharacterCard(character) {
     character.local_id || character.id
   );
 
-  const isFavorite = favorites.includes(characterId);
+  const isLiked = likedCharacters.includes(characterId);
   const image = getCharacterImage(character);
 
- card.innerHTML = `
-  <div class="character-image">
-    ${
-      image
-        ? `<img src="${escapeHTML(image)}"
-               alt="${escapeHTML(getCharacterName(character))}"
-               loading="lazy">`
-        : `<span>${escapeHTML(character.avatar || "✨")}</span>`
-    }
-  </div>
-
-  <div class="character-info">
-    <h3>${escapeHTML(getCharacterName(character))}</h3>
-    <p>${escapeHTML(character.category || "Eigene")}</p>
-    <button
-      type="button"
-      class="favorite-btn ${isFavorite ? "active" : ""}"
-      aria-label="Favorit"
-      data-favorite-id="${escapeHTML(characterId)}"
-    >${isFavorite ? "♥" : "♡"}</button>
-  </div>
-`;
+  card.innerHTML = `
+    <div class="character-image">
+      ${
+        image
+          ? `<img src="${escapeHTML(image)}" alt="${escapeHTML(getCharacterName(character))}" loading="lazy">`
+          : `<span>${escapeHTML(character.avatar || "✨")}</span>`
+      }
+    </div>
+    <div class="character-info">
+      <div class="character-info-header">
+        <div>
+          <h3>${escapeHTML(getCharacterName(character))}</h3>
+          <p>${escapeHTML(character.category || "Eigene")}</p>
+        </div>
+        <button type="button" class="like-btn ${isLiked ? "active" : ""}"
+          aria-label="Gefällt mir" aria-pressed="${isLiked ? "true" : "false"}">
+          <span>${isLiked ? "♥" : "♡"}</span><small>${isLiked ? "1" : "0"}</small>
+        </button>
+      </div>
+    </div>
+  `;
 
   card.addEventListener("click", (event) => {
-    if (event.target.closest(".favorite-btn")) return;
+    if (event.target.closest(".like-btn")) return;
     openChat(characterId);
   });
 
-  const favoriteButton = card.querySelector(".favorite-btn");
-
-  favoriteButton.addEventListener("click", (event) => {
+  card.querySelector(".like-btn").addEventListener("click", (event) => {
     event.stopPropagation();
-    toggleFavorite(characterId);
+    toggleCharacterLike(characterId, event.currentTarget);
   });
 
   return card;
@@ -1183,33 +1175,21 @@ function renderMyCharacters() {
   renderGrid("myCharacterGrid", ownCharacters);
 }
 
-/* ---------- 15. FAVORITEN ---------- */
+/* ---------- 15. CHARAKTER-LIKES ---------- */
 
-function toggleFavorite(characterId) {
+function toggleCharacterLike(characterId, button) {
   const id = String(characterId);
+  const wasLiked = likedCharacters.includes(id);
+  likedCharacters = wasLiked
+    ? likedCharacters.filter((item) => item !== id)
+    : [...likedCharacters, id];
+  saveJSON(STORAGE_KEYS.characterLikes, likedCharacters);
 
-  if (favorites.includes(id)) {
-    favorites = favorites.filter((item) => item !== id);
-    toast("Aus Favoriten entfernt.");
-  } else {
-    favorites.push(id);
-    toast("Zu Favoriten hinzugefügt.");
-  }
-
-  saveFavorites();
-  renderCharacters();
-  renderFavorites();
-}
-
-function renderFavorites() {
-  const favoriteCharacters = getVisibleCharacters().filter(
-    (character) =>
-      favorites.includes(
-        String(character.local_id || character.id)
-      )
-  );
-
-  renderGrid("favoriteGrid", favoriteCharacters);
+  const isLiked = !wasLiked;
+  button.classList.toggle("active", isLiked);
+  button.setAttribute("aria-pressed", String(isLiked));
+  button.querySelector("span").textContent = isLiked ? "♥" : "♡";
+  button.querySelector("small").textContent = isLiked ? "1" : "0";
 }
 
 /* ---------- 16. SUCHE ---------- */
@@ -1456,19 +1436,11 @@ async function deleteCharacter() {
       String(item.local_id || item.id) !== String(characterId)
     );
 
-    favorites = favorites.filter(
-      (id) => String(id) !== String(characterId)
-    );
-
     saveCharacters();
-    saveFavorites();
-
     $("editorDialog")?.close();
 
     renderCharacters();
     renderMyCharacters();
-    renderFavorites();
-
     toast("Charakter gelöscht.");
   } catch (error) {
     console.error("NOIR Charakter löschen:", error);
@@ -3729,7 +3701,6 @@ bindProfile();
   updateAuthUI();
 renderCharacters();
 loadCommunityFeed();
-renderFavorites();
 renderChatList();
 renderProfile();
 renderPersonas();
