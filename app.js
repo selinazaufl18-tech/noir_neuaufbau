@@ -2923,6 +2923,12 @@ function addMessage(role, content) {
 
   chats[activeChatId] ||= [];
   chats[activeChatId].push(message);
+  const currentSession = chatSessions.find(session => String(session.id) === String(activeChatId));
+  if (currentSession) {
+    currentSession.updatedAt = message.created_at;
+    if (role === "assistant") currentSession.lastReadAt = new Date().toISOString();
+    saveSessions();
+  }
 
   if (role === "user" && activeCharacter) {
     void countRelationshipMessage(activeCharacter.local_id || activeCharacter.id);
@@ -2930,6 +2936,7 @@ function addMessage(role, content) {
 
   saveChats();
   renderMessages();
+  renderChatList();
 
   return message;
 }
@@ -3109,6 +3116,8 @@ async function openChat(characterId, sessionId = null) {
     toast("Cloud-Verlauf nicht erreichbar. Lokaler Chat wird geöffnet.");
   }
 
+  session.lastReadAt = new Date().toISOString();
+  saveSessions();
   $("chatAvatar").innerHTML = getCharacterAvatar(character);
   $("chatName").textContent = "LV 0 · Allein";
   $("chatStatus").textContent = "Beziehung wird geladen …";
@@ -3359,115 +3368,139 @@ async function renderChatNotifications() {
   });
 }
 
+function chatPreviewText(message) {
+  if (!message) return "Unterhaltung öffnen";
+  const content = String(message.content || "").replace(/\s+/g, " ").trim();
+  return message.role === "user" ? `Du: ${content}` : content;
+}
+
+function chatTimeLabel(value) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toDateString() === new Date().toDateString()
+    ? date.toLocaleTimeString("de-AT", { hour: "2-digit", minute: "2-digit" })
+    : date.toLocaleDateString("de-AT", { day: "2-digit", month: "2-digit" });
+}
+
+function isChatUnread(session, messages) {
+  const latest = (messages || []).filter(message => message.role === "assistant")
+    .sort((a, b) => new Date(a.created_at || 0) - new Date(b.created_at || 0)).at(-1);
+  return Boolean(latest && new Date(latest.created_at || 0).getTime() >
+    new Date(session.lastReadAt || session.createdAt || 0).getTime());
+}
+
+function switchChatSection(section) {
+  const notifications = section === "notifications";
+  $("chatPanel")?.classList.toggle("active", !notifications);
+  $("notificationsPanel")?.classList.toggle("active", notifications);
+  if ($("chatPanel")) $("chatPanel").hidden = notifications;
+  if ($("notificationsPanel")) $("notificationsPanel").hidden = !notifications;
+  $("chatTabButton")?.classList.toggle("active", !notifications);
+  $("notificationsTabButton")?.classList.toggle("active", notifications);
+  $("chatTabButton")?.setAttribute("aria-selected", String(!notifications));
+  $("notificationsTabButton")?.setAttribute("aria-selected", String(notifications));
+}
+
 function renderChatList() {
   const container = $("chatList");
   if (!container) return;
-
   container.replaceChildren();
-
   if (!chatSessions.length) {
-    container.innerHTML =
-      `<p class="empty-state">Deine Unterhaltungen erscheinen hier.</p>`;
+    container.innerHTML = `<p class="empty-state">Deine Unterhaltungen erscheinen hier.</p>`;
     return;
   }
 
-  chatSessions
-    .slice()
-    .sort((a, b) =>
-      String(b.updatedAt || b.createdAt || "").localeCompare(
-        String(a.updatedAt || a.createdAt || "")
-      )
-    )
-    .forEach((session) => {
-      const character =
-        getCharacterById(session.characterId);
+  chatSessions.slice().sort((a, b) => {
+    if (Boolean(a.pinned) !== Boolean(b.pinned)) return a.pinned ? -1 : 1;
+    return String(b.updatedAt || b.createdAt || "").localeCompare(String(a.updatedAt || a.createdAt || ""));
+  }).forEach(session => {
+    const character = getCharacterById(session.characterId);
+    const messages = chats[session.id] || [];
+    const latest = messages.slice().sort((a, b) =>
+      new Date(a.created_at || 0) - new Date(b.created_at || 0)).at(-1);
+    const item = document.createElement("article");
+    item.className = "chat-list-item";
 
-      const item = document.createElement("div");
-      item.className = "chat-list-item";
-
-      const title = document.createElement("button");
-      title.type = "button";
-      title.className = "chat-list-open";
-      title.textContent =
-        session.title || character?.name || "Chat";
-
-      title.addEventListener("click", () => {
-        openChat(session.characterId, session.id);
-      });
-
-      const rename = document.createElement("button");
-      rename.type = "button";
-      rename.textContent = "✎";
-      rename.title = "Chat umbenennen";
-
-      rename.addEventListener("click", async () => {
-        const newTitle = prompt(
-          "Neuer Chatname:",
-          session.title || character?.name || "Chat"
-        );
-
-        if (!newTitle?.trim()) return;
-
-        session.title = newTitle.trim();
-        session.updatedAt = new Date().toISOString();
-
-        if (session.cloudId && supabaseClient && noirUser) {
-          const { error } = await supabaseClient
-            .from("chats")
-            .update({ title: session.title })
-            .eq("id", session.cloudId)
-            .eq("user_id", noirUser.id);
-
-          if (error) {
-            toast("Chatname konnte nicht synchronisiert werden.");
-          }
-        }
-
-        saveSessions();
-        renderChatList();
-      });
-
-      const remove = document.createElement("button");
-      remove.type = "button";
-      remove.textContent = "🗑";
-      remove.title = "Chat löschen";
-
-      remove.addEventListener("click", async () => {
-        if (!confirm("Diesen Chat wirklich löschen?")) return;
-
-        if (session.cloudId && supabaseClient && noirUser) {
-          const { error } = await supabaseClient
-            .from("chats")
-            .delete()
-            .eq("id", session.cloudId)
-            .eq("user_id", noirUser.id);
-
-          if (error) {
-            toast("Chat konnte nicht gelöscht werden.");
-            return;
-          }
-        }
-
-        chatSessions = chatSessions.filter(
-          (entry) => entry.id !== session.id
-        );
-
-        delete chats[session.id];
-
-        if (activeChatId === session.id) {
-          activeChatId = null;
-          activeCharacter = null;
-          showView("chatsView");
-        }
-
-        saveSessions();
-        saveChats();
-        renderChatList();
-      });
-
-      item.append(title, rename, remove);
-      container.appendChild(item);
+    const actions = document.createElement("div");
+    actions.className = "chat-list-actions";
+    const pin = document.createElement("button");
+    pin.type = "button";
+    pin.className = "chat-action-pin";
+    pin.textContent = session.pinned ? "Lösen" : "Anpinnen";
+    pin.addEventListener("click", () => {
+      session.pinned = !session.pinned;
+      saveSessions();
+      renderChatList();
     });
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "chat-action-delete";
+    remove.textContent = "Löschen";
+    remove.addEventListener("click", async () => {
+      if (!confirm("Diesen Chat wirklich löschen?")) return;
+      if (session.cloudId && supabaseClient && noirUser) {
+        const { error } = await supabaseClient.from("chats").delete()
+          .eq("id", session.cloudId).eq("user_id", noirUser.id);
+        if (error) { toast("Chat konnte nicht gelöscht werden."); return; }
+      }
+      chatSessions = chatSessions.filter(entry => entry.id !== session.id);
+      delete chats[session.id];
+      if (activeChatId === session.id) { activeChatId = null; activeCharacter = null; }
+      saveSessions(); saveChats(); renderChatList();
+    });
+    actions.append(pin, remove);
+
+    const content = document.createElement("div");
+    content.className = "chat-list-content";
+    const open = document.createElement("button");
+    open.type = "button";
+    open.className = "chat-list-open";
+    const avatar = document.createElement("span");
+    avatar.className = "chat-list-avatar";
+    avatar.innerHTML = getCharacterAvatar(character || { name: session.characterName, avatar: "✨" });
+    const image = avatar.querySelector("img");
+    if (image) image.addEventListener("error", () => { avatar.textContent = character?.avatar || "✨"; }, { once: true });
+
+    const details = document.createElement("span");
+    details.className = "chat-list-details";
+    const name = document.createElement("strong");
+    name.textContent = session.title || character?.name || session.characterName || "Chat";
+    const preview = document.createElement("small");
+    preview.textContent = chatPreviewText(latest);
+    details.append(name, preview);
+
+    const meta = document.createElement("span");
+    meta.className = "chat-list-meta";
+    const time = document.createElement("time");
+    time.textContent = chatTimeLabel(latest?.created_at || session.updatedAt || session.createdAt);
+    const dot = document.createElement("span");
+    dot.className = "chat-unread-dot";
+    dot.hidden = !isChatUnread(session, messages);
+    dot.setAttribute("aria-label", dot.hidden ? "" : "Ungelesene Nachricht");
+    meta.append(time, dot);
+    open.append(avatar, details, meta);
+    open.addEventListener("click", () => openChat(session.characterId, session.id));
+    content.appendChild(open);
+    item.append(actions, content);
+
+    let startPoint = null;
+    item.addEventListener("pointerdown", event => {
+      if (!event.target.closest("button")) startPoint = { x: event.clientX, y: event.clientY };
+    });
+    item.addEventListener("pointerup", event => {
+      if (!startPoint) return;
+      const dx = event.clientX - startPoint.x;
+      const dy = event.clientY - startPoint.y;
+      startPoint = null;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+        item.dataset.suppressClick = "true";
+        item.classList.toggle("swiped", dx < 0);
+      }
+    });
+    item.addEventListener("pointercancel", () => { startPoint = null; });
+    container.appendChild(item);
+  });
 }
 
 /* ---------- 37. NEUEN CHAT STARTEN ---------- */
@@ -3682,6 +3715,15 @@ function bindNavigation() {
   $("chatSettingsBtn")?.addEventListener("click", () => {
     renderChatSettings();
     $("chatSettingsDialog")?.showModal();
+  });
+
+  document.querySelectorAll("[data-chat-tab]").forEach(button => {
+    button.addEventListener("click", () => switchChatSection(button.dataset.chatTab));
+  });
+  document.addEventListener("click", event => {
+    if (!event.target.closest(".chat-list-item")) {
+      document.querySelectorAll(".chat-list-item.swiped").forEach(item => item.classList.remove("swiped"));
+    }
   });
 
   $("newChatBtn")?.addEventListener("click", startNewChat);
