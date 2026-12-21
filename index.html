@@ -225,6 +225,18 @@
         </div>
 
         <div id="profileContent"></div>
+        
+<div class="persona-section">
+  <div class="section-heading">
+    <h2>Meine Personas</h2>
+    <button type="button" id="createPersonaBtn">
+      ＋ Persona erstellen
+    </button>
+  </div>
+
+  <div id="personaGrid" class="character-grid"></div>
+</div>
+
       </div>
 
       <div class="section-heading">
@@ -476,6 +488,81 @@
       <button type="button" id="deleteMemoryBtn" class="danger-btn">Löschen</button>
     </div>
   </dialog>
+  
+<dialog id="personaDialog">
+  <div class="dialog-content">
+    <button type="button" class="close" id="closePersonaBtn">×</button>
+
+    <h2 id="personaDialogTitle">Persona erstellen</h2>
+
+    <input type="hidden" id="personaId">
+
+    <div class="setting-group">
+      <label for="personaName">Name</label>
+      <input id="personaName" type="text" maxlength="60"
+        placeholder="Name deiner Persona">
+    </div>
+
+    <div class="setting-group">
+      <label for="personaGender">Geschlecht</label>
+      <select id="personaGender">
+        <option value="">Bitte auswählen</option>
+        <option value="Weiblich">Weiblich</option>
+        <option value="Männlich">Männlich</option>
+        <option value="Divers">Divers</option>
+        <option value="Keine Angabe">Keine Angabe</option>
+      </select>
+    </div>
+
+    <div class="setting-group">
+      <label for="personaAge">Alter</label>
+      <input id="personaAge" type="number" min="1" max="120"
+        placeholder="Alter">
+    </div>
+
+    <div class="setting-group">
+      <label for="personaDescription">Persönlichkeit</label>
+      <textarea id="personaDescription"
+        placeholder="Wie ist deine Persona?"></textarea>
+    </div>
+
+    <div class="setting-group">
+      <label for="personaLikes">Das mag ich</label>
+      <textarea id="personaLikes"
+        placeholder="Vorlieben und Interessen"></textarea>
+    </div>
+
+    <div class="setting-group">
+      <label for="personaDislikes">Das mag ich nicht</label>
+      <textarea id="personaDislikes"
+        placeholder="Abneigungen"></textarea>
+    </div>
+
+    <div class="setting-group">
+      <label for="personaAppearance">Aussehen</label>
+      <textarea id="personaAppearance"
+        placeholder="Beschreibe dein Aussehen"></textarea>
+    </div>
+
+    <div class="setting-group">
+      <label for="personaRelationship">
+        Was bin ich für den Charakter?
+      </label>
+      <input id="personaRelationship" type="text" maxlength="100"
+        placeholder="z. B. Partnerin, Freundin, Fremde, Rivalin">
+    </div>
+
+    <button type="button" id="savePersonaBtn" class="primary-btn">
+      Persona speichern
+    </button>
+
+    <button type="button" id="deletePersonaBtn" class="danger-btn"
+      hidden>
+      Persona löschen
+    </button>
+  </div>
+</dialog>
+
 
   <div id="toast" role="status"></div>
 
