@@ -1278,12 +1278,17 @@ async function openChat(character, sessionId = null) {
 
   activeChatId = session.id;
 
-  const title = $("chatCharacterName");
-  if (title) title.textContent = character.name;
+  const title = $("chatCharacterName") || $("chatName");
 
-  const subtitle = $("chatCharacterCategory");
-  if (subtitle) subtitle.textContent = character.category || "";
+if (title) {
+  title.textContent = character.name;
+}
 
+const subtitle = $("chatCharacterCategory") || $("chatStatus");
+
+if (subtitle) {
+  subtitle.textContent = character.category || "Online";
+}
   const avatar = $("chatAvatar");
   if (avatar) {
     avatar.textContent = character.image ? "" : character.name.charAt(0);
