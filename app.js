@@ -1822,7 +1822,33 @@ async function renderProfile() {
         ${characters.filter(item => item.owner_id === noirUser.id).length}
       </p>
     </div>
+    <section class="noir-inbox"><h3>Nachrichten vom NOIR-Team</h3><div id="noirInboxList">Nachrichten werden geladen …</div></section>
   `;
+
+  const inbox = $("noirInboxList");
+  if (inbox) {
+    const { data: inboxMessages, error: inboxError } = await supabaseClient
+      .from("noir_admin_messages")
+      .select("body, created_at")
+      .eq("recipient_user_id", noirUser.id)
+      .order("created_at", { ascending: false });
+    inbox.replaceChildren();
+    if (inboxError) {
+      inbox.textContent = "Postfach ist noch nicht eingerichtet.";
+    } else if (!inboxMessages?.length) {
+      inbox.textContent = "Du hast noch keine Nachrichten.";
+    } else {
+      inboxMessages.forEach(message => {
+        const article = document.createElement("article");
+        const body = document.createElement("p");
+        body.textContent = message.body;
+        const date = document.createElement("small");
+        date.textContent = new Date(message.created_at).toLocaleString("de-DE");
+        article.append(body, date);
+        inbox.appendChild(article);
+      });
+    }
+  }
 
   renderMyCharacters();
 }
