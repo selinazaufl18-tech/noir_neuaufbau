@@ -948,11 +948,13 @@ $("createStoryBtn")?.addEventListener("click", () => {
 
   if (dialog) {
     dialog.showModal();
-  } else {
+    } else {
     alert("Story-Dialog wurde nicht gefunden!");
   }
 });
 
+// bindEditor() schließen
+}
 
 /* ---------- 22. AUTHENTIFIZIERUNG ---------- */
 
