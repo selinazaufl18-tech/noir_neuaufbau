@@ -1036,10 +1036,11 @@ button,
 /* NOIR AI – AUTOMATISCH WACHSENDES EINGABEFELD */
 
 #chatView #messageInput {
-  height: auto;
+  height: 48px;
   min-height: 48px;
   max-height: 120px;
-  overflow-y: auto;
+  overflow-y: hidden;
   resize: none;
   line-height: 1.5;
+  box-sizing: border-box;
 }
