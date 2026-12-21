@@ -507,24 +507,20 @@ function createCharacterCard(character) {
   const isFavorite = favorites.includes(characterId);
   const image = getCharacterImage(character);
 
-  card.innerHTML = `
+ card.innerHTML = `
   <div class="character-image">
-  ${
-    image
-      ? `<img src="${escapeHTML(image)}"
-             alt="${escapeHTML(getCharacterName(character))}"
-             loading="lazy">`
-      : `<span>${escapeHTML(character.avatar || "✨")}</span>`
-  }
-</div>
+    ${
+      image
+        ? `<img src="${escapeHTML(image)}"
+               alt="${escapeHTML(getCharacterName(character))}"
+               loading="lazy">`
+        : `<span>${escapeHTML(character.avatar || "✨")}</span>`
+    }
+  </div>
 
-<div class="character-info">
-  <div class="character-info-header">
-    <div>
-      <h3>${escapeHTML(getCharacterName(character))}</h3>
-      <p>${escapeHTML(character.category || "Eigene")}</p>
-    </div>
-
+  <div class="character-info">
+    <h3>${escapeHTML(getCharacterName(character))}</h3>
+    <p>${escapeHTML(character.category || "Eigene")}</p>
     <button
       type="button"
       class="favorite-btn ${isFavorite ? "active" : ""}"
@@ -532,8 +528,7 @@ function createCharacterCard(character) {
       data-favorite-id="${escapeHTML(characterId)}"
     >${isFavorite ? "♥" : "♡"}</button>
   </div>
-</div>
-  `;
+`;
 
   card.addEventListener("click", (event) => {
     if (event.target.closest(".favorite-btn")) return;
