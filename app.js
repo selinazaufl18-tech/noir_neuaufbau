@@ -3243,7 +3243,15 @@ function translateInterface(root = document.body) {
   document.documentElement.dataset.noirOriginalTitle = originalPageTitle;
   const addPending = (source, target) => {
     const trimmed = String(source || "").trim();
-    if (!trimmed) return;\n    if (trimmed.length > 1200) {\n      // Lange UI-Absätze in sichere Teilstücke zerlegen, damit auch lange Beschreibungen erfasst werden.\n      for (let offset = 0; offset < trimmed.length; offset += 1100) {\n        const part = trimmed.slice(offset, offset + 1100);\n        addPending(part, target);\n      }\n      return;\n    }
+    if (!trimmed) return;
+    if (trimmed.length > 1200) {
+      // Lange UI-Absätze in sichere Teilstücke zerlegen, damit auch lange Beschreibungen erfasst werden.
+      for (let offset = 0; offset < trimmed.length; offset += 1100) {
+        const part = trimmed.slice(offset, offset + 1100);
+        addPending(part, target);
+      }
+      return;
+    }
 
     const cacheKey = lang + "|" + trimmed;
     if (typeof noirTranslationCache[cacheKey] === "string") {
@@ -3349,13 +3357,24 @@ function translateInterface(root = document.body) {
     // Alle sichtbaren UI-Texte verarbeiten; in kleinen Batches bleiben
     // auch umfangreiche Erstellungsformulare innerhalb der API-Grenzen.
     const entries = Array.from(pending.entries());
-    const batchSize = 30;
+    const batches = [];
+    let currentBatch = [];
+    let currentChars = 0;
+    for (const entry of entries) {
+      const size = entry[0].length;
+      if (currentBatch.length >= 30 || (currentBatch.length && currentChars + size > 12000)) {
+        batches.push(currentBatch);
+        currentBatch = [];
+        currentChars = 0;
+      }
+      currentBatch.push(entry);
+      currentChars += size;
+    }
+    if (currentBatch.length) batches.push(currentBatch);
 
     try {
-      for (let offset = 0; offset < entries.length; offset += batchSize) {
+      for (const batch of batches) {
         if (!noirUser || !supabaseClient) break;
-
-        const batch = entries.slice(offset, offset + batchSize);
         const { data, error } = await supabaseClient.functions.invoke("noir-translate", {
           body: {
             texts: batch.map(([source]) => source),
