@@ -4967,11 +4967,30 @@ function bindNavigation() {
         $("chatAvatar").innerHTML = getCharacterAvatar(activeCharacter);
         $("chatName").textContent = restored.name;
         if ($("messageInput")) $("messageInput").value = "";
+
+        // Nach dem Zurücksetzen zuerst die Charaktervorstellung, danach die Eröffnung anzeigen.
+        const introParts = [
+          restored.introduction?.trim(),
+          restored.description?.trim(),
+          restored.background?.trim()
+        ].filter(Boolean);
+        const characterIntroduction = introParts.length
+          ? introParts.join("\n\n")
+          : [restored.name, restored.age ? "Alter: " + restored.age : "", restored.personality ? "Persönlichkeit: " + restored.personality : ""].filter(Boolean).join("\n");
+        if (characterIntroduction) {
+          const introMessage = addMessage("assistant", characterIntroduction);
+          if (introMessage) await safelySaveCloudMessage(session, introMessage);
+        }
+        const openingMessage = restored.greeting?.trim();
+        if (openingMessage) {
+          const greetingMessage = addMessage("assistant", openingMessage);
+          if (greetingMessage) await safelySaveCloudMessage(session, greetingMessage);
+        }
         renderMessages();
         renderChatList();
         $("restoreCharacterConfirmDialog")?.close();
         $("chatSettingsDialog")?.close();
-        toast("Ursprünglicher Charakter wiederhergestellt. Der Chatverlauf wurde gelöscht.");
+        toast("Ursprünglicher Charakter wiederhergestellt. Vorstellung und Eröffnung wurden neu angezeigt.");
       } catch (error) {
         console.error("NOIR: Charakter-Reset fehlgeschlagen:", error);
         toast("Zurücksetzen fehlgeschlagen: " + (error?.message || "Unbekannter Fehler"));
