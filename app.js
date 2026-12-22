@@ -532,6 +532,114 @@ let authInitialized = false;
 let authListenerInitialized = false;
 let authGateActive = false;
 
+const NOIR_PRIVACY_VERSION = "2026-12-22.1";
+let privacyGateActive = false;
+
+async function hasCurrentPrivacyAcceptance() {
+  if (!noirUser || !supabaseClient) return false;
+  const { data, error } = await supabaseClient
+    .from("noir_privacy_acceptances")
+    .select("id")
+    .eq("user_id", noirUser.id)
+    .eq("policy_version", NOIR_PRIVACY_VERSION)
+    .maybeSingle();
+  if (error) {
+    console.error("NOIR Datenschutzstatus:", error);
+    const status = $("privacyStatus");
+    if (status) status.textContent = "Dein Datenschutzstatus konnte nicht geprüft werden. Bitte versuche es erneut oder melde dich später wieder an.";
+    return false;
+  }
+  return Boolean(data);
+}
+
+function showPrivacyGate() {
+  privacyGateActive = true;
+  $("app")?.classList.add("privacy-locked");
+  document.body.classList.add("privacy-required");
+  const close = $("closePrivacyBtn");
+  const signout = $("privacySignOutBtn");
+  const checkbox = $("privacyAcknowledgement");
+  const accept = $("acceptPrivacyBtn");
+  if (close) close.hidden = true;
+  if (signout) signout.hidden = false;
+  if (checkbox) checkbox.checked = false;
+  if (accept) {
+    accept.disabled = true;
+    accept.textContent = "Datenschutzhinweise bestätigen";
+  }
+  const dialog = $("privacyDialog");
+  if (dialog && !dialog.open) dialog.showModal();
+}
+
+function openPrivacyInformation() {
+  const checkbox = $("privacyAcknowledgement");
+  const accept = $("acceptPrivacyBtn");
+  const close = $("closePrivacyBtn");
+  const signout = $("privacySignOutBtn");
+  if (checkbox) checkbox.checked = true;
+  if (accept) {
+    accept.disabled = false;
+    accept.textContent = "Schließen";
+  }
+  if (close) close.hidden = false;
+  if (signout) signout.hidden = true;
+  $("privacyDialog")?.showModal();
+}
+
+async function savePrivacyAcceptance() {
+  if (!noirUser || !supabaseClient) {
+    toast("Bitte melde dich zuerst an.");
+    return false;
+  }
+  const button = $("acceptPrivacyBtn");
+  if (button) {
+    button.disabled = true;
+    button.textContent = "Wird gespeichert …";
+  }
+  const { error } = await supabaseClient
+    .from("noir_privacy_acceptances")
+    .insert({
+      user_id: noirUser.id,
+      policy_version: NOIR_PRIVACY_VERSION
+    });
+  if (error) {
+    console.error("NOIR Datenschutzbestätigung:", error);
+    if (button) {
+      button.disabled = false;
+      button.textContent = "Erneut versuchen";
+    }
+    const status = $("privacyStatus");
+    if (status) status.textContent = "Die Bestätigung konnte nicht gespeichert werden. Bitte prüfe die Supabase-Datenbankmigration und versuche es erneut.";
+    return false;
+  }
+  return true;
+}
+
+function bindPrivacyDialog() {
+  $("privacyAcknowledgement")?.addEventListener("change", (event) => {
+    const button = $("acceptPrivacyBtn");
+    if (button && privacyGateActive) button.disabled = !event.target.checked;
+  });
+  $("closePrivacyBtn")?.addEventListener("click", () => {
+    if (!privacyGateActive) $("privacyDialog")?.close();
+  });
+  $("acceptPrivacyBtn")?.addEventListener("click", async () => {
+    if (privacyGateActive) {
+      if (!$("privacyAcknowledgement")?.checked) return;
+      const saved = await savePrivacyAcceptance();
+      if (!saved) return;
+      privacyGateActive = false;
+      $("app")?.classList.remove("privacy-locked");
+      document.body.classList.remove("privacy-required");
+      $("privacyDialog")?.close();
+      await afterLogin();
+    } else {
+      $("privacyDialog")?.close();
+    }
+  });
+  $("privacySignOutBtn")?.addEventListener("click", signOut);
+}
+
 function lockAppForAuth() {
   if (noirUser) return;
   authGateActive = true;
@@ -1811,9 +1919,18 @@ function subscribeToNotificationUpdates() {
 
 async function afterLogin() {
   updateAuthUI();
+  const accepted = await hasCurrentPrivacyAcceptance();
+  if (!accepted) {
+    showPrivacyGate();
+    return;
+  }
+
+  privacyGateActive = false;
+  document.body.classList.remove("privacy-required");
+  $("app")?.classList.remove("privacy-locked");
+
   await refreshNoirAdminStatus();
   await renderAdminPanel();
-
   await loadDefaultCharactersFromCloud();
   await loadCloudCharacters();
   await loadCloudChats();
@@ -1925,6 +2042,10 @@ async function signOut() {
 
   noirUser = null;
   isNoirAdmin = false;
+  privacyGateActive = false;
+  $("privacyDialog")?.close();
+  $("app")?.classList.remove("privacy-locked");
+  document.body.classList.remove("privacy-required");
 
   updateAuthUI();
   renderCharacters();
@@ -2981,6 +3102,12 @@ function renderGlobalSettings() {
   const languageSelect=$("noirLanguage");
   if(languageSelect){languageSelect.value=activeLanguage;languageSelect.addEventListener("change",event=>{activeLanguage=event.target.value;saveJSON("noir_language",activeLanguage);location.reload();});}
   renderAdminPanel();
+
+  const privacySection = document.createElement("section");
+  privacySection.className = "privacy-settings-section";
+  privacySection.innerHTML = '<h3>Datenschutz</h3><p>Sieh dir die aktuellen Datenschutzhinweise an und informiere dich über gespeicherte Daten und deine Rechte.</p><div class="privacy-settings-actions"><a href="./datenschutz.html" target="_blank" rel="noopener noreferrer">Datenschutzhinweise öffnen</a><button type="button" id="openPrivacyInfoBtn" class="secondary-btn">Datenschutzbestätigung ansehen</button></div>';
+  container.appendChild(privacySection);
+  $("openPrivacyInfoBtn")?.addEventListener("click", openPrivacyInformation);
 
   $("globalResponseLength").value =
     globalSettings.responseLength || "normal";
@@ -4783,6 +4910,7 @@ async function initializeNoir() {
 
  bindNavigation();
 bindDialogs();
+bindPrivacyDialog();
 bindEditor();
 bindProfile();
    bindPersonaEditor();
