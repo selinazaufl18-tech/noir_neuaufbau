@@ -3962,6 +3962,46 @@ function renderMessages() {
 
   container.replaceChildren();
 
+  // Transparenzhinweis bleibt beim Scrollen oben im Chat sichtbar.
+  const notice = document.createElement("div");
+  notice.className = "chat-ai-disclosure";
+  notice.setAttribute("role", "note");
+  notice.textContent = "Hinweis: Antworten werden von einer KI generiert. Alle dargestellten Charaktere sind erwachsene Personen ab 18 Jahren.";
+  container.appendChild(notice);
+
+  // Die ausführliche Charakterbeschreibung ist eine eigene, einklappbare Blase rechts.
+  if (activeCharacter) {
+    const descriptionParts = [
+      activeCharacter.introduction?.trim(),
+      activeCharacter.description?.trim(),
+      activeCharacter.background?.trim(),
+      activeCharacter.personality ? "Persönlichkeit: " + activeCharacter.personality : "",
+      activeCharacter.age ? "Alter: " + activeCharacter.age : ""
+    ].filter(Boolean);
+    const descriptionText = [...new Set(descriptionParts)].join("\n\n");
+    if (descriptionText) {
+      const wrapper = document.createElement("div");
+      wrapper.className = "message character-description-message user-message";
+      const toggle = document.createElement("button");
+      toggle.type = "button";
+      toggle.className = "character-description-toggle";
+      toggle.setAttribute("aria-expanded", "false");
+      toggle.textContent = "Charakterbeschreibung anzeigen ▾";
+      const details = document.createElement("div");
+      details.className = "character-description-text";
+      details.hidden = true;
+      details.textContent = descriptionText;
+      toggle.addEventListener("click", () => {
+        const expanded = toggle.getAttribute("aria-expanded") === "true";
+        toggle.setAttribute("aria-expanded", String(!expanded));
+        details.hidden = expanded;
+        toggle.textContent = expanded ? "Charakterbeschreibung anzeigen ▾" : "Charakterbeschreibung schließen ▴";
+      });
+      wrapper.append(toggle, details);
+      container.appendChild(wrapper);
+    }
+  }
+
   const messages = getActiveMessages();
 
   messages.forEach((message) => {
@@ -4968,19 +5008,8 @@ function bindNavigation() {
         $("chatName").textContent = restored.name;
         if ($("messageInput")) $("messageInput").value = "";
 
-        // Nach dem Zurücksetzen zuerst die Charaktervorstellung, danach die Eröffnung anzeigen.
-        const introParts = [
-          restored.introduction?.trim(),
-          restored.description?.trim(),
-          restored.background?.trim()
-        ].filter(Boolean);
-        const characterIntroduction = introParts.length
-          ? introParts.join("\n\n")
-          : [restored.name, restored.age ? "Alter: " + restored.age : "", restored.personality ? "Persönlichkeit: " + restored.personality : ""].filter(Boolean).join("\n");
-        if (characterIntroduction) {
-          const introMessage = addMessage("assistant", characterIntroduction);
-          if (introMessage) await safelySaveCloudMessage(session, introMessage);
-        }
+        // Die Vorstellung erscheint als einklappbare rechte Info-Blase;
+        // die eigentliche Eröffnung bleibt die erste linke Charakter-Nachricht.
         const openingMessage = restored.greeting?.trim();
         if (openingMessage) {
           const greetingMessage = addMessage("assistant", openingMessage);
