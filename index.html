@@ -199,29 +199,18 @@
 
 
         <section class="noir-wallet-card" aria-label="NOIR Coin-Guthaben">
-          <div class="noir-wallet-heading"><span class="eyebrow">MEIN GUTHABEN</span><span class="noir-wallet-mark">✦ NOIR</span></div>
-          <div class="noir-wallet-tiles">
-            <div class="noir-wallet-tile noir-wallet-primary">
-              <span class="noir-wallet-icon">✧</span>
-              <span class="noir-wallet-label">NOIR Coins</span>
-              <strong id="noirWalletBalance">— ✦</strong>
-              <small>Dein verfügbares Guthaben</small>
-            </div>
-            <div class="noir-wallet-tile">
-              <span class="noir-wallet-icon">☾</span>
-              <span class="noir-wallet-label">KI-Antworten</span>
-              <strong>ab 2 ✦</strong>
-              <small>Je nach gewähltem Modell</small>
-            </div>
-            <div class="noir-wallet-tile noir-wallet-shop">
-              <span class="noir-wallet-icon">＋</span>
-              <span class="noir-wallet-label">NOIR Shop</span>
-              <strong>Bald verfügbar</strong>
-              <small>Coin-Pakete und Extras</small>
-            </div>
+          <button type="button" class="noir-wallet-tile noir-wallet-primary noir-wallet-open" id="openWalletBtn">
+            <span class="noir-wallet-icon">✧</span>
+            <span class="noir-wallet-label">NOIR COINS · GUTHABEN ANSEHEN</span>
+            <strong id="noirWalletBalance">— ✦</strong>
+            <small>Guthaben und Transaktionen öffnen ›</small>
+          </button>
+          <div class="noir-wallet-tile noir-wallet-shop">
+            <span class="noir-wallet-icon">＋</span>
+            <span class="noir-wallet-label">NOIR SHOP</span>
+            <strong>Bald verfügbar</strong>
+            <small>Coin-Pakete und Extras</small>
           </div>
-          <p class="noir-wallet-note">Jedes neue Konto startet mit 100 Coins. Coins werden nur bei einer erfolgreichen KI-Antwort abgezogen.</p>
-          <div class="noir-coin-history"><strong>Letzte Coin-Bewegungen</strong><div id="noirCoinHistory">Noch keine Coin-Bewegungen.</div></div>
         </section>
 
         <div class="profile-stats">
@@ -245,6 +234,29 @@
       </div>
 
       <div id="myProfileCharacters" class="character-grid"></div></section>
+
+    <!-- MEIN GUTHABEN -->
+    <section id="walletView" class="view noir-wallet-page">
+      <header class="noir-wallet-page-header">
+        <button type="button" id="walletBackBtn" aria-label="Zurück zum Profil">←</button>
+        <h1>Mein <span>Guthaben</span></h1>
+        <span class="noir-wallet-page-mark">✦ NOIR</span>
+      </header>
+      <section class="noir-balance-hero">
+        <div class="noir-balance-art" aria-hidden="true">✧</div>
+        <p>NOIR COINS</p>
+        <strong id="noirWalletPageBalance">— ✦</strong>
+        <small>Dein aktuelles Guthaben</small>
+      </section>
+      <section class="noir-wallet-transactions">
+        <div class="noir-wallet-transactions-heading">
+          <div><span class="eyebrow">DEIN KONTO</span><h2>Transaktionsverlauf</h2></div>
+          <span class="noir-wallet-count" id="noirTransactionCount">0 Buchungen</span>
+        </div>
+        <div id="noirWalletTransactions" class="noir-wallet-transaction-list">Transaktionen werden geladen …</div>
+      </section>
+      <p class="noir-wallet-page-note">Dein Guthaben wird nur bei erfolgreichen KI-Antworten belastet. Coin-Käufe und Boni werden hier ebenfalls mit Datum und Uhrzeit angezeigt.</p>
+    </section>
 
     <!-- CHAT -->
     <section id="chatView" class="view">
