@@ -3167,7 +3167,7 @@ for (const [language, entries] of Object.entries(COMMON_UI_TRANSLATIONS)) {
 }
 
 
-// Aktive, bedarfsgesteuerte Übersetzung mit Supabase noir-translate (ohne MutationObserver).
+// Vollständige automatische Übersetzung aller sichtbaren App-Texte mit Supabase noir-translate.
 let activeLanguage = loadJSON("noir_language", "auto") || "auto";
 if (activeLanguage !== "auto" && !SUPPORTED_LANGUAGES.includes(activeLanguage)) activeLanguage = "auto";
 function getActiveTranslationLanguage() {
@@ -3182,16 +3182,14 @@ function getActiveTranslationLanguage() {
 const noirTranslationOriginals = new WeakMap();
 const noirTranslationOutputs = new WeakMap();
 const noirTranslationAttributeOriginals = new WeakMap();
-const noirTranslationCacheKey = "noir_ui_translation_cache_v2";
+const noirTranslationCacheKey = "noir_ui_translation_cache_v3";
 let noirTranslationCache = loadJSON(noirTranslationCacheKey, {}) || {};
 let noirTranslationRun = false;
 let noirTranslationRescanRequested = false;
 let noirTranslationClickTimer = null;
 const NOIR_TRANSLATION_SKIP = [
   "script","style","noscript","code","pre","svg","textarea","input",
-  "[contenteditable='true']","[data-no-translate]",
-  ".chat-message",".message-content",".character-card",".character-description",
-  ".profile-bio",".user-content"
+  "[contenteditable='true']","[data-no-translate]"
 ].join(",");
 function getTranslationEntry(source, dictionary) {
   const key = String(source ?? "").trim();
