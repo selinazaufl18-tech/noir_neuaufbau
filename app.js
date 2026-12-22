@@ -1,3 +1,49 @@
+/* ---------- NOIR START-DIAGNOSE ---------- */
+(function installNoirBootDiagnostics() {
+  function showBootProblem(message) {
+    try {
+      let panel = document.getElementById("noirBootProblem");
+      if (!panel) {
+        panel = document.createElement("section");
+        panel.id = "noirBootProblem";
+        panel.style.cssText = "position:fixed;z-index:2147483647;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:14px;padding:28px;background:#09070f;color:#f7f2ff;font:15px/1.6 system-ui;text-align:center";
+        const heading = document.createElement("h1");
+        heading.textContent = "NOIR AI konnte nicht starten";
+        heading.style.cssText = "margin:0;color:#d6bdff;font-size:25px";
+        const detail = document.createElement("p");
+        detail.id = "noirBootProblemDetail";
+        detail.style.cssText = "max-width:680px;margin:0;color:#c9bdd8;overflow-wrap:anywhere";
+        const hint = document.createElement("p");
+        hint.textContent = "Bitte sende einen Screenshot dieser Meldung. Du musst dafür keine Entwicklertools öffnen.";
+        hint.style.cssText = "max-width:620px;color:#a69bb7";
+        const button = document.createElement("button");
+        button.textContent = "NOIR neu laden";
+        button.style.cssText = "padding:13px 22px;border:0;border-radius:12px;background:#b58aff;color:#170f22;font-weight:700";
+        button.addEventListener("click", () => location.reload());
+        panel.append(heading, detail, hint, button);
+        document.body.appendChild(panel);
+      }
+      const detail = document.getElementById("noirBootProblemDetail");
+      if (detail) detail.textContent = String(message || "Unbekannter Startfehler").slice(0, 900);
+    } catch (diagnosticError) {
+      console.error("NOIR Diagnoseanzeige fehlgeschlagen:", diagnosticError);
+    }
+  }
+  window.__noirShowBootProblem = showBootProblem;
+  window.addEventListener("error", event => {
+    showBootProblem(event.message || event.error?.message || "Ein Skriptfehler ist aufgetreten.");
+  });
+  window.addEventListener("unhandledrejection", event => {
+    showBootProblem(event.reason?.message || String(event.reason || "Ein Hintergrundfehler ist aufgetreten."));
+  });
+  window.setTimeout(() => {
+    if (!window.__NOIR_APP_READY) {
+      showBootProblem("Der Startvorgang wurde nicht abgeschlossen. Bitte sende einen Screenshot dieser Meldung.");
+    }
+  }, 15000);
+})();
+/* ---------- ENDE START-DIAGNOSE ---------- */
+
 
 /* =========================================================
    NOIR AI – NEUE APP.JS
@@ -5585,6 +5631,7 @@ renderGlobalSettings();
     : "homeView";
   showView(startView);
 
+  window.__NOIR_APP_READY = true;
   console.log("NOIR AI erfolgreich initialisiert.");
 }
 
