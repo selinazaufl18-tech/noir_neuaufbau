@@ -27,11 +27,22 @@ function safeJSON(value, fallback) {
 }
 
 function loadJSON(key, fallback) {
-  return safeJSON(localStorage.getItem(key), fallback);
+  try {
+    return safeJSON(window.localStorage.getItem(key), fallback);
+  } catch (error) {
+    console.warn("NOIR: Lokaler Speicher ist nicht verfügbar:", error);
+    return fallback;
+  }
 }
 
 function saveJSON(key, value) {
-  localStorage.setItem(key, JSON.stringify(value));
+  try {
+    window.localStorage.setItem(key, JSON.stringify(value));
+    return true;
+  } catch (error) {
+    console.warn("NOIR: Daten konnten lokal nicht gespeichert werden:", error);
+    return false;
+  }
 }
 
 function makeId() {
@@ -2136,10 +2147,25 @@ async function initializeAuth() {
     return;
   }
 
-  const { data, error } = await supabaseClient.auth.getSession();
-
-  if (error) {
-    console.error("NOIR Auth:", error);
+  let data = null;
+  try {
+    // Ein hängender Auth-Aufruf darf den App-Start nicht dauerhaft blockieren.
+    const sessionResult = await Promise.race([
+      supabaseClient.auth.getSession(),
+      new Promise((_, reject) =>
+        setTimeout(() => reject(new Error("Zeitüberschreitung beim Prüfen der Anmeldung")), 7000)
+      )
+    ]);
+    data = sessionResult?.data || null;
+    if (sessionResult?.error) {
+      console.error("NOIR Auth:", sessionResult.error);
+    }
+  } catch (error) {
+    console.error("NOIR Auth-Start:", error);
+    noirUser = null;
+    updateAuthUI();
+    showMandatoryAuthGate();
+    return;
   }
 
   noirUser = data?.session?.user || null;
