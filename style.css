@@ -2208,3 +2208,55 @@ body.privacy-required { overflow: hidden; }
 .restore-confirm-actions button{min-height:42px;padding:10px 16px;border-radius:10px;cursor:pointer}
 .restore-confirm-actions .danger-btn{background:#a83252;color:#fff;border:1px solid #c34a69}
 .restore-confirm-actions button:disabled{opacity:.6;cursor:wait}
+
+
+/* NOIR Chat: KI-Hinweis und einklappbare Charakterbeschreibung */
+#chatView .chat-ai-disclosure {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  align-self: stretch;
+  width: 100%;
+  margin: -18px -13px 2px;
+  padding: 9px 13px;
+  border-bottom: 1px solid rgba(181,138,255,.22);
+  background: rgba(20,19,26,.96);
+  color: #c9bddb;
+  font-size: 11px;
+  line-height: 1.45;
+  text-align: center;
+  backdrop-filter: blur(12px);
+}
+#chatView .character-description-message {
+  align-self: flex-end;
+  max-width: min(85%, 520px);
+  padding: 10px 13px;
+  border-bottom-right-radius: 5px;
+  background: rgba(112,69,165,.24);
+  border-color: rgba(181,138,255,.35);
+  color: #eee8f8;
+}
+#chatView .character-description-toggle {
+  border: 0;
+  padding: 2px 0;
+  background: transparent;
+  color: #e5d2ff;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+#chatView .character-description-text {
+  max-width: 100%;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(220,190,255,.2);
+  color: #eee8f8;
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#chatView .character-description-text[hidden] {
+  display: none;
+}
