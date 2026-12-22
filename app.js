@@ -2891,6 +2891,40 @@ Object.assign(UI_TRANSLATIONS.en,{
 Object.assign(UI_TRANSLATIONS.es,{
  "Für dich":"Para ti","Filter":"Filtros","Benachrichtigungen":"Notificaciones","Anmelden":"Iniciar sesión","Registrieren":"Registrarse","Abmelden":"Cerrar sesión","Speichern":"Guardar","Löschen":"Eliminar","Senden":"Enviar","Zurück":"Atrás","Anwenden":"Aplicar","Zurücksetzen":"Restablecer","Meine Charaktere":"Mis personajes","Meine Geschichten":"Mis historias","Meine Personas":"Mis personas","Wasserzeichen":"Marca de agua","Dynamisches Cover":"Portada dinámica","Geschichte erstellen":"Crear historia","Charakter erstellen":"Crear personaje","Video teilen":"Compartir vídeo","Kommentare":"Comentarios"
 });
+/* Fehlende spanische Übersetzungen für den Erstellen-Bereich und leere Listen. */
+Object.assign(UI_TRANSLATIONS.es,{
+ "ERSCHAFFE DEINE WELT":"CREA TU MUNDO",
+ "Was möchtest du zum Leben erwecken?":"¿Qué quieres dar vida?",
+ "Klicke hier oder ziehe ein Bild hinein (max. 2 MB)":"Haz clic aquí o arrastra una imagen (máx. 2 MB)",
+ "Aus / Ein":"Desactivado / Activado",
+ "Name der Geschichte":"Nombre de la historia",
+ "Füge mindestens 2 Charaktere hinzu und lege Aussehen und Persönlichkeit jedes Charakters fest.":"Añade al menos 2 personajes y define el aspecto y la personalidad de cada uno.",
+ "Einführung":"Introducción",
+ "Eröffnung":"Escena inicial",
+ "Importieren":"Importar",
+ "＋ Hinzufügen":"＋ Añadir",
+ "⇧ Importieren":"⇧ Importar",
+ "✓ Geschichte erstellen":"✓ Crear historia",
+ "Du hast noch keine Geschichten gespeichert.":"Todavía no has guardado ninguna historia.",
+ "Keine Charaktere gefunden.":"No se encontraron personajes.",
+ "Meine Kreationen":"Mis creaciones",
+ "Meine Geschichten":"Mis historias",
+ "Meine Personas":"Mis personas",
+ "＋ Persona erstellen":"＋ Crear persona",
+ "Charakter":"Personaje",
+ "Geschichte":"Historia",
+ "Weiblich":"Femenino",
+ "Männlich":"Masculino",
+ "Divers":"No binario",
+ "Keine Angabe":"Prefiero no decirlo",
+ "Alter":"Edad",
+ "Jahre":"años",
+ "Ghosts Partnerin":"La pareja de Ghost",
+ "Selbstbewusst, humorvoll und loyal":"Segura de sí misma, divertida y leal",
+ "Bearbeiten":"Editar",
+ "＋ Erstellen":"＋ Crear"
+});
+
 Object.assign(UI_TRANSLATIONS.fr,{
  "Für dich":"Pour vous","Filter":"Filtres","Benachrichtigungen":"Notifications","Anmelden":"Se connecter","Registrieren":"S'inscrire","Abmelden":"Se déconnecter","Speichern":"Enregistrer","Löschen":"Supprimer","Senden":"Envoyer","Zurück":"Retour","Anwenden":"Appliquer","Zurücksetzen":"Réinitialiser","Meine Charaktere":"Mes personnages","Meine Geschichten":"Mes histoires","Meine Personas":"Mes personas","Wasserzeichen":"Filigrane","Dynamisches Cover":"Couverture dynamique","Geschichte erstellen":"Créer une histoire","Charakter erstellen":"Créer un personnage","Video teilen":"Partager la vidéo","Kommentare":"Commentaires"
 });
