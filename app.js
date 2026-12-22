@@ -3153,7 +3153,7 @@ for (const [language, entries] of Object.entries(COMMON_UI_TRANSLATIONS)) {
 }
 
 
-// Sichere, bedarfsgesteuerte Übersetzung ohne MutationObserver.
+// Aktive, bedarfsgesteuerte Übersetzung mit Supabase noir-translate (ohne MutationObserver).
 let activeLanguage = loadJSON("noir_language", "auto") || "auto";
 if (activeLanguage !== "auto" && !SUPPORTED_LANGUAGES.includes(activeLanguage)) activeLanguage = "auto";
 function getActiveTranslationLanguage() {
@@ -5443,6 +5443,14 @@ renderStories();
 renderGlobalSettings();
 
   await initializeAuth();
+
+  // Übersetzung nach bestätigter Anmeldung sicher starten, falls eine andere
+  // Sprache gewählt oder über die Gerätesprache erkannt wurde.
+  setTimeout(() => {
+    if (getActiveTranslationLanguage() !== "de" && noirUser) {
+      translateInterface(document.body);
+    }
+  }, 450);
 
   // Erst nach Prüfung der gespeicherten Supabase-Sitzung wird die App freigegeben.
   if (noirUser) releaseMandatoryAuthGate();
