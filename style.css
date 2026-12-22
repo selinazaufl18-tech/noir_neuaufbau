@@ -2260,3 +2260,22 @@ body.privacy-required { overflow: hidden; }
 #chatView .character-description-text[hidden] {
   display: none;
 }
+
+
+/* FIX: Der KI-Hinweis bleibt im Chat dauerhaft oben sichtbar. */
+#chatView > .chat-ai-disclosure {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 50 !important;
+  flex: 0 0 auto !important;
+  display: block !important;
+  width: 100% !important;
+  align-self: stretch !important;
+  margin: 0 !important;
+  background: #14131a !important;
+}
+#chatView > .chat-messages {
+  flex: 1 1 0% !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+}
