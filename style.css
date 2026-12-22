@@ -2751,3 +2751,28 @@ body.privacy-required { overflow: hidden; }
 .noir-coin-history-row.compact .noir-coin-history-details small { display:none; }
 .noir-wallet-page-note { margin:16px 3px; color:#9d91a7; font-size:12px; line-height:1.55; }
 @media(max-width:360px) { .noir-wallet-card { gap:7px; } .noir-wallet-open,.noir-wallet-card .noir-wallet-shop { min-height:132px; padding:10px 7px; } }
+
+
+/* Profil: Coins- und Shop-Kachel etwas kompakter */
+.noir-wallet-open,
+.noir-wallet-card .noir-wallet-shop {
+  min-height: 126px;
+  padding: 12px 9px;
+}
+.noir-wallet-open .noir-wallet-icon,
+.noir-wallet-card .noir-wallet-shop .noir-wallet-icon {
+  margin-bottom: 6px;
+  font-size: 25px;
+}
+.noir-wallet-open strong {
+  margin: 3px 0 2px;
+  font-size: clamp(23px,6.2vw,30px);
+}
+.noir-wallet-open small,
+.noir-wallet-card .noir-wallet-shop small {
+  font-size: 11px;
+}
+@media(max-width:360px) {
+  .noir-wallet-open,
+  .noir-wallet-card .noir-wallet-shop { min-height: 118px; }
+}
