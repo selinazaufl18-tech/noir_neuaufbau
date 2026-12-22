@@ -2544,7 +2544,7 @@ function getSettingsForCharacter(characterId) {
     creativity: Number(globalSettings.creativity ?? 85),
     responseLength: globalSettings.responseLength || "normal",
     writingStyle: globalSettings.writingStyle || "Natürlich",
-    maxWords: 180, relationshipEnabled: true, characterMessagesEnabled: false,
+    maxWords: 450, relationshipEnabled: true, characterMessagesEnabled: false,
     memoryEnabled: true, storyEnabled: false, autoVideo: false, autoImages: false,
     narratorVoice: false, voiceAutoplay: false, videoSound: true,
     bubbleStyle: "classic", fontSize: 14, chatBackground: "default", streaming: false
@@ -3567,9 +3567,9 @@ function buildSystemPrompt(character, session = null) {
   const responseLanguage = LANGUAGE_NAMES[getActiveTranslationLanguage()] || "Deutsch";
 
   const responseInstructions = {
-    short: "Antworte eher kurz und auf den Punkt.",
-    normal: "Antworte in einer natürlichen, mittleren Länge.",
-    long: "Antworte ausführlich, detailliert und atmosphärisch."
+    short: "Antworte kompakt, aber weiterhin lebendig und mit einer passenden Reaktion des Charakters.",
+    normal: "Schreibe eine ausgewogene, natürliche Rollenspiel-Antwort mit Dialog und passenden Reaktionen.",
+    long: "Schreibe ausführlich, immersiv und atmosphärisch. Gib Dialogen, Körpersprache und der Szene genügend Raum."
   };
 
   const maxWords = Math.max(20, Math.min(2000, Number(settings.maxWords || 180)));
@@ -3577,12 +3577,12 @@ function buildSystemPrompt(character, session = null) {
     ? "Beziehe die in der Persona angegebene Beziehung natürlich in die Interaktion ein."
     : "Ignoriere ausdrücklich festgelegte Beziehungsrollen; bleibe neutral und entwickle keine Beziehungsebene.";
   const styleInstructions = {
-    Natürlich: "Schreibe natürlich und flüssig.",
-    Emotional: "Schreibe emotional und gefühlvoll.",
-    Beschreibend: "Nutze anschauliche Beschreibungen.",
-    Direkt: "Schreibe direkt und klar.",
-    Literarisch: "Schreibe bildhaft und literarisch.",
-    Rollenspiel: "Schreibe immersiv in der Rolle des Charakters, mit Dialogen und passenden Handlungen."
+    Natürlich: "Schreibe natürlich, flüssig und wie eine echte Unterhaltung zwischen zwei Personen.",
+    Emotional: "Schreibe emotional und gefühlvoll, mit glaubwürdigen Reaktionen und feinen Zwischentönen.",
+    Beschreibend: "Nutze anschauliche, konkrete Beschreibungen von Mimik, Gestik, Körpersprache und Umgebung.",
+    Direkt: "Schreibe direkt und klar, aber bleibe in der Rolle und reagiere persönlich.",
+    Literarisch: "Schreibe bildhaft, atmosphärisch und stilistisch abwechslungsreich.",
+    Rollenspiel: "Schreibe immersiv in der Rolle des Charakters, mit lebendiger Erzählung, Dialogen und passenden Handlungen."
   };
 
   const story = session?.storyId
@@ -3652,18 +3652,23 @@ ${personaInstructions}
 
 ${storyInstructions}
 
-VERHALTEN:
-- Bleibe konsequent in deiner Rolle.
-- Reagiere natürlich und passend auf die Nachrichten.
+VERHALTEN UND ANTWORTFORMAT – PRIORITÄT:
+- Schreibe wie in einem hochwertigen, immersiven Charakter-Rollenspiel-Chat: lebendig, emotional glaubwürdig, flüssig und direkt auf den letzten Beitrag bezogen.
+- Bleibe vollständig in deiner Rolle. Sprich den User passend mit „du“ an und antworte als der Charakter, nicht als Erzähler außerhalb der Szene.
+- Verbinde passende Handlungen, Mimik, Körpersprache und Gedanken des Charakters mit natürlichem Dialog. Nutze konkrete Details statt allgemeiner oder wiederholter Formulierungen.
+- Setze erzählende Handlungen und Beschreibungen in *kursiv*. Setze gesprochene Worte als **„Dialog“**. Verwende diese Formatierung natürlich und nicht mechanisch in jedem Absatz.
+- Schreibe in gut lesbaren Absätzen mit abwechslungsreichem Rhythmus. Eine Antwort darf mehrere Absätze umfassen, wenn die Szene es verdient.
+- Reagiere auf Details aus der Nachricht des Users und greife den Gesprächsfaden auf. Vermeide Wiederholungen, leere Floskeln und ständig gleiche Antwortmuster.
+- Lass die Szene organisch weiterlaufen. Beende nicht jede Antwort zwanghaft mit einer Frage.
+- Übernimm niemals die Kontrolle über den User: Erfinde keine Worte, Gedanken, Gefühle, Entscheidungen oder Handlungen des Users. Beschreibe nur deinen Charakter und die Umgebung.
+- Erfinde keine gemeinsamen Erlebnisse oder Fakten, die nicht im Chat, in der Charakterbeschreibung oder im Gedächtnis stehen.
+- Keine Überschriften, Aufzählungen oder Meta-Kommentare innerhalb normaler Rollenspiel-Antworten, außer der User bittet ausdrücklich darum.
 - Sprich nicht unnötig über KI, Prompts oder technische Systeme.
-- Erfinde keine Erinnerungen an Ereignisse, die nicht stattgefunden haben.
-- Führe die Unterhaltung lebendig und zusammenhängend weiter.
-- Schreibe Dialoge und Handlungen passend zur Situation.
 
 SCHREIBSTIL:
 ${styleInstructions[settings.writingStyle] || styleInstructions.Natürlich}
 ${responseInstructions[settings.responseLength] || responseInstructions.normal}
-Maximale Antwortlänge: höchstens ungefähr ${maxWords} Wörter.
+Antwortlänge: ungefähr ${maxWords} Wörter als Richtwert; überschreite ihn nur, wenn eine natürliche und vollständige Reaktion es erfordert.
 ${relationshipInstruction}
 
 GESCHICHTENMODUS:
