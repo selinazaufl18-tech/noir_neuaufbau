@@ -2340,7 +2340,7 @@ async function renderAdminPanel() {
     const rows = recipients.map(profile => ({
       sender_user_id: noirUser.id,
       recipient_user_id: profile.user_id,
-      body: "🎉 EVENT-ANKÜNDIGUNG\n" + body
+      body: "[NOIR_EVENT_NOTIFICATION]\n" + body
     }));
     const { error: eventError } = await supabaseClient.from("noir_admin_messages").insert(rows);
     publishEvent.disabled = false;
@@ -3750,23 +3750,25 @@ async function renderChatNotifications() {
 
     const icon = document.createElement("span");
     icon.className = "chat-notification-icon";
-    icon.textContent = "✦";
+    icon.textContent = String(message.body || "").startsWith("[NOIR_EVENT_NOTIFICATION]") || String(message.body || "").startsWith("🎉 EVENT-ANKÜNDIGUNG")
+      ? "🎉"
+      : "✦";
 
     const content = document.createElement("div");
     content.className = "chat-notification-content";
 
     const title = document.createElement("strong");
     const rawBody = String(message.body || "");
-    const isEvent = rawBody.startsWith("🎉 EVENT-ANKÜNDIGUNG");
+    const isEvent = rawBody.startsWith("[NOIR_EVENT_NOTIFICATION]") || rawBody.startsWith("🎉 EVENT-ANKÜNDIGUNG");
     const isAppNotice = rawBody.startsWith("[📢 APP-BENACHRICHTIGUNG] ");
     let visibleBody = rawBody;
     if (isEvent) {
-      title.textContent = "🎉 Event-Ankündigung";
-      visibleBody = rawBody.replace(/^🎉 EVENT-ANKÜNDIGUNG\n/, "");
+      title.textContent = "🎉 Event-Benachrichtigung";
+      visibleBody = rawBody.replace(/^(?:\\[NOIR_EVENT_NOTIFICATION\\]|🎉 EVENT-ANKÜNDIGUNG)\\n/, "");
     } else if (isAppNotice) {
-      const firstLine = rawBody.split("\n", 1)[0];
+      const firstLine = rawBody.split("\\n", 1)[0];
       title.textContent = "📢 " + firstLine.replace("[📢 APP-BENACHRICHTIGUNG] ", "");
-      visibleBody = rawBody.slice(firstLine.length).replace(/^\n/, "");
+      visibleBody = rawBody.slice(firstLine.length).replace(/^\\n/, "");
     } else {
       title.textContent = "Nachricht vom NOIR-Team";
     }
