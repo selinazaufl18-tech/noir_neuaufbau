@@ -3162,6 +3162,17 @@ const COMMON_UI_TRANSLATIONS = {
   "Meine Interessen":"Мои интересы","Inhaltstyp":"Тип контента","Stimme":"Голос","Mit Stimme":"С голосом","Ohne Stimme":"Без голоса","Identität":"Идентичность","Beziehung":"Отношения","Stimmung":"Настроение","Perspektive":"Точка зрения","Thema":"Тема","Wöchentliche Auswahl":"Выбор недели","Beliebte Chats":"Популярные чаты","Neuerscheinungen":"Новинки","Magisch":"Магия","Szenario":"Сценарий"
  }
 };
+// Italienische Beschriftungen aus importierten/älteren UI-Bereichen zuverlässig ins Deutsche übertragen.
+UI_TRANSLATIONS.de = Object.assign({}, UI_TRANSLATIONS.de || {}, {
+  "Contesto":"Kontext","Personaggi":"Charaktere","Introduzione":"Einführung","Scena iniziale":"Anfangsszene",
+  "Le mie creazioni":"Meine Kreationen","Nessun personaggio trovato.":"Keine Charaktere gefunden.",
+  "Le mie storie":"Meine Geschichten","Le mie personas":"Meine Personas","Modifica":"Bearbeiten",
+  "Aggiungi":"Hinzufügen","Importare":"Importieren","Importa":"Importieren","Crea storia":"Geschichte erstellen",
+  "Crea personaggio":"Charakter erstellen","Crea persona":"Persona erstellen","Aspetto":"Aussehen",
+  "Personalità":"Persönlichkeit","Nome":"Name","Età":"Alter","Genere":"Geschlecht",
+  "Nessuna descrizione.":"Keine Beschreibung.","Non hai ancora salvato storie.":"Du hast noch keine Geschichten gespeichert.",
+  "Aggiungi almeno 2 personaggi e definisci l'aspetto e la personalità di ciascun personaggio.":"Füge mindestens 2 Charaktere hinzu und lege Aussehen und Persönlichkeit jedes Charakters fest."
+});
 for (const [language, entries] of Object.entries(COMMON_UI_TRANSLATIONS)) {
  UI_TRANSLATIONS[language] = Object.assign({}, UI_TRANSLATIONS[language] || {}, entries);
 }
@@ -3182,7 +3193,7 @@ function getActiveTranslationLanguage() {
 const noirTranslationOriginals = new WeakMap();
 const noirTranslationOutputs = new WeakMap();
 const noirTranslationAttributeOriginals = new WeakMap();
-const noirTranslationCacheKey = "noir_ui_translation_cache_v4";
+const noirTranslationCacheKey = "noir_ui_translation_cache_v5";
 let noirTranslationCache = loadJSON(noirTranslationCacheKey, {}) || {};
 let noirTranslationRun = false;
 let noirTranslationRescanRequested = false;
@@ -3232,7 +3243,7 @@ function translateInterface(root = document.body) {
   document.documentElement.dataset.noirOriginalTitle = originalPageTitle;
   const addPending = (source, target) => {
     const trimmed = String(source || "").trim();
-    if (!trimmed || trimmed.length > 1200) return;
+    if (!trimmed) return;\n    if (trimmed.length > 1200) {\n      // Lange UI-Absätze in sichere Teilstücke zerlegen, damit auch lange Beschreibungen erfasst werden.\n      for (let offset = 0; offset < trimmed.length; offset += 1100) {\n        const part = trimmed.slice(offset, offset + 1100);\n        addPending(part, target);\n      }\n      return;\n    }
 
     const cacheKey = lang + "|" + trimmed;
     if (typeof noirTranslationCache[cacheKey] === "string") {
