@@ -45,10 +45,24 @@
       window.addEventListener("unhandledrejection", function (event) {
         showStartupFallback("Startfehler: " + String(event.reason && (event.reason.message || event.reason) || "Unbekannter Fehler"));
       });
-      window.setTimeout(function () { if (!window.__NOIR_APP_READY) showStartupFallback(); }, 12000);
+      window.setTimeout(function () {
+        if (!window.__NOIR_APP_READY) {
+          showStartupFallback("Die App hat den Start nicht abgeschlossen. Bitte sende einen Screenshot dieser Meldung.");
+          return;
+        }
+        // Wenn die App geladen ist, aber der Login-Dialog wegen eines Browserproblems
+        // nicht geöffnet wurde, erzwinge seine Anzeige statt einen leeren Bildschirm zu lassen.
+        if (document.body.classList.contains("auth-required")) {
+          const dialog = document.getElementById("authDialog");
+          if (dialog && !dialog.open) {
+            try { dialog.showModal(); }
+            catch (_) { dialog.setAttribute("open", ""); }
+          }
+        }
+      }, 12000);
     })();
   </script>
-  <link rel="stylesheet" href="./style.css?v=20261222-68">
+  <link rel="stylesheet" href="./style.css?v=20261222-69">
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./app.js?v=20261222-73" defer></script>
