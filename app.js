@@ -2314,6 +2314,48 @@ async function renderAdminPanel() {
     panel.appendChild(warning);
     return;
   }
+  const eventSection = document.createElement("section");
+  eventSection.className = "admin-event-announcement";
+  const eventTitle = document.createElement("h4");
+  eventTitle.textContent = "Event ankündigen";
+  const eventHint = document.createElement("p");
+  eventHint.className = "settings-note";
+  eventHint.textContent = "Veröffentliche eine Ankündigung. Sie erscheint bei allen Nutzern unter Benachrichtigungen.";
+  const eventMessage = document.createElement("textarea");
+  eventMessage.id = "adminEventAnnouncement";
+  eventMessage.rows = 4;
+  eventMessage.maxLength = 2000;
+  eventMessage.placeholder = "Schreibe hier deine Event-Ankündigung …";
+  const publishEvent = document.createElement("button");
+  publishEvent.type = "button";
+  publishEvent.className = "primary-btn";
+  publishEvent.textContent = "Event an alle Nutzer senden";
+  publishEvent.addEventListener("click", async () => {
+    const body = eventMessage.value.trim();
+    if (!body) return toast("Bitte schreibe zuerst eine Event-Ankündigung.");
+    const recipients = (profiles || []).filter(profile => profile.user_id !== noirUser.id);
+    if (!recipients.length) return toast("Es gibt noch keine weiteren Nutzer.");
+    publishEvent.disabled = true;
+    publishEvent.textContent = "Wird gesendet …";
+    const rows = recipients.map(profile => ({
+      sender_user_id: noirUser.id,
+      recipient_user_id: profile.user_id,
+      body: "🎉 EVENT-ANKÜNDIGUNG\n" + body
+    }));
+    const { error: eventError } = await supabaseClient.from("noir_admin_messages").insert(rows);
+    publishEvent.disabled = false;
+    publishEvent.textContent = "Event an alle Nutzer senden";
+    if (eventError) {
+      console.error("NOIR Event-Ankündigung:", eventError);
+      toast("Event konnte nicht gesendet werden. Prüfe die Admin-Berechtigungen.");
+      return;
+    }
+    eventMessage.value = "";
+    toast("Event-Ankündigung wurde an alle Nutzer gesendet.");
+  });
+  eventSection.append(eventTitle, eventHint, eventMessage, publishEvent);
+  panel.appendChild(eventSection);
+
   (profiles || []).filter(profile => profile.user_id !== noirUser.id).forEach(profile => {
     const row = document.createElement("div");
     row.className = "admin-user-row";
@@ -3667,10 +3709,12 @@ async function renderChatNotifications() {
     content.className = "chat-notification-content";
 
     const title = document.createElement("strong");
-    title.textContent = "Nachricht vom NOIR-Team";
+    title.textContent = String(message.body || "").startsWith("🎉 EVENT-ANKÜNDIGUNG")
+      ? "🎉 Event-Ankündigung"
+      : "Nachricht vom NOIR-Team";
 
     const body = document.createElement("p");
-    body.textContent = message.body || "";
+    body.textContent = String(message.body || "").replace(/^🎉 EVENT-ANKÜNDIGUNG\n/, "");
 
     const date = document.createElement("time");
     date.dateTime = message.created_at || "";
