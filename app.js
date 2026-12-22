@@ -2052,6 +2052,7 @@ async function afterLogin() {
   $("app")?.classList.remove("privacy-locked");
 
   await refreshNoirAdminStatus();
+  await refreshNoirWallet();
   await renderAdminPanel();
   await loadDefaultCharactersFromCloud();
   await loadCloudCharacters();
@@ -2184,6 +2185,8 @@ async function signOut() {
 
   noirUser = null;
   isNoirAdmin = false;
+  noirWalletBalance = null;
+  updateNoirWalletUI();
   privacyGateActive = false;
   $("privacyDialog")?.close();
   $("app")?.classList.remove("privacy-locked");
@@ -2762,6 +2765,172 @@ async function renderAdminReports(panel) {
   });
 }
 
+
+/* ---------- NOIR COINS & WALLET ---------- */
+let noirWalletBalance = null;
+let noirCurrentModelName = "NOIR Standard";
+
+function updateNoirWalletUI() {
+  const value = noirWalletBalance === null ? "—" : String(noirWalletBalance);
+  const profileBalance = $("noirWalletBalance");
+  const chatBalance = $("chatCoinBalance");
+  if (profileBalance) profileBalance.textContent = value + " ✦";
+  if (chatBalance) chatBalance.textContent = value + " ✦";
+  const modelInfo = $("chatModelInfo");
+  if (modelInfo) modelInfo.textContent = noirCurrentModelName + " · Coin-Kosten je Antwort";
+}
+
+async function refreshNoirWallet() {
+  if (!noirUser || !supabaseClient) {
+    noirWalletBalance = null;
+    updateNoirWalletUI();
+    return null;
+  }
+  const { data, error } = await supabaseClient
+    .from("noir_wallets")
+    .select("balance")
+    .eq("user_id", noirUser.id)
+    .maybeSingle();
+  if (error) {
+    console.error("NOIR Wallet:", error);
+    return null;
+  }
+  noirWalletBalance = Number(data?.balance ?? 0);
+  updateNoirWalletUI();
+  return noirWalletBalance;
+}
+
+async function renderAdminModels(panel) {
+  const section = document.createElement("section");
+  section.className = "admin-event-announcement noir-model-admin";
+  const heading = document.createElement("h4");
+  heading.textContent = "KI-Modelle & Coin-Preise";
+  const hint = document.createElement("p");
+  hint.className = "settings-note";
+  hint.textContent = "Nur der Admin bestimmt, welche Modelle Nutzer verwenden können. Blue V2 benötigt eine gültige Groq-Modellkennung, bevor es aktiviert werden kann.";
+  const list = document.createElement("div");
+  list.className = "admin-character-list";
+  list.textContent = "Modelle werden geladen …";
+  section.append(heading, hint, list);
+  panel.appendChild(section);
+
+  const { data: models, error } = await supabaseClient
+    .from("noir_ai_models")
+    .select("*")
+    .order("sort_order", { ascending: true });
+  if (error) {
+    list.textContent = "KI-Modelle konnten nicht geladen werden. Bitte prüfe die Supabase-Berechtigungen.";
+    console.error("NOIR Modelle:", error);
+    return;
+  }
+  list.replaceChildren();
+
+  (models || []).forEach(model => {
+    const row = document.createElement("article");
+    row.className = "noir-model-admin-row";
+    const name = document.createElement("input");
+    name.value = model.display_name || "";
+    name.maxLength = 60;
+    name.setAttribute("aria-label", "Modellname");
+    const slug = document.createElement("input");
+    slug.value = model.slug || "";
+    slug.maxLength = 60;
+    slug.disabled = true;
+    slug.setAttribute("aria-label", "Modellkennung");
+    const providerModel = document.createElement("input");
+    providerModel.value = model.provider_model_id || "";
+    providerModel.placeholder = "Groq-Modellkennung, z. B. qwen/qwen3.8-27b";
+    providerModel.setAttribute("aria-label", "Groq-Modellkennung");
+    const costRow = document.createElement("div");
+    costRow.className = "noir-model-cost-row";
+    const min = document.createElement("input");
+    min.type = "number"; min.min = "0"; min.max = "100"; min.value = String(model.min_cost);
+    min.setAttribute("aria-label", "Mindestkosten in Coins");
+    const max = document.createElement("input");
+    max.type = "number"; max.min = "0"; max.max = "100"; max.value = String(model.max_cost);
+    max.setAttribute("aria-label", "Maximalkosten in Coins");
+    costRow.append(min, max);
+    const mode = document.createElement("select");
+    [["fixed","Fester Preis"],["response_length","Preis nach Antwortlänge"]].forEach(([v,l]) => {
+      const option = document.createElement("option"); option.value=v; option.textContent=l; mode.appendChild(option);
+    });
+    mode.value = model.price_mode || "fixed";
+    const toggles = document.createElement("div");
+    toggles.className = "noir-model-toggles";
+    const activeLabel = document.createElement("label");
+    const active = document.createElement("input"); active.type="checkbox"; active.checked=Boolean(model.is_active);
+    activeLabel.append(active, document.createTextNode(" Aktiv"));
+    const defaultLabel = document.createElement("label");
+    const isDefault = document.createElement("input"); isDefault.type="radio"; isDefault.name="noirDefaultModel"; isDefault.checked=Boolean(model.is_default);
+    defaultLabel.append(isDefault, document.createTextNode(" Standardmodell"));
+    toggles.append(activeLabel, defaultLabel);
+    const save = document.createElement("button");
+    save.type="button"; save.className="primary-btn"; save.textContent="Speichern";
+    save.addEventListener("click", async () => {
+      const minCost = Number(min.value), maxCost = Number(max.value);
+      if (!name.value.trim() || !providerModel.value.trim() || !Number.isInteger(minCost) || !Number.isInteger(maxCost) || minCost < 0 || maxCost < minCost || maxCost > 100) {
+        toast("Bitte prüfe Modellname, Groq-Modellkennung und Coin-Preise.");
+        return;
+      }
+      if (isDefault.checked) {
+        const { error: clearError } = await supabaseClient.from("noir_ai_models").update({is_default:false}).neq("slug", model.slug);
+        if (clearError) { toast("Standardmodell konnte nicht geändert werden."); return; }
+      }
+      save.disabled=true; save.textContent="Speichert …";
+      const { error: saveError } = await supabaseClient.from("noir_ai_models").update({
+        display_name:name.value.trim(),
+        provider_model_id:providerModel.value.trim(),
+        min_cost:minCost,
+        max_cost:maxCost,
+        price_mode:mode.value,
+        is_active:active.checked,
+        is_default:isDefault.checked,
+        updated_at:new Date().toISOString()
+      }).eq("slug", model.slug);
+      save.disabled=false; save.textContent="Speichern";
+      if (saveError) { console.error(saveError); toast("Modell konnte nicht gespeichert werden."); return; }
+      toast("KI-Modell gespeichert.");
+      await renderAdminPanel();
+    });
+    row.append(name, slug, providerModel, costRow, mode, toggles, save);
+    list.appendChild(row);
+  });
+
+  const addTitle = document.createElement("h5");
+  addTitle.textContent = "Weiteres Modell hinzufügen";
+  const addName = document.createElement("input"); addName.placeholder="Anzeigename, z. B. NOIR Pro"; addName.maxLength=60;
+  const addSlug = document.createElement("input"); addSlug.placeholder="Eindeutige Kennung, z. B. noir-pro"; addSlug.maxLength=60;
+  const addProvider = document.createElement("input"); addProvider.placeholder="Groq-Modellkennung, z. B. llama-…";
+  const addMin = document.createElement("input"); addMin.type="number"; addMin.min="0"; addMin.max="100"; addMin.value="2"; addMin.placeholder="Mindestkosten";
+  const addMax = document.createElement("input"); addMax.type="number"; addMax.min="0"; addMax.max="100"; addMax.value="2"; addMax.placeholder="Maximalkosten";
+  const addButton = document.createElement("button"); addButton.type="button"; addButton.className="secondary-btn"; addButton.textContent="Modell anlegen";
+  addButton.addEventListener("click", async () => {
+    const slugValue=addSlug.value.trim().toLowerCase(), minValue=Number(addMin.value), maxValue=Number(addMax.value);
+    if (!/^[a-z0-9-]{2,60}$/.test(slugValue) || !addName.value.trim() || !addProvider.value.trim() || minValue<0 || maxValue<minValue || maxValue>100) {
+      toast("Bitte fülle alle Modellfelder korrekt aus."); return;
+    }
+    addButton.disabled=true;
+    const { error: insertError } = await supabaseClient.from("noir_ai_models").insert({
+      slug:slugValue, display_name:addName.value.trim(), provider:"groq",
+      provider_model_id:addProvider.value.trim(), min_cost:minValue, max_cost:maxValue,
+      price_mode:minValue===maxValue?"fixed":"response_length", is_active:false, is_default:false,
+      sort_order: (models?.length || 0)+10
+    });
+    addButton.disabled=false;
+    if (insertError) { console.error(insertError); toast("Modell konnte nicht angelegt werden."); return; }
+    toast("Modell angelegt. Du kannst es jetzt konfigurieren und aktivieren.");
+    await renderAdminPanel();
+  });
+  section.append(addTitle, addName, addSlug, addProvider, costRowForNewModel(addMin, addMax), addButton);
+}
+
+function costRowForNewModel(minInput, maxInput) {
+  const row = document.createElement("div");
+  row.className = "noir-model-cost-row";
+  row.append(minInput, maxInput);
+  return row;
+}
+
 async function renderAdminPanel() {
   const panel = $("adminSettings");
   if (!panel) return;
@@ -2777,6 +2946,7 @@ async function renderAdminPanel() {
   hint.className = "settings-note";
   hint.textContent = "Du kannst alle Charaktere verwalten, Meldungen prüfen und Nutzern private Mitteilungen senden.";
   panel.append(heading, hint);
+  await renderAdminModels(panel);
   await renderAdminReports(panel);
 
   const starterTitle = document.createElement("h4");
@@ -4055,6 +4225,9 @@ async function noirAI(messages, temperature = 0.85) {
     throw new Error("Die KI hat keine gültige Antwort geliefert.");
   }
 
+  if (Number.isFinite(Number(data.coin_balance))) noirWalletBalance = Number(data.coin_balance);
+  if (data.model) noirCurrentModelName = String(data.model);
+  updateNoirWalletUI();
   return data.answer.trim();
 }
 
@@ -4707,6 +4880,10 @@ async function sendMessage(event) {
   const text = input?.value.trim();
 
   if (!text) return;
+  if (noirWalletBalance !== null && noirWalletBalance < 2) {
+    toast("Du hast nicht genügend NOIR Coins. Öffne dein Profil und lade dein Guthaben auf.");
+    return;
+  }
 
   let session = chatSessions.find(
     (item) => String(item.id) === String(activeChatId)
