@@ -2079,6 +2079,39 @@ function bindProfile() {
   $("editProfileBtn")?.addEventListener("click", editNoirProfile);
   $("saveProfileBtn")?.addEventListener("click", saveNoirProfile);
 
+  $("chooseProfileAvatar")?.addEventListener("click", () => $("profileAvatarUpload")?.click());
+  $("chooseProfileCover")?.addEventListener("click", () => $("profileCoverUpload")?.click());
+
+  function previewProfileImage(inputId, previewId, fileNameId, kind) {
+    const input = $(inputId);
+    input?.addEventListener("change", () => {
+      const file = input.files?.[0];
+      if (!file) return;
+      if (!file.type.startsWith("image/") || file.size > 2 * 1024 * 1024) {
+        toast("Bitte ein Bild bis maximal 2 MB auswählen.");
+        input.value = "";
+        return;
+      }
+      const preview = $(previewId);
+      const fileName = $(fileNameId);
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (kind === "avatar" && preview) preview.innerHTML = '<img src="' + reader.result + '" alt="Profilbild-Vorschau">';
+        if (kind === "cover" && preview) {
+          preview.style.backgroundImage = 'linear-gradient(0deg,rgba(0,0,0,.35),rgba(0,0,0,.05)),url("' + reader.result + '")';
+          preview.textContent = "";
+        }
+      };
+      reader.readAsDataURL(file);
+      if (fileName) fileName.textContent = file.name;
+    });
+  }
+  previewProfileImage("profileAvatarUpload","profileAvatarPreview","profileAvatarFileName","avatar");
+  previewProfileImage("profileCoverUpload","profileCoverPreview","profileCoverFileName","cover");
+
+  $("feedAccountBtn")?.addEventListener("click", () => $("accountBtn")?.click());
+  $("feedSettingsBtn")?.addEventListener("click", () => $("settingsBtn")?.click());
+
   const picker = $("profileEmojiPicker");
   const recentSection = $("recentEmojiSection");
   const recentList = $("recentEmojiList");
