@@ -2196,3 +2196,15 @@ body.privacy-required { overflow: hidden; }
   .privacy-dialog { width: calc(100vw - 20px); max-height: 92dvh; border-radius: 19px; }
   .privacy-settings-actions { align-items: stretch; flex-direction: column; }
 }
+
+
+/* Sicherheitsabfrage für das unwiderrufliche Zurücksetzen */
+.restore-confirm-dialog{width:min(92vw,460px);max-width:460px;padding:0;color:var(--text,#f5f1fa);background:var(--panel,#17141f);border:1px solid rgba(181,138,255,.35);border-radius:18px;box-shadow:0 24px 80px rgba(0,0,0,.55)}
+.restore-confirm-dialog::backdrop{background:rgba(0,0,0,.78);backdrop-filter:blur(4px)}
+.restore-confirm-content{padding:24px}
+.restore-confirm-content h2{margin:0 0 14px;font-size:1.2rem}
+.restore-confirm-content p{line-height:1.55;color:var(--muted,#c2bacd)}
+.restore-confirm-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:22px;flex-wrap:wrap}
+.restore-confirm-actions button{min-height:42px;padding:10px 16px;border-radius:10px;cursor:pointer}
+.restore-confirm-actions .danger-btn{background:#a83252;color:#fff;border:1px solid #c34a69}
+.restore-confirm-actions button:disabled{opacity:.6;cursor:wait}
