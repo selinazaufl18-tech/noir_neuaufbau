@@ -3182,14 +3182,14 @@ function getActiveTranslationLanguage() {
 const noirTranslationOriginals = new WeakMap();
 const noirTranslationOutputs = new WeakMap();
 const noirTranslationAttributeOriginals = new WeakMap();
-const noirTranslationCacheKey = "noir_ui_translation_cache_v3";
+const noirTranslationCacheKey = "noir_ui_translation_cache_v4";
 let noirTranslationCache = loadJSON(noirTranslationCacheKey, {}) || {};
 let noirTranslationRun = false;
 let noirTranslationRescanRequested = false;
 let noirTranslationClickTimer = null;
 const NOIR_TRANSLATION_SKIP = [
   "script","style","noscript","code","pre","svg","textarea","input",
-  "[contenteditable='true']","[data-no-translate]"
+  
 ].join(",");
 function getTranslationEntry(source, dictionary) {
   const key = String(source ?? "").trim();
@@ -3228,6 +3228,8 @@ function translateInterface(root = document.body) {
   const dictionary = UI_TRANSLATIONS[lang] || {};
   const pending = new Map();
 
+  const originalPageTitle = document.documentElement.dataset.noirOriginalTitle || document.title;
+  document.documentElement.dataset.noirOriginalTitle = originalPageTitle;
   const addPending = (source, target) => {
     const trimmed = String(source || "").trim();
     if (!trimmed || trimmed.length > 1200) return;
@@ -3247,6 +3249,12 @@ function translateInterface(root = document.body) {
     if (!pending.has(trimmed)) pending.set(trimmed, []);
     pending.get(trimmed).push(target);
   };
+
+  addPending(originalPageTitle, {
+    apply(translated) {
+      if (document.title === originalPageTitle || document.title === translated) document.title = translated;
+    }
+  });
 
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
     acceptNode(node) {
