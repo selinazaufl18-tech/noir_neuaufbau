@@ -1930,6 +1930,24 @@ async function renderProfile() {
   $("profileBio").textContent =
     profile.bio || "Noch keine Biografie vorhanden.";
 
+  const profileMeta = noirUser.user_metadata || {};
+  const avatarUrl = profileMeta.noir_avatar_url || "";
+  const coverUrl = profileMeta.noir_cover_url || "";
+  const avatarElement = $("profileAvatar");
+  const coverElement = document.querySelector("#profileView .profile-cover");
+  if (avatarElement) {
+    avatarElement.innerHTML = avatarUrl
+      ? '<img src="' + escapeHTML(avatarUrl) + '" alt="Profilbild">'
+      : "✦";
+  }
+  if (coverElement) {
+    coverElement.style.backgroundImage = coverUrl
+      ? 'linear-gradient(0deg,var(--bg),transparent 75%), url("' + coverUrl.replace(/["\\]/g, "") + '")'
+      : "";
+    coverElement.style.backgroundSize = "cover";
+    coverElement.style.backgroundPosition = "center";
+  }
+
   content.innerHTML = `
     <div class="profile-info">
       <p><strong>E-Mail:</strong> ${escapeHTML(noirUser.email || "")}</p>
@@ -1977,6 +1995,21 @@ async function editNoirProfile() {
   $("profileDisplayName").value = profile.display_name || "";
   $("profileBioInput").value = profile.bio || "";
 
+  const meta = noirUser.user_metadata || {};
+  const avatarPreview = $("profileAvatarPreview");
+  const coverPreview = $("profileCoverPreview");
+  if (avatarPreview) {
+    avatarPreview.innerHTML = meta.noir_avatar_url
+      ? '<img src="' + escapeHTML(meta.noir_avatar_url) + '" alt="Profilbild">'
+      : "✦";
+  }
+  if (coverPreview) {
+    coverPreview.style.backgroundImage = meta.noir_cover_url
+      ? 'linear-gradient(0deg,rgba(0,0,0,.35),rgba(0,0,0,.05)),url("' + meta.noir_cover_url.replace(/["\\]/g, "") + '")'
+      : "";
+    coverPreview.textContent = meta.noir_cover_url ? "" : "Titelbild auswählen";
+  }
+
   $("profileDialog")?.showModal();
 }
 
@@ -1985,6 +2018,36 @@ async function saveNoirProfile() {
 
   const displayName = $("profileDisplayName").value.trim();
   const bio = $("profileBioInput").value.trim();
+  const selectedAvatar = $("profileAvatarUpload")?.files?.[0] || null;
+  const selectedCover = $("profileCoverUpload")?.files?.[0] || null;
+  const metadata = { ...(noirUser.user_metadata || {}) };
+
+  async function uploadProfileImage(file, kind) {
+    if (!file) return metadata[kind === "avatar" ? "noir_avatar_url" : "noir_cover_url"] || "";
+    if (!file.type.startsWith("image/") || file.size > 2 * 1024 * 1024) {
+      throw new Error("Bitte ein Bild bis maximal 2 MB auswählen.");
+    }
+    const extension = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
+    const path = noirUser.id + "/profile/" + kind + "." + (extension || "jpg");
+    const { error: uploadError } = await supabaseClient.storage
+      .from("noir-characters")
+      .upload(path, file, { upsert: true, contentType: file.type });
+    if (uploadError) throw uploadError;
+    const { data } = supabaseClient.storage.from("noir-characters").getPublicUrl(path);
+    return data.publicUrl;
+  }
+
+  try {
+    if (selectedAvatar) metadata.noir_avatar_url = await uploadProfileImage(selectedAvatar, "avatar");
+    if (selectedCover) metadata.noir_cover_url = await uploadProfileImage(selectedCover, "cover");
+    const { data: authData, error: metadataError } = await supabaseClient.auth.updateUser({ data: metadata });
+    if (metadataError) throw metadataError;
+    if (authData?.user) noirUser = authData.user;
+  } catch (uploadError) {
+    console.error("Profilbilder speichern:", uploadError);
+    toast(uploadError.message || "Profilbilder konnten nicht gespeichert werden.");
+    return;
+  }
 
   const { error } = await supabaseClient
     .from("profiles")
