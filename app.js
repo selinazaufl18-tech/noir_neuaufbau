@@ -3312,6 +3312,7 @@ function translateInterface(root = document.body) {
         const now = node.nodeValue || "";
         if (now !== original && now !== previousOutput) return;
         const output = leading + translated + trailing;
+        if (now === output) return;
         node.nodeValue = output;
         noirTranslationOutputs.set(node, output);
       }
@@ -3349,6 +3350,7 @@ function translateInterface(root = document.body) {
           if (!element.isConnected) return;
           const now = element.getAttribute(attribute) || "";
           if (now !== original && now !== translated) return;
+          if (now === translated) return;
           element.setAttribute(attribute, translated);
         }
       });
