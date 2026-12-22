@@ -10,7 +10,7 @@ const corsHeaders = {
   "Vary": "Origin"
 };
 
-const allowedLanguages = new Set(["EN", "ES", "FR", "IT", "TR", "PL", "PT", "RU"]);
+const allowedLanguages = new Set(["DE", "EN", "ES", "FR", "IT", "TR", "PL", "PT", "RU"]);
 
 function jsonResponse(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -108,7 +108,7 @@ Deno.serve(async (request: Request) => {
     // Fallback nur bei fehlender oder unvollständiger DeepL-Antwort.
     if (translations.length !== texts.length && groqKey) {
       const languageNames: Record<string, string> = {
-        EN: "English", ES: "Spanish", FR: "French", IT: "Italian",
+        DE: "German", EN: "English", ES: "Spanish", FR: "French", IT: "Italian",
         TR: "Turkish", PL: "Polish", PT: "Portuguese", RU: "Russian"
       };
 
