@@ -5117,46 +5117,6 @@ async function loadCommunityFeed() {
     root.innerHTML='<div class="feed-empty"><strong>Community-Feed wird eingerichtet</strong><p>Bitte führe zuerst die Community-Feed-SQL-Migration in Supabase aus.</p></div>';
   }
 }
-let feedVideoObserver = null;
-
-function setupFeedVideoPlayback() {
-  if (feedVideoObserver) {
-    feedVideoObserver.disconnect();
-    feedVideoObserver = null;
-  }
-
-  const videos = Array.from(document.querySelectorAll("#communityFeed .feed-video"));
-  if (!videos.length) return;
-
-  // Ältere Browser erhalten einen sparsamen Fallback: nur das erste Video laden.
-  if (!("IntersectionObserver" in window)) {
-    const firstVideo = videos[0];
-    firstVideo.src = firstVideo.dataset.src;
-    firstVideo.load();
-    firstVideo.play().catch(() => {});
-    return;
-  }
-
-  feedVideoObserver = new IntersectionObserver((entries) => {
-    entries.forEach((entry) => {
-      const video = entry.target;
-
-      if (entry.isIntersecting && entry.intersectionRatio >= 0.6) {
-        // Erst laden, wenn das Video tatsächlich im sichtbaren Bereich ist.
-        if (!video.src && video.dataset.src) {
-          video.src = video.dataset.src;
-          video.load();
-        }
-        video.play().catch(() => {});
-      } else {
-        video.pause();
-      }
-    });
-  }, { threshold: [0, 0.6, 1] });
-
-  videos.forEach((video) => feedVideoObserver.observe(video));
-}
-
 function renderCommunityFeed() {
   const root=$("communityFeed"); if(!root) return;
   if(!communityPosts.length) {
@@ -5167,7 +5127,7 @@ function renderCommunityFeed() {
   root.innerHTML=communityPosts.map(post=>{
     const avatar=post.creator_avatar ? '<img src="'+escapeHTML(post.creator_avatar)+'" alt="">' : '<span>◉</span>';
     return '<article class="feed-post" data-post-id="'+escapeHTML(post.id)+'">'+
-      '<video class="feed-video" data-src="'+escapeHTML(post.video_url)+'" preload="none" playsinline loop muted></video>'+
+      '<video class="feed-video" src="'+escapeHTML(post.video_url)+'" playsinline loop autoplay muted></video>'+
       '<button class="feed-mute" data-feed-action="mute" aria-label="Ton ein- oder ausschalten">🔇</button>'+
       '<div class="feed-gradient"></div>'+
       (post.caption?'<p class="feed-caption">'+escapeHTML(post.caption)+'</p>':'')+
@@ -5176,7 +5136,6 @@ function renderCommunityFeed() {
       '<span class="feed-avatar">'+avatar+'</span><span class="feed-creator-text"><strong>'+escapeHTML(post.character_name)+'</strong><small>'+escapeHTML(post.creator_username)+'</small></span></button>'+
       '<div class="feed-actions"><button data-feed-action="like" aria-label="Gefällt mir">♡<small>'+Number(post.like_count||0)+'</small></button><button data-feed-action="comments" aria-label="Kommentare">▢</button><button data-feed-action="share" aria-label="Teilen">➦</button></div></div></article>';
   }).join("");
-  setupFeedVideoPlayback();
 }
 async function publishCommunityVideo(event) {
   event.preventDefault();
