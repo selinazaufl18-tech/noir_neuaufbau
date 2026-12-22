@@ -3296,7 +3296,7 @@ function translateInterface(root = document.body) {
 
     // Die Inhaltszahl ist dynamisch und wird deshalb unabhängig von der
     // konkreten Zahl übersetzt (z. B. 6 Inhalte, 12 Inhalte).
-    const contentCount = trimmed.match(/^(\\d+)\\s+Inhalte$/i);
+    const contentCount = trimmed.match(/^(\d+)\s+Inhalte$/i);
     if (contentCount) {
       const labels = {de:"Inhalte",en:"contents",es:"contenidos",fr:"contenus",it:"contenuti",tr:"içerik",pl:"treści",pt:"conteúdos",ru:"материалов"};
       target.apply(contentCount[1] + " " + (labels[lang] || "Inhalte"));
