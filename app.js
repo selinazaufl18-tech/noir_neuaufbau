@@ -1109,6 +1109,7 @@ function showView(viewName) {
     renderChatNotifications();
   }
   if (viewName === "profileView") renderProfile();
+  if (viewName === "walletView") refreshNoirWallet();
   if (viewName === "createView") {
     renderMyCharacters();
     renderStories();
@@ -2777,6 +2778,8 @@ function updateNoirWalletUI() {
   const profileBalance = $("noirWalletBalance");
   const chatBalance = $("chatCoinBalance");
   if (profileBalance) profileBalance.textContent = value + " ✦";
+  const walletPageBalance = $("noirWalletPageBalance");
+  if (walletPageBalance) walletPageBalance.textContent = value + " ✦";
   if (chatBalance) chatBalance.textContent = value + " ✦";
   const modelInfo = $("chatModelInfo");
   if (modelInfo) modelInfo.textContent = noirCurrentModelName + " · " + noirCurrentModelCostText;
@@ -2803,27 +2806,38 @@ async function refreshNoirWallet() {
     .select("transaction_type, amount, description, created_at")
     .eq("user_id", noirUser.id)
     .order("created_at", { ascending: false })
-    .limit(6);
-  const historyBox = $("noirCoinHistory");
-  if (historyBox) {
-    historyBox.replaceChildren();
-    if (history.error) {
-      historyBox.textContent = "Transaktionsverlauf momentan nicht verfügbar.";
-    } else if (!history.data?.length) {
-      historyBox.textContent = "Noch keine Coin-Bewegungen.";
-    } else {
-      history.data.forEach(item => {
-        const line = document.createElement("div");
-        line.className = "noir-coin-history-row";
-        const label = document.createElement("span");
-        label.textContent = item.description || (item.transaction_type === "starter_bonus" ? "Startguthaben" : "Coin-Bewegung");
-        const amount = document.createElement("strong");
-        amount.textContent = (Number(item.amount) > 0 ? "+" : "") + String(item.amount) + " ✦";
-        line.append(label, amount);
-        historyBox.appendChild(line);
-      });
-    }
-  }
+    .limit(100);
+  const formatCoinDate = value => new Date(value).toLocaleString("de-AT", {
+    day:"2-digit", month:"2-digit", year:"numeric", hour:"2-digit", minute:"2-digit"
+  });
+  const renderCoinRows = (box, items, compact=false) => {
+    if (!box) return;
+    box.replaceChildren();
+    if (history.error) { box.textContent = "Transaktionsverlauf momentan nicht verfügbar."; return; }
+    if (!items?.length) { box.textContent = "Noch keine Coin-Bewegungen."; return; }
+    items.forEach(item => {
+      const line = document.createElement("article");
+      line.className = "noir-coin-history-row" + (compact ? " compact" : "");
+      const details = document.createElement("div");
+      details.className = "noir-coin-history-details";
+      const label = document.createElement("strong");
+      label.textContent = item.description || (item.transaction_type === "starter_bonus" ? "Startguthaben" : "Coin-Bewegung");
+      const date = document.createElement("small");
+      date.textContent = formatCoinDate(item.created_at);
+      details.append(label, date);
+      const amount = document.createElement("strong");
+      amount.className = Number(item.amount) >= 0 ? "positive" : "negative";
+      amount.textContent = (Number(item.amount) > 0 ? "+" : "") + String(item.amount) + " ✦";
+      line.append(details, amount);
+      box.appendChild(line);
+    });
+  };
+  renderCoinRows($("noirCoinHistory"), history.data?.slice(0,5), true);
+  renderCoinRows($("noirWalletTransactions"), history.data, false);
+  const transactionCount = $("noirTransactionCount");
+  if (transactionCount) transactionCount.textContent = history.error ? "—" : String(history.data?.length || 0) + " Buchungen";
+  const walletPageBalance = $("noirWalletPageBalance");
+  if (walletPageBalance) walletPageBalance.textContent = String(noirWalletBalance) + " ✦";
   updateNoirWalletUI();
   return noirWalletBalance;
 }
@@ -5628,6 +5642,12 @@ function bindNavigation() {
       });
     }
   );
+
+  $("openWalletBtn")?.addEventListener("click", () => {
+    showView("walletView");
+    refreshNoirWallet();
+  });
+  $("walletBackBtn")?.addEventListener("click", () => showView("profileView"));
 
   $("homeLogo")?.addEventListener("click", (event) => {
     event.preventDefault();
