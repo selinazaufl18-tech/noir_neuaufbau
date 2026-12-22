@@ -3962,6 +3962,13 @@ function renderMessages() {
 
   container.replaceChildren();
 
+  // Der KI-Hinweis ist die erste normale Chatzeile und scrollt mit dem Verlauf.
+  const disclosure = document.createElement("div");
+  disclosure.className = "chat-ai-disclosure";
+  disclosure.setAttribute("role", "note");
+  disclosure.textContent = "Hinweis: Antworten werden von einer KI generiert. Alle dargestellten Charaktere sind erwachsene Personen über 18 Jahren.";
+  container.appendChild(disclosure);
+
   // Die ausführliche Charakterbeschreibung ist eine eigene, einklappbare Blase rechts.
   if (activeCharacter) {
     const descriptionParts = [
