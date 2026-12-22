@@ -26,6 +26,31 @@ Deno.serve(async (request: Request) => {
     return jsonResponse(405, { error: "Method not allowed." });
   }
 
+  // Jede KI-Anfrage benötigt eine gültige Supabase-Anmeldung.
+  const authorization = request.headers.get("Authorization") || "";
+  const accessToken = authorization.replace(/^Bearer\s+/i, "").trim();
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY");
+
+  if (!accessToken || !supabaseUrl || !supabaseAnonKey) {
+    return jsonResponse(401, { error: "Bitte melde dich an, um NOIR AI zu verwenden." });
+  }
+
+  try {
+    const authCheck = await fetch(`${supabaseUrl}/auth/v1/user`, {
+      headers: {
+        "apikey": supabaseAnonKey,
+        "Authorization": `Bearer ${accessToken}`
+      }
+    });
+    if (!authCheck.ok) {
+      return jsonResponse(401, { error: "Deine Anmeldung ist abgelaufen. Bitte melde dich erneut an." });
+    }
+  } catch (error) {
+    console.error("NOIR Auth-Prüfung fehlgeschlagen:", error);
+    return jsonResponse(503, { error: "Die Anmeldung konnte gerade nicht geprüft werden. Bitte versuche es erneut." });
+  }
+
   const apiKey = Deno.env.get("GROQ_API_KEY");
   if (!apiKey) {
     console.error("NOIR: GROQ_API_KEY secret is missing.");
