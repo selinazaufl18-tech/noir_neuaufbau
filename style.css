@@ -2053,3 +2053,11 @@ body:has(#chatsView.active) .topbar { display:none !important; }
 .chat-notification-item.is-unread {
   border-color:rgba(181,138,255,.55); background:rgba(181,138,255,.09);
 }
+
+/* Verstecke den Benachrichtigungspunkt zuverlässig, wenn keine ungelesenen Nachrichten vorliegen. */
+.notification-count[hidden] {
+  display: none !important;
+}
+.notification-count:not(.has-unread) {
+  display: none !important;
+}
