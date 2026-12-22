@@ -3446,44 +3446,60 @@ function translateInterface(root = document.body) {
 function bindLanguageTranslationEvents() {
   if (document.body.dataset.noirLanguageEvents === "bound") return;
   document.body.dataset.noirLanguageEvents = "bound";
-  const scheduleFullTranslation = () => {
+
+  // Nur den tatsächlich geänderten Bereich übersetzen. Die komplette Seite
+  // wird nicht mehr nach jedem Klick oder jeder Tastatureingabe durchsucht.
+  let translationRoot = null;
+  let translationTimer = null;
+
+  const scheduleTranslation = (candidate) => {
     if (!getActiveTranslationLanguage()) return;
-    clearTimeout(noirTranslationClickTimer);
-    noirTranslationClickTimer = setTimeout(() => translateInterface(document.body), NOIR_TRANSLATION_DEBOUNCE_MS);
+    let root = candidate?.nodeType === Node.ELEMENT_NODE
+      ? candidate
+      : candidate?.parentElement;
+    if (!root || !root.isConnected) root = document.body;
+
+    if (!translationRoot) {
+      translationRoot = root;
+    } else if (translationRoot.contains(root)) {
+      // Der vorhandene Bereich deckt den neuen Bereich bereits ab.
+    } else if (root.contains(translationRoot)) {
+      translationRoot = root;
+    } else {
+      // Mehrere gleichzeitig geänderte Bereiche in einem gemeinsamen
+      // übergeordneten Element zusammenfassen und nur einmal scannen.
+      let common = translationRoot;
+      while (common && !common.contains(root)) common = common.parentElement;
+      translationRoot = common || document.body;
+    }
+
+    clearTimeout(translationTimer);
+    translationTimer = setTimeout(() => {
+      const target = translationRoot || document.body;
+      translationRoot = null;
+      translateInterface(target);
+    }, 90);
   };
 
-  // Interaktionen, Dialoge und dynamisch erzeugte Inhalte erneut scannen.
-  document.addEventListener("click", scheduleFullTranslation, true);
-  document.addEventListener("change", scheduleFullTranslation, true);
-  document.addEventListener("input", scheduleFullTranslation, true);
-  document.addEventListener("submit", scheduleFullTranslation, true);
-  document.addEventListener("toggle", scheduleFullTranslation, true);
-
-  // Neue Hinweisboxen, Meldungen, Menüs und Formularbereiche automatisch
-  // erfassen, auch wenn sie von der App erst später in den DOM eingefügt werden.
   if (window.MutationObserver && !window.__noirTranslationObserver) {
     window.__noirTranslationObserver = new MutationObserver(records => {
-      const needsTranslation = records.some(record => {
-        if (record.type === "childList") {
-          return record.addedNodes.length > 0 || record.removedNodes.length > 0;
+      for (const record of records) {
+        if (record.type === "childList" && record.addedNodes.length) {
+          scheduleTranslation(record.target);
+        } else if (record.type === "attributes") {
+          scheduleTranslation(record.target);
         }
-        if (record.type === "characterData") {
-          // Eigene Übersetzungsänderungen lösen keinen weiteren Scan aus.
-          return noirTranslationOutputs.get(record.target) !== record.target.nodeValue;
-        }
-        if (record.type === "attributes") {
-          return ["open", "hidden", "placeholder", "aria-label", "title"].includes(record.attributeName);
-        }
-        return false;
-      });
-      if (needsTranslation) scheduleFullTranslation();
+      }
     });
+
+    // Nur neue Inhalte und sichtbare Dialog-/Bereichswechsel beobachten.
+    // Eingaben, Textänderungen und Übersetzungsattribute lösen keine
+    // vollständigen Seitenscans mehr aus.
     window.__noirTranslationObserver.observe(document.body, {
       childList: true,
       subtree: true,
-      characterData: true,
       attributes: true,
-      attributeFilter: ["open", "hidden", "placeholder", "aria-label", "title"]
+      attributeFilter: ["open", "hidden"]
     });
   }
 }
