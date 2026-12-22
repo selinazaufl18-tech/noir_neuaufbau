@@ -3382,18 +3382,53 @@ function renderChatSettings() {
     });
   });
 
-  $("restoreOriginalCharacterBtn")?.addEventListener("click", () => {
+  $("restoreOriginalCharacterBtn")?.addEventListener("click", async () => {
     const session = chatSessions.find(item => String(item.id) === String(activeChatId));
-    if (!session) return;
-    const originalId = session.originalCharacterId || session.characterId;
-    const original = getCharacterById(originalId) || defaultCharacters.find(item => String(item.id) === String(originalId));
-    if (!original) return toast("Der ursprüngliche Charakter ist nicht mehr verfügbar.");
+    if (!session) {
+      toast("Der aktuelle Chat konnte nicht gefunden werden.");
+      return;
+    }
+
+    // Immer zuerst die unveränderte Starter-Vorlage verwenden.
+    // getCharacterById() sucht zuerst in den gespeicherten Charakteren und
+    // würde sonst erneut die möglicherweise bearbeitete Version zurückgeben.
+    const originalId = String(session.originalCharacterId || session.characterId || "");
+    const matchesId = (item) =>
+      String(item.id || "") === originalId ||
+      String(item.local_id || "") === originalId ||
+      String(item.cloudId || "") === originalId;
+
+    const original = defaultCharacters.find(matchesId);
+    if (!original) {
+      toast("Für diesen selbst erstellten Charakter gibt es keine ursprüngliche Vorlage zum Wiederherstellen.");
+      return;
+    }
+
+    activeCharacter = { ...original };
     session.characterId = String(original.local_id || original.id);
+    session.originalCharacterId = String(original.local_id || original.id);
     session.characterName = original.name;
-    activeCharacter = original;
+    session.title = original.name;
+
     saveSessions();
     renderMessages();
-    toast("Ursprünglicher Charakter wiederhergestellt.");
+
+    if (session.cloudId && noirUser && supabaseClient) {
+      try {
+        const { error } = await supabaseClient
+          .from("chats")
+          .update({ character_id: session.characterId, title: original.name, updated_at: new Date().toISOString() })
+          .eq("id", session.cloudId)
+          .eq("user_id", noirUser.id);
+        if (error) throw error;
+      } catch (error) {
+        console.error("NOIR: Charakter-Reset konnte nicht in der Cloud gespeichert werden:", error);
+        toast("Charakter lokal zurückgesetzt. Cloud-Synchronisierung fehlgeschlagen.");
+        return;
+      }
+    }
+
+    toast("Ursprünglicher Charakter wurde wiederhergestellt.");
   });
 
   $("archiveSearchBtn")?.addEventListener("click", () => {
