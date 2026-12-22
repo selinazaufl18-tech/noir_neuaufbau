@@ -2028,7 +2028,6 @@ function subscribeToNotificationUpdates() {
 
 async function afterLogin() {
   updateAuthUI();
-  // Once signed in and privacy information is accepted, translate the visible UI via DeepL.
   const accepted = await hasCurrentPrivacyAcceptance();
   if (!accepted) {
     showPrivacyGate();
@@ -2054,8 +2053,6 @@ async function afterLogin() {
   if (getActiveTranslationLanguage() !== "de") {
     setTimeout(() => translateInterface(document.body), 250);
   }
-  // Beobachter aktivieren, damit auch später geöffnete Seiten, Dialoge,
-  // neue Charakterkarten und dynamisch geladene Chat-Inhalte übersetzt werden.
 }
 
 async function signIn() {
