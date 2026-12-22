@@ -1461,7 +1461,8 @@ function openCharacterEditor(characterId = null) {
   const deleteButton = $("deleteChar");
 
   if (deleteButton) {
-    deleteButton.hidden = !character;
+    // NOIR-Standardcharaktere werden bearbeitet, aber nicht über den Nutzer-Editor gelöscht.
+    deleteButton.hidden = !character || Boolean(character.starter);
   }
 
   if (!dialog.open) dialog.showModal();
@@ -1607,6 +1608,10 @@ async function deleteCharacter() {
   const character = getCharacterById(characterId);
 
   if (!character) return;
+  if (character.starter) {
+    toast("NOIR-Standardcharaktere können hier nicht gelöscht werden.");
+    return;
+  }
 
   if (!noirUser || (character.owner_id !== noirUser.id && !isNoirAdmin)) {
     toast("Du kannst nur eigene Charaktere löschen.");
