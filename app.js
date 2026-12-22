@@ -569,7 +569,7 @@ let appInitialized = false;
 /* ---------- 5. STARTER-CHARAKTERE ---------- */
 
 
-const defaultCharacters = [
+let defaultCharacters = [
   {
     id: "ghost",
     name: "Simon Ghost Riley",
@@ -669,6 +669,70 @@ if (characters.length === 0) {
 
 function saveCharacters() {
   saveJSON(STORAGE_KEYS.characters, characters);
+}
+
+async function loadDefaultCharactersFromCloud() {
+  if (!supabaseClient || !noirUser) return false;
+  try {
+    const { data, error } = await supabaseClient
+      .from("noir_default_characters")
+      .select("id, character_data");
+    if (error) throw error;
+
+    const overrides = new Map((data || []).map(row => [String(row.id), row.character_data || {}]));
+    defaultCharacters = defaultCharacters.map(seed => {
+      const override = overrides.get(String(seed.id));
+      return override
+        ? { ...seed, ...override, id: String(seed.id), local_id: String(seed.id), owner_id: null, starter: true, is_public: true }
+        : seed;
+    });
+
+    characters = characters.map(character => {
+      if (!character?.starter) return character;
+      const updated = defaultCharacters.find(item => String(item.id) === String(character.local_id || character.id));
+      return updated ? { ...updated } : character;
+    });
+    saveCharacters();
+    return true;
+  } catch (error) {
+    console.error("NOIR Standardcharaktere konnten nicht geladen werden:", error);
+    if (error.code === "42P01" || /noir_default_characters/i.test(error.message || "")) {
+      console.warn("Die Migration noir_default_characters.sql muss noch in Supabase ausgeführt werden.");
+    }
+    return false;
+  }
+}
+
+async function saveDefaultCharacterToCloud(character) {
+  if (!isNoirAdmin || !supabaseClient) {
+    throw new Error("Nur ein NOIR-Admin darf Standardcharaktere bearbeiten.");
+  }
+  const payload = {
+    ...character,
+    id: String(character.id),
+    local_id: String(character.id),
+    owner_id: null,
+    starter: true,
+    is_public: true
+  };
+  const { error } = await supabaseClient
+    .from("noir_default_characters")
+    .upsert({
+      id: String(character.id),
+      character_data: payload,
+      updated_at: new Date().toISOString()
+    }, { onConflict: "id" });
+  if (error) throw error;
+
+  const index = defaultCharacters.findIndex(item => String(item.id) === String(character.id));
+  if (index >= 0) defaultCharacters[index] = payload;
+  else defaultCharacters.push(payload);
+
+  const localIndex = characters.findIndex(item => String(item.local_id || item.id) === String(character.id));
+  if (localIndex >= 0) characters[localIndex] = { ...payload };
+  else characters.push({ ...payload });
+  saveCharacters();
+  return payload;
 }
 
 function saveChats() {
@@ -810,7 +874,7 @@ function saveGlobalSettings() {
 /* ---------- 7. CHARAKTER-HILFSFUNKTIONEN ---------- */
 
 function getCharacterById(id) {
-  return characters.find((character) =>
+  return [...characters, ...defaultCharacters].find((character) =>
     String(character.id) === String(id) ||
     String(character.local_id) === String(id) ||
     String(character.cloudId) === String(id)
@@ -826,17 +890,7 @@ function getCharacterImage(character) {
     character?.local_id || character?.id || character?.cloudId || ""
   ).toLowerCase();
 
-  // Für die NOIR-Standardcharaktere gelten feste, geprüfte Bildpfade.
-  // Alte LocalStorage-/Cloud-Bildadressen dürfen diese nicht überschreiben.
-  const starterImages = {
-    soap: "/noir_neuaufbau/images/Soap.png.png",
-    price: "/noir_neuaufbau/images/price.png.png",
-    raven: "/noir_neuaufbau/images/raven.png.png",
-    mia: "/noir_neuaufbau/images/mia.png.png"
-  };
-
-  if (starterImages[characterId]) return starterImages[characterId];
-
+  // Ein vom Admin gespeichertes Bild hat Vorrang vor dem ursprünglichen Starterbild.
   const savedImage = character?.image_url || character?.image || "";
   if (savedImage) return savedImage;
 
@@ -1476,11 +1530,17 @@ async function saveCharacter(event) {
     return;
   }
 
+  const editingStarter = Boolean(existing?.starter);
+  if (editingStarter && !isNoirAdmin) {
+    toast("Nur der NOIR-Admin darf Standardcharaktere bearbeiten.");
+    return;
+  }
+
   const character = {
     ...(existing || {}),
     id: characterId,
     local_id: characterId,
-    owner_id: existing?.owner_id || noirUser.id,
+    owner_id: editingStarter ? null : (existing?.owner_id || noirUser.id),
     name,
     category: $("charCategory")?.value || "Eigene",
     age: String($("charAge")?.value || "25"),
@@ -1497,7 +1557,7 @@ async function saveCharacter(event) {
     avatar: existing?.avatar || "✨",
     image_url: existing?.image_url || existing?.image || null,
     updated_at: new Date().toISOString(),
-    starter: false
+    starter: editingStarter
   };
 
   try {
@@ -1505,23 +1565,21 @@ async function saveCharacter(event) {
       character.image_url = await uploadCharacterImage(
         selectedImageFile,
         characterId,
-        character.owner_id
+        editingStarter ? noirUser.id : character.owner_id
       );
     }
 
-    await syncCharacterToCloud(character);
-
-    const index = characters.findIndex((item) =>
-      String(item.local_id || item.id) === characterId
-    );
-
-    if (index >= 0) {
-      characters[index] = character;
+    if (editingStarter) {
+      await saveDefaultCharacterToCloud(character);
     } else {
-      characters.push(character);
+      await syncCharacterToCloud(character);
+      const index = characters.findIndex((item) =>
+        String(item.local_id || item.id) === characterId
+      );
+      if (index >= 0) characters[index] = character;
+      else characters.push(character);
+      saveCharacters();
     }
-
-    saveCharacters();
 
     $("editorDialog")?.close();
 
@@ -1750,6 +1808,7 @@ async function afterLogin() {
   updateAuthUI();
   await refreshNoirAdminStatus();
 
+  await loadDefaultCharactersFromCloud();
   await loadCloudCharacters();
   await loadCloudChats();
 
@@ -2351,8 +2410,34 @@ async function renderAdminPanel() {
   hint.textContent = "Du kannst alle Charaktere verwalten und Nutzern private Mitteilungen senden.";
   panel.append(heading, hint);
 
+  const starterTitle = document.createElement("h4");
+  starterTitle.textContent = "NOIR-Standardcharaktere";
+  panel.appendChild(starterTitle);
+  const starterHint = document.createElement("p");
+  starterHint.className = "settings-note";
+  starterHint.textContent = "Diese Änderungen gelten für alle Nutzer der App.";
+  panel.appendChild(starterHint);
+  const starterList = document.createElement("div");
+  starterList.className = "admin-character-list";
+  defaultCharacters.forEach(character => {
+    const row = document.createElement("div");
+    row.className = "admin-character-row";
+    const name = document.createElement("span");
+    name.textContent = character.name + " (NOIR-Standard)";
+    const edit = document.createElement("button");
+    edit.type = "button";
+    edit.textContent = "Bearbeiten";
+    edit.addEventListener("click", () => {
+      $("settingsDialog")?.close();
+      openCharacterEditor(character.id);
+    });
+    row.append(name, edit);
+    starterList.appendChild(row);
+  });
+  panel.appendChild(starterList);
+
   const charactersTitle = document.createElement("h4");
-  charactersTitle.textContent = "Alle Charaktere";
+  charactersTitle.textContent = "Alle Nutzercharaktere";
   panel.appendChild(charactersTitle);
   const list = document.createElement("div");
   list.className = "admin-character-list";
