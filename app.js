@@ -3308,7 +3308,9 @@ function renderChatSettings() {
       <div class="setting-group"><label for="characterCreativity">Temperatur / Kreativität: <strong id="characterCreativityValue">${settings.creativity}</strong>%</label><input id="characterCreativity" type="range" min="0" max="100" value="${settings.creativity}"></div>
       <div class="setting-group"><label for="setting-maxWords">Maximale Antwortlänge (Wörter)</label><input id="setting-maxWords" data-setting="maxWords" type="number" min="20" max="2000" step="10" value="${settings.maxWords || 180}"></div>
       ${toggle("relationshipEnabled","Beziehungsentwicklung aktivieren",true)}
-      ${toggle("characterMessagesEnabled","Charakter darf sich von selbst melden")}
+      ${toggle("storyEnabled","Geschichtenmodus aktivieren")}
+      ${toggle("memoryEnabled","Charakter-Gedächtnis verwenden",true)}
+      <p class="settings-note">Die Änderungen werden für diesen Charakter gespeichert und bei deiner nächsten Nachricht im KI-Prompt berücksichtigt. Das Gedächtnis kann zusätzlich über „Erinnerung speichern“ im Chat-Archiv bearbeitet werden.</p>
     </section>
     <section class="chat-settings-panel" data-settings-panel="archive" hidden>
       <h3>Chat-Archiv</h3>
@@ -3322,18 +3324,14 @@ function renderChatSettings() {
       <h3>Medien und Assets</h3>
       ${toggle("autoVideo","Meine Momente – Videos automatisch erstellen")}
       ${toggle("autoImages","Bilder automatisch erstellen")}
-      ${toggle("narratorVoice","Erzählerstimme aktivieren")}
-      ${toggle("voiceAutoplay","Sprach-Autoplay aktivieren")}
-      ${toggle("videoSound","Video-Ton aktivieren",true)}
-      <p class="settings-note">Bild- und Videogenerierung sind derzeit deaktiviert. Es ist aktuell kein ausdrücklich kostenloses Medienmodell bestätigt. NOIR sendet dafür keine Anfragen und verwendet keine kostenpflichtigen Ersatzmodelle. Sprachoptionen benötigen ebenfalls einen separaten Dienst.</p>
+      <p class="settings-note">Automatische Bild- und Videogenerierung sowie Sprachwiedergabe sind noch nicht angebunden. Diese Funktionen werden erst aktiviert, wenn ein sicherer, ausdrücklich kostenloser Dienst integriert ist. Es werden derzeit keine kostenpflichtigen Anfragen ausgelöst.</p>
     </section>
     <section class="chat-settings-panel" data-settings-panel="appearance" hidden>
       <h3>Darstellung des Chats</h3>
       ${select("bubbleStyle","Sprechblasenstil",[["classic","Klassisch"],["rounded","Abgerundet"],["minimal","Minimal"]])}
       <div class="setting-group"><label for="setting-fontSize">Schriftgröße</label><input id="setting-fontSize" data-setting="fontSize" type="range" min="12" max="22" value="${settings.fontSize || 14}"><span id="fontSizeValue">${settings.fontSize || 14}px</span></div>
       ${select("chatBackground","Chat-Hintergrund",[["default","NOIR Standard"],["midnight","Mitternacht"],["plum","Pflaume"]])}
-      ${toggle("streaming","Streaming-Antworten aktivieren")}
-      <p class="settings-note">Streaming wird erst wirksam, sobald die KI-Schnittstelle Token-Streaming unterstützt.</p>
+      <p class="settings-note">Streaming-Antworten sind noch nicht verfügbar, da die aktuelle KI-Schnittstelle keine Token-Streams liefert.</p>
     </section>
     <section class="chat-settings-panel" data-settings-panel="other" hidden>
       <h3>Sonstiges</h3>
