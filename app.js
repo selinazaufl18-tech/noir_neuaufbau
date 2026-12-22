@@ -1680,7 +1680,7 @@ function updateAuthUI() {
   if (status) {
     status.textContent = noirUser
       ? `Angemeldet als ${noirUser.email || "Benutzer"}`
-      : "Melde dich an oder erstelle ein Konto.";
+      : "Bitte melde dich an oder erstelle ein Konto.";
   }
 
   const signOutButton = $("signOutBtn");
@@ -1837,6 +1837,11 @@ async function signOut() {
 
   $("authDialog")?.close();
   $("settingsDialog")?.close();
+
+  // Nach dem Abmelden direkt die Anmeldeseite anzeigen.
+  updateAuthUI();
+  showView("homeView");
+  $("authDialog")?.showModal();
 
   toast("Du wurdest abgemeldet.");
 }
