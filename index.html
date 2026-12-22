@@ -24,7 +24,7 @@
   <link rel="stylesheet" href="./style.css?v=20261222-14">
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="./app.js?v=20261222-14" defer></script>
+  <script src="./app.js?v=20261222-15" defer></script>
 </head>
 
 <body>
@@ -360,6 +360,21 @@
       <button type="button" class="close" data-close-dialog>×</button>
 
       <h2>Profil bearbeiten</h2>
+
+      <div class="profile-image-edit-grid">
+        <label class="profile-image-edit" for="profileAvatarUpload">
+          <span>Profilbild</span>
+          <span class="profile-image-preview" id="profileAvatarPreview">✦</span>
+          <small>Bild auswählen · max. 2 MB</small>
+          <input id="profileAvatarUpload" type="file" accept="image/*">
+        </label>
+        <label class="profile-image-edit" for="profileCoverUpload">
+          <span>Titelbild</span>
+          <span class="profile-cover-preview" id="profileCoverPreview">Titelbild auswählen</span>
+          <small>Bild auswählen · max. 2 MB</small>
+          <input id="profileCoverUpload" type="file" accept="image/*">
+        </label>
+      </div>
 
       <label for="profileDisplayName">Anzeigename</label>
 
