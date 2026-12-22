@@ -3971,8 +3971,14 @@ function renderMessages() {
 
   // Bei Story-Chats wird die Storybeschreibung angezeigt – niemals die Charakterbeschreibung.
   const activeSession = chatSessions.find((item) => String(item.id) === String(activeChatId));
-  const activeStory = activeSession?.storyId
-    ? stories.find((item) => String(item.id) === String(activeSession.storyId))
+  const activeStory = activeSession
+    ? (activeSession.storyId
+        ? stories.find((item) => String(item.id) === String(activeSession.storyId))
+        : stories.find((item) => {
+            const storyName = String(item.name || "").trim();
+            const sessionTitle = String(activeSession.title || "").trim();
+            return storyName && sessionTitle.startsWith(storyName + " · ");
+          }))
     : null;
   const storyDescription = activeStory
     ? [activeStory.description, activeStory.background, activeStory.introduction]
