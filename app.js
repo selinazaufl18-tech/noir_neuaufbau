@@ -532,7 +532,7 @@ let authInitialized = false;
 let authListenerInitialized = false;
 let authGateActive = false;
 
-const NOIR_PRIVACY_VERSION = "2026-12-22.1";
+const NOIR_PRIVACY_VERSION = "2026-12-22.2";
 let privacyGateActive = false;
 
 async function hasCurrentPrivacyAcceptance() {
@@ -1919,6 +1919,7 @@ function subscribeToNotificationUpdates() {
 
 async function afterLogin() {
   updateAuthUI();
+  // Once signed in and privacy information is accepted, translate the visible UI via DeepL.
   const accepted = await hasCurrentPrivacyAcceptance();
   if (!accepted) {
     showPrivacyGate();
@@ -1941,6 +1942,8 @@ async function afterLogin() {
   renderProfile();
   subscribeToNotificationUpdates();
   renderChatNotifications();
+  translateInterface(document.body);
+  flushDeepLTranslationQueue();
 }
 
 async function signIn() {
@@ -2970,9 +2973,90 @@ function getActiveTranslationLanguage(){
 
 const translationOriginalText = new WeakMap();
 const translationLastOutput = new WeakMap();
+const translationLastLanguage = new WeakMap();
 const translationOriginalAttributes = new WeakMap();
 const translationLastAttributes = new WeakMap();
 const TRANSLATION_ATTRIBUTES = ["placeholder","aria-label","title","value"];
+
+// DeepL cache and batching: only app-owned interface text is sent for translation.
+const DEEPL_TRANSLATION_CACHE_KEY = "noir_deepl_ui_translation_cache_v1";
+let deepLTranslationCache = loadJSON(DEEPL_TRANSLATION_CACHE_KEY, {});
+const deepLTranslationQueue = new Map();
+let deepLTranslationTimer = null;
+let deepLTranslationBusy = false;
+
+function deepLCacheKey(text, lang) {
+ return lang + "|" + text;
+}
+function applyDeepLTranslation(node, original, lang, translated) {
+ if(!node || !node.isConnected || getActiveTranslationLanguage()!==lang) return;
+ if(translationOriginalText.get(node)!==original) return;
+ const current=node.nodeValue||"";
+ if(current!==original && current!==translationLastOutput.get(node)) return;
+ const leading=original.match(/^\\s*/)?.[0]||"";
+ const trailing=original.match(/\\s*$/)?.[0]||"";
+ const output=leading+translated+trailing;
+ if(current!==output) node.nodeValue=output;
+ translationLastOutput.set(node,output);
+ translationLastLanguage.set(node,lang);
+}
+function queueDeepLTranslation(node, original, lang) {
+ if(!noirUser || !supabaseClient || !node || !original.trim()) return;
+ const key=deepLCacheKey(original,lang);
+ const cached=deepLTranslationCache[key];
+ if(typeof cached==="string") {
+  applyDeepLTranslation(node,original,lang,cached);
+  return;
+ }
+ let item=deepLTranslationQueue.get(key);
+ if(!item) {
+  item={text:original,lang,nodes:new Set()};
+  deepLTranslationQueue.set(key,item);
+ }
+ item.nodes.add(node);
+ if(!deepLTranslationTimer && !deepLTranslationBusy) {
+  deepLTranslationTimer=setTimeout(flushDeepLTranslationQueue,180);
+ }
+}
+async function flushDeepLTranslationQueue() {
+ if(deepLTranslationBusy || !noirUser || !supabaseClient || !deepLTranslationQueue.size) return;
+ deepLTranslationTimer=null;
+ deepLTranslationBusy=true;
+ try {
+  const language=getActiveTranslationLanguage();
+  const items=Array.from(deepLTranslationQueue.entries())
+   .filter(([,item])=>item.lang===language)
+   .slice(0,30);
+  if(!items.length) return;
+  items.forEach(([key])=>deepLTranslationQueue.delete(key));
+  const {data,error}=await supabaseClient.functions.invoke("noir-translate",{
+   body:{texts:items.map(([,item])=>item.text),target_lang:language.toUpperCase()}
+  });
+  if(error) throw error;
+  const translations=data?.translations;
+  if(!Array.isArray(translations)||translations.length!==items.length) {
+   throw new Error("Unvollständige DeepL-Übersetzung");
+  }
+  items.forEach(([key,item],index)=>{
+   const translated=String(translations[index]??"");
+   if(!translated) return;
+   deepLTranslationCache[key]=translated;
+   item.nodes.forEach(node=>applyDeepLTranslation(node,item.text,item.lang,translated));
+  });
+  const cacheEntries=Object.entries(deepLTranslationCache);
+  if(cacheEntries.length>700) {
+   deepLTranslationCache=Object.fromEntries(cacheEntries.slice(-500));
+  }
+  saveJSON(DEEPL_TRANSLATION_CACHE_KEY,deepLTranslationCache);
+ } catch(error) {
+  console.warn("NOIR DeepL UI-Übersetzung vorübergehend nicht verfügbar:",error);
+ } finally {
+  deepLTranslationBusy=false;
+  if(deepLTranslationQueue.size && noirUser) {
+   deepLTranslationTimer=setTimeout(flushDeepLTranslationQueue,220);
+  }
+ }
+}
 const TRANSLATION_SKIP_SELECTOR = [
  "[contenteditable='true']","input[type='text']","input[type='email']",
  "input[type='password']","textarea","[data-no-translate]",
@@ -3011,9 +3095,11 @@ function translateSingleTextNode(node){
  }
  const original=translationOriginalText.get(node);
  const lang=getActiveTranslationLanguage();
+ if(translationLastOutput.get(node)===current && translationLastLanguage.get(node)===lang) return;
  if(lang==="de"){
   if(current!==original) node.nodeValue=original;
   translationLastOutput.set(node,original);
+  translationLastLanguage.set(node,lang);
   return;
  }
  const dictionary=UI_TRANSLATIONS[lang]||{};
@@ -3023,6 +3109,10 @@ function translateSingleTextNode(node){
  const output=translated===undefined?original:leading+translated+trailing;
  if(current!==output) node.nodeValue=output;
  translationLastOutput.set(node,output);
+ translationLastLanguage.set(node,lang);
+ if(translated===undefined && original.trim().length>0) {
+  queueDeepLTranslation(node,original,lang);
+ }
 }
 
 function translateElementAttributes(element){
