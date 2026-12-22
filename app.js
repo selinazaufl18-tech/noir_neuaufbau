@@ -3243,15 +3243,7 @@ function translateInterface(root = document.body) {
   document.documentElement.dataset.noirOriginalTitle = originalPageTitle;
   const addPending = (source, target) => {
     const trimmed = String(source || "").trim();
-    if (!trimmed) return;
-    if (trimmed.length > 1200) {
-      // Lange UI-Absätze in sichere Teilstücke zerlegen, damit auch lange Beschreibungen erfasst werden.
-      for (let offset = 0; offset < trimmed.length; offset += 1100) {
-        const part = trimmed.slice(offset, offset + 1100);
-        addPending(part, target);
-      }
-      return;
-    }
+    if (!trimmed || trimmed.length > 1200) return;
 
     const cacheKey = lang + "|" + trimmed;
     if (typeof noirTranslationCache[cacheKey] === "string") {
