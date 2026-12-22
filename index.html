@@ -65,7 +65,7 @@
   <link rel="stylesheet" href="./style.css?v=20261222-70">
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-  <script src="./app.js?v=20261222-76" defer></script>
+  <script src="./app.js?v=20261222-77" defer></script>
 </head>
 
 <body class="auth-required">
@@ -826,9 +826,9 @@
         <input id="authPassword" type="password" placeholder="Passwort" autocomplete="current-password" required>
       </div>
       <div class="auth-actions">
-        <button type="button" id="signInBtn" class="auth-primary-btn">Anmelden</button>
-        <button type="button" id="signUpBtn" class="auth-secondary-btn">Registrieren</button>
-        <button type="button" id="googleSignInBtn" class="auth-google-btn" aria-label="Mit Google anmelden">
+        <button type="button" id="signInBtn" class="auth-primary-btn" onclick="signIn()">Anmelden</button>
+        <button type="button" id="signUpBtn" class="auth-secondary-btn" onclick="signUp()">Registrieren</button>
+        <button type="button" id="googleSignInBtn" class="auth-google-btn" aria-label="Mit Google anmelden" onclick="signInWithGoogle()">
           <svg class="google-mark" viewBox="0 0 48 48" role="img" aria-label="Google">
             <path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11c-.5 2.5-1.9 4.6-4 6v5h6.5c3.8-3.5 6.1-8.6 6.1-14.7z"/>
             <path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.8l-6.5-5c-1.8 1.2-4.1 2-7 2-5.3 0-9.8-3.6-11.4-8.4H5.9v5.2C9.3 39.5 16.1 44 24 44z"/>
