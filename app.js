@@ -2147,7 +2147,13 @@ async function initializeAuth() {
   updateAuthUI();
 
   if (noirUser) {
-    await afterLogin();
+    // Oberfläche sofort freigeben; Cloud-Daten danach laden.
+    // So blockiert eine langsame Supabase-Abfrage nicht mehr den App-Start.
+    releaseMandatoryAuthGate();
+    afterLogin().catch((error) => {
+      console.error("NOIR Hintergrund-Synchronisierung:", error);
+      toast("Einige Inhalte konnten gerade nicht geladen werden. Bitte später erneut versuchen.");
+    });
   }
 
   if (!authListenerInitialized) {
