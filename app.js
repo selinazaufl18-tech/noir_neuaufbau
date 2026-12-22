@@ -2262,17 +2262,47 @@ pt:{"Home":"Início","Entdecken":"Descobrir","Erstellen":"Criar","Chats":"Conver
 ru:{"Home":"Главная","Entdecken":"Обзор","Erstellen":"Создать","Chats":"Чаты","Profil":"Профиль","Einstellungen":"Настройки","Sprache":"Язык","Automatisch erkennen":"Определять автоматически","Hintergrund":"Предыстория","Charaktere":"Персонажи","Einführung":"Введение","Eröffnung":"Начальная сцена","Importieren":"Импортировать","Hinzufügen":"Добавить","Geschichte erstellen":"Создать историю","Charakter erstellen":"Создать персонажа","Wasserzeichen":"Водяной знак","Dynamisches Cover":"Динамическая обложка","Bild einfügen":"Добавить изображение","Geschlecht":"Пол","Beschreibung":"Описание"}
 };
 let activeLanguage = loadJSON("noir_language", null) || (SUPPORTED_LANGUAGES.includes((navigator.language||"de").slice(0,2)) ? (navigator.language||"de").slice(0,2) : "de");
-function translateInterface(){
- const lang=activeLanguage==="auto"?(SUPPORTED_LANGUAGES.includes((navigator.language||"de").slice(0,2))?(navigator.language||"de").slice(0,2):"de"):activeLanguage;
+function translateInterface(root=document.body){
+ const browserLang=(navigator.language||"de").slice(0,2);
+ const lang=activeLanguage==="auto"?(SUPPORTED_LANGUAGES.includes(browserLang)?browserLang:"de"):activeLanguage;
  document.documentElement.lang=lang;
  const dict=UI_TRANSLATIONS[lang]||{};
- if(!dict||lang==="de")return;
- const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+ if(!dict||lang==="de"||!root)return;
+ const translateTextNode=node=>{
+   if(!node||node.nodeType!==Node.TEXT_NODE)return;
+   const original=node.nodeValue;
+   const key=original.trim();
+   if(!key||!dict[key])return;
+   const leading=original.match(/^\\s*/)?.[0]||"";
+   const trailing=original.match(/\\s*$/)?.[0]||"";
+   node.nodeValue=leading+dict[key]+trailing;
+ };
+ const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
  const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
- nodes.forEach(node=>{const key=node.nodeValue.trim();if(dict[key])node.nodeValue=node.nodeValue.replace(key,dict[key]);});
- document.querySelectorAll("[placeholder],[aria-label],[title]").forEach(el=>["placeholder","aria-label","title"].forEach(attr=>{const value=el.getAttribute(attr);if(dict[value])el.setAttribute(attr,dict[value]);}));
+ nodes.forEach(translateTextNode);
+ const elements=root.querySelectorAll?root.querySelectorAll("[placeholder],[aria-label],[title],[value]"):[];
+ elements.forEach(el=>["placeholder","aria-label","title","value"].forEach(attr=>{
+   const value=el.getAttribute(attr);
+   if(value&&dict[value])el.setAttribute(attr,dict[value]);
+ }));
+ if(root.nodeType===Node.ELEMENT_NODE&&root.matches?.("[placeholder],[aria-label],[title],[value]")){
+   ["placeholder","aria-label","title","value"].forEach(attr=>{const value=root.getAttribute(attr);if(value&&dict[value])root.setAttribute(attr,dict[value]);});
+ }
 }
-
+let translationObserver=null;
+function startTranslationObserver(){
+ if(translationObserver)translationObserver.disconnect();
+ translationObserver=new MutationObserver(records=>{
+   for(const record of records){
+     if(record.type==="childList")record.addedNodes.forEach(node=>{
+       if(node.nodeType===Node.ELEMENT_NODE)translateInterface(node);
+       else if(node.nodeType===Node.TEXT_NODE)translateInterface(node.parentElement||document.body);
+     });
+     else if(record.type==="attributes")translateInterface(record.target);
+   }
+ });
+ translationObserver.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["placeholder","aria-label","title","value"]});
+}
 function getGlobalSettingsHTML() {
   return `
     <div class="setting-group language-setting"><label for="noirLanguage">🌐 Sprache / Language</label><select id="noirLanguage"><option value="auto">Automatisch erkennen</option>${SUPPORTED_LANGUAGES.map(code=>`<option value="${code}">${LANGUAGE_NAMES[code]}</option>`).join("")}</select><p class="settings-note">Die App übernimmt nach Möglichkeit die Sprache deines Geräts. Du kannst sie jederzeit ändern.</p></div>
@@ -3981,6 +4011,7 @@ async function initializeNoir() {
 
   appInitialized = true;
   translateInterface();
+  startTranslationObserver();
 
  bindNavigation();
 bindDialogs();
