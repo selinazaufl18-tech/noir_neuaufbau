@@ -3396,36 +3396,46 @@ function translateInterface(root = document.body) {
     if (currentBatch.length) batches.push(currentBatch);
 
     try {
-      for (const batch of batches) {
-        if (!noirUser || !supabaseClient) break;
-        const { data, error } = await supabaseClient.functions.invoke("noir-translate", {
-          body: {
-            texts: batch.map(([source]) => source),
-            target_lang: lang.toUpperCase()
-          }
-        });
+      // Zwei kleine Übersetzungsanfragen dürfen parallel laufen. So warten
+      // umfangreiche Seiten nicht mehr Batch für Batch hintereinander.
+      let nextBatchIndex = 0;
+      const translateNextBatch = async () => {
+        while (nextBatchIndex < batches.length && noirUser && supabaseClient) {
+          const batch = batches[nextBatchIndex++];
+          try {
+            const { data, error } = await supabaseClient.functions.invoke("noir-translate", {
+              body: {
+                texts: batch.map(([source]) => source),
+                target_lang: lang.toUpperCase()
+              }
+            });
 
-        if (error) throw error;
-
-        const translations = data?.translations;
-        if (!Array.isArray(translations) || translations.length !== batch.length) {
-          throw new Error("Unvollständige Übersetzungsantwort");
-        }
-
-        batch.forEach(([source, targets], index) => {
-          const translated = String(translations[index] ?? "").trim();
-          if (!translated) return;
-
-          noirTranslationCache[lang + "|" + source] = translated;
-          targets.forEach(target => {
-            try {
-              if (target && typeof target.apply === "function") target.apply(translated);
-            } catch (applyError) {
-              console.warn("NOIR: Übersetzung konnte nicht angewendet werden:", applyError);
+            if (error) throw error;
+            const translations = data?.translations;
+            if (!Array.isArray(translations) || translations.length !== batch.length) {
+              throw new Error("Unvollständige Übersetzungsantwort");
             }
-          });
-        });
-      }
+
+            batch.forEach(([source, targets], index) => {
+              const translated = String(translations[index] ?? "").trim();
+              if (!translated) return;
+              noirTranslationCache[lang + "|" + source] = translated;
+              targets.forEach(target => {
+                try {
+                  if (target && typeof target.apply === "function") target.apply(translated);
+                } catch (applyError) {
+                  console.warn("NOIR: Übersetzung konnte nicht angewendet werden:", applyError);
+                }
+              });
+            });
+          } catch (batchError) {
+            console.warn("NOIR Übersetzungsgruppe vorübergehend nicht verfügbar:", batchError);
+          }
+        }
+      };
+      await Promise.all(
+        Array.from({ length: Math.min(2, batches.length) }, () => translateNextBatch())
+      );
     } catch (error) {
       console.warn("NOIR Sprachübersetzung vorübergehend nicht verfügbar:", error);
     } finally {
@@ -3478,14 +3488,14 @@ function bindLanguageTranslationEvents() {
       const target = translationRoot || document.body;
       translationRoot = null;
       translateInterface(target);
-    }, 90);
+    }, 50);
   };
 
   if (window.MutationObserver && !window.__noirTranslationObserver) {
     window.__noirTranslationObserver = new MutationObserver(records => {
       for (const record of records) {
         if (record.type === "childList" && record.addedNodes.length) {
-          scheduleTranslation(record.target);
+          record.addedNodes.forEach(node => scheduleTranslation(node));
         } else if (record.type === "attributes") {
           scheduleTranslation(record.target);
         }
