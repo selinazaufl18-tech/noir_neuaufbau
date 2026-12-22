@@ -3217,7 +3217,7 @@ function translateInterface(root = document.body) {
 
   const addPending = (source, target) => {
     const trimmed = String(source || "").trim();
-    if (!trimmed || trimmed.length > 220 || /\n{2,}/.test(trimmed)) return;
+    if (!trimmed || trimmed.length > 1200) return;
 
     const cacheKey = lang + "|" + trimmed;
     if (typeof noirTranslationCache[cacheKey] === "string") {
