@@ -1690,6 +1690,30 @@ function updateAuthUI() {
   }
 }
 
+let notificationRealtimeChannel = null;
+let notificationRealtimeUserId = null;
+
+function subscribeToNotificationUpdates() {
+  if (!supabaseClient || !noirUser) return;
+  if (notificationRealtimeUserId === noirUser.id && notificationRealtimeChannel) return;
+  if (notificationRealtimeChannel) {
+    supabaseClient.removeChannel(notificationRealtimeChannel);
+    notificationRealtimeChannel = null;
+  }
+  notificationRealtimeUserId = noirUser.id;
+  notificationRealtimeChannel = supabaseClient
+    .channel("noir-notifications-" + noirUser.id)
+    .on("postgres_changes", {
+      event: "INSERT",
+      schema: "public",
+      table: "noir_admin_messages",
+      filter: "recipient_user_id=eq." + noirUser.id
+    }, () => {
+      renderChatNotifications();
+    })
+    .subscribe();
+}
+
 async function afterLogin() {
   updateAuthUI();
   await refreshNoirAdminStatus();
@@ -1701,6 +1725,8 @@ async function afterLogin() {
   renderMyCharacters();
   renderChatList();
   renderProfile();
+  subscribeToNotificationUpdates();
+  renderChatNotifications();
 }
 
 async function signIn() {
