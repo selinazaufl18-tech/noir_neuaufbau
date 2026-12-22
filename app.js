@@ -1812,6 +1812,7 @@ function subscribeToNotificationUpdates() {
 async function afterLogin() {
   updateAuthUI();
   await refreshNoirAdminStatus();
+  await renderAdminPanel();
 
   await loadDefaultCharactersFromCloud();
   await loadCloudCharacters();
