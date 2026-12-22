@@ -2114,8 +2114,15 @@ body.auth-required { overflow: hidden !important; }
   user-select: none !important;
 }
 #authDialog[open] {
-  z-index: 2147483000;
-  pointer-events: auto;
+  display: block !important;
+  position: fixed !important;
+  inset: 0 !important;
+  margin: auto !important;
+  z-index: 2147483000 !important;
+  pointer-events: auto !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  transform: none !important;
 }
 #authDialog[open]::backdrop {
   background: rgba(3, 2, 8, .96);
