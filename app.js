@@ -3253,26 +3253,119 @@ function translateInterface(root = document.body) {
       }});
     }
   });
-  if (lang === "de" || !noirUser || !supabaseClient || pending.size === 0) return;
-  noirTranslationRun = true;
-  (async () => {
-    try {
-      const entries = Array.from(pending.entries()).slice(0, 120);
-      for (let offset = 0; offset < entries.length; offset += 30) {
-        const batch = entries.slice(offset, offset + 30);
-        const { data, error } = await supabaseClient.functions.invoke("noir-translate", {
-          body: { texts: batch.map(([text]) => text), target_lang: lang.toUpperCase() }
-        });
+ 
+if (
+  lang === "de" ||
+  !noirUser ||
+  !supabaseClient ||
+  !pending.size ||
+  noirTranslationRun
+) return;
+
+noirTranslationRun = true;
+
+(async () => {
+  const maxItems = 120;
+  const batchSize = 30;
+
+  try {
+    // Texte sammeln und doppelte Einträge vermeiden
+    const entries = Array.from(pending.entries())
+      .filter(([text, targets]) =>
+        typeof text === "string" &&
+        text.trim().length > 0 &&
+        Array.isArray(targets) &&
+        targets.length > 0
+      )
+      .slice(0, maxItems);
+
+    for (let offset = 0; offset < entries.length; offset += batchSize) {
+      // Bei abgelaufener Sitzung keine weiteren Anfragen senden
+      if (!noirUser || !supabaseClient) break;
+
+      const batch = entries.slice(offset, offset + batchSize);
+
+      try {
+        const { data, error } =
+          await supabaseClient.functions.invoke(
+            "noir-translate",
+            {
+              body: {
+                texts: batch.map(([text]) => text),
+                target_lang: lang.toUpperCase()
+              }
+            }
+          );
+
         if (error) throw error;
+
         const translations = data?.translations;
-        if (!Array.isArray(translations) || translations.length !== batch.length) throw new Error("Unvollständige Übersetzungsantwort");
+
+        if (
+          !Array.isArray(translations) ||
+          translations.length !== batch.length
+        ) {
+          throw new Error("Unvollständige Übersetzungsantwort");
+        }
+
         batch.forEach(([source, targets], index) => {
-          const translated = String(translations[index] ?? "");
-          if (!translated.trim()) return;
-          noirTranslationCache[lang + "|" + source] = translated;
-          targets.forEach(target => target.apply(translated));
+          const translated = String(translations[index] ?? "").trim();
+
+          if (!translated) return;
+
+          const cacheKey = lang + "|" + source;
+
+          // Übersetzung zwischenspeichern
+          noirTranslationCache[cacheKey] = translated;
+
+          // Nur gültige Ziele aktualisieren
+          targets.forEach(target => {
+            try {
+              if (target && typeof target.apply === "function") {
+                target.apply(translated);
+              }
+            } catch (applyError) {
+              console.warn(
+                "NOIR: Übersetzung konnte nicht angewendet werden:",
+                applyError
+              );
+            }
+          });
+
+          // Nur den verarbeiteten Eintrag entfernen,
+          // falls inzwischen kein neuer Eintrag hinzugekommen ist.
+          if (pending.get(source) === targets) {
+            pending.delete(source);
+          }
         });
+
+      } catch (batchError) {
+        console.warn(
+          "NOIR: Übersetzungspaket fehlgeschlagen:",
+          batchError
+        );
+
+        // Bei einem Fehler verbleiben die nicht übersetzten
+        // Einträge in pending und können erneut verarbeitet werden.
+        break;
       }
+    }
+
+    // Übersetzungscache speichern
+    saveJSON(
+      "noir_ui_translation_cache_v2",
+      noirTranslationCache
+    );
+
+  } catch (error) {
+    console.error("NOIR Übersetzungsfehler:", error);
+
+  } finally {
+    // Sperre immer freigeben
+    noirTranslationRun = false;
+  }
+})();
+
       const cacheEntries = Object.entries(noirTranslationCache);
       if (cacheEntries.length > 900) noirTranslationCache = Object.fromEntries(cacheEntries.slice(-700));
       saveJSON(noirTranslationCacheKey, noirTranslationCache);
