@@ -3204,7 +3204,16 @@ function getTranslationEntry(source, dictionary) {
   return match === undefined ? undefined : dictionary[match];
 }
 function translationIsVisible(element) {
-  return Boolean(element && element.isConnected && element.getClientRects().length);
+  if (!element || !element.isConnected) return false;
+
+  // Optionstexte haben je nach Browser keine eigenen Layout-Rechtecke.
+  // Entscheidend ist deshalb, ob das zugehörige Auswahlfeld sichtbar ist.
+  if (element.tagName === "OPTION") {
+    const select = element.closest("select");
+    return Boolean(select && select.isConnected && select.getClientRects().length);
+  }
+
+  return Boolean(element.getClientRects().length);
 }
 function translateInterface(root = document.body) {
   if (!root) return;
@@ -3279,7 +3288,7 @@ function translateInterface(root = document.body) {
   }
 
   const elements = root.querySelectorAll
-    ? root.querySelectorAll("[placeholder],[aria-label],[title],[alt],[data-tooltip],[data-hint],button[value],input[type='button'][value],input[type='submit'][value]")
+    ? root.querySelectorAll("[placeholder],[aria-label],[aria-description],[title],[alt],[data-tooltip],[data-hint],[data-original-title],button[value],input[type='button'][value],input[type='submit'][value]")
     : [];
 
   elements.forEach(element => {
@@ -3291,7 +3300,7 @@ function translateInterface(root = document.body) {
     const isFormControl = element.matches("textarea,input");
     if (blocked && !(blocked === element && isFormControl)) return;
 
-    for (const attribute of ["placeholder", "aria-label", "title", "alt", "data-tooltip", "data-hint", ...(element.matches("button[value],input[type='button'][value],input[type='submit'][value]") ? ["value"] : [])]) {
+    for (const attribute of ["placeholder", "aria-label", "aria-description", "title", "alt", "data-tooltip", "data-hint", "data-original-title", ...(element.matches("button[value],input[type='button'][value],input[type='submit'][value]") ? ["value"] : [])]) {
       if (!element.hasAttribute(attribute)) continue;
 
       let originals = noirTranslationAttributeOriginals.get(element);
