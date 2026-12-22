@@ -2916,6 +2916,7 @@ async function renderAdminModels(panel) {
         toast("Bitte prüfe Modellname, Groq-Modellkennung und Coin-Preise.");
         return;
       }
+      if (isDefault.checked && !active.checked) { toast("Das Standardmodell muss auch aktiviert sein."); return; }
       if (model.is_default && !isDefault.checked) { toast("Bitte aktiviere zuerst ein anderes Standardmodell."); return; }
       if (isDefault.checked) {
         const { error: clearError } = await supabaseClient.from("noir_ai_models").update({is_default:false}).neq("slug", model.slug);
@@ -2935,6 +2936,7 @@ async function renderAdminModels(panel) {
       save.disabled=false; save.textContent="Speichern";
       if (saveError) { console.error(saveError); toast("Modell konnte nicht gespeichert werden."); return; }
       toast("KI-Modell gespeichert.");
+      await refreshNoirModelInfo();
       await renderAdminPanel();
     });
     row.append(name, slug, providerModel, costRow, mode, toggles, save);
@@ -4263,6 +4265,7 @@ async function noirAI(messages, temperature = 0.85) {
         if (payload?.error) detail = String(payload.error);
       }
     } catch (_) {}
+    await refreshNoirWallet();
     throw new Error(detail);
   }
 
