@@ -3095,7 +3095,8 @@ function translateSingleTextNode(node){
  }
  const original=translationOriginalText.get(node);
  const lang=getActiveTranslationLanguage();
- if(translationLastOutput.get(node)===current && translationLastLanguage.get(node)===lang) return;
+ const existingDictionaryEntry=getTranslationEntry(original,UI_TRANSLATIONS[lang]||{});
+ if(translationLastOutput.get(node)===current && translationLastLanguage.get(node)===lang && (current!==original || lang==="de" || existingDictionaryEntry!==undefined || !noirUser)) return;
  if(lang==="de"){
   if(current!==original) node.nodeValue=original;
   translationLastOutput.set(node,original);
