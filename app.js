@@ -3064,36 +3064,63 @@ function scheduleDeepLQueue() {
   deepLTranslationTimer=setTimeout(flushDeepLTranslationQueue,180);
  }
 }
-function queueDeepLTranslation(node, original, lang) {
- if(!noirUser || !supabaseClient || !node || !original.trim()) return;
- const key=deepLCacheKey(original,lang);
- const cached=deepLTranslationCache[key];
- if(typeof cached==="string") {
-  applyDeepLTranslation(node,original,lang,cached);
-  return;
+const translationPendingGroups = new WeakMap();
+function splitDeepLText(value, maxLength=1000) {
+ const parts=[];
+ let rest=String(value);
+ while(rest.length>maxLength){
+  let cut=rest.lastIndexOf(" ",maxLength);
+  if(cut<Math.floor(maxLength*.55)) cut=maxLength;
+  else cut+=1;
+  parts.push(rest.slice(0,cut));
+  rest=rest.slice(cut);
  }
+ if(rest) parts.push(rest);
+ return parts;
+}
+function addDeepLQueueItem(text,lang,target) {
+ const key=deepLCacheKey(text,lang);
+ const cached=deepLTranslationCache[key];
+ if(typeof cached==="string") return cached;
  let item=deepLTranslationQueue.get(key);
- if(!item) {
-  item={text:original,lang,nodes:new Set(),attributes:new Set(),retries:0};
+ if(!item){
+  item={text,lang,nodes:new Set(),attributes:new Set(),groups:new Set(),retries:0};
   deepLTranslationQueue.set(key,item);
  }
- item.nodes.add(node);
+ if(target.type==="node") item.groups.add({group:target.group,index:target.index});
+ else item.attributes.add(target);
+ return null;
+}
+function queueDeepLTranslation(node, original, lang) {
+ if(!noirUser || !supabaseClient || !node || !original.trim()) return;
+ let group=translationPendingGroups.get(node);
+ if(!group || group.original!==original || group.lang!==lang){
+  const parts=splitDeepLText(original);
+  group={node,original,lang,parts,translated:new Array(parts.length),pending:0};
+  translationPendingGroups.set(node,group);
+  parts.forEach((part,index)=>{
+   const cached=addDeepLQueueItem(part,lang,{type:"node",group,index});
+   if(cached!==null) group.translated[index]=cached;
+   else group.pending++;
+  });
+ }
+ if(group.pending===0){
+  applyDeepLTranslation(node,original,lang,group.translated.join(""));
+  return;
+ }
  scheduleDeepLQueue();
 }
 function queueDeepLAttributeTranslation(element, attribute, original, lang) {
  if(!noirUser || !supabaseClient || !element || !original.trim()) return;
  const key=deepLCacheKey(original,lang);
  const cached=deepLTranslationCache[key];
- if(typeof cached==="string") {
+ if(typeof cached==="string"){
   applyDeepLAttributeTranslation(element,attribute,original,lang,cached);
   return;
  }
- let item=deepLTranslationQueue.get(key);
- if(!item) {
-  item={text:original,lang,nodes:new Set(),attributes:new Set(),retries:0};
-  deepLTranslationQueue.set(key,item);
- }
+ const item=deepLTranslationQueue.get(key)||{text:original,lang,nodes:new Set(),attributes:new Set(),groups:new Set(),retries:0};
  item.attributes.add({element,attribute});
+ deepLTranslationQueue.set(key,item);
  scheduleDeepLQueue();
 }
 async function flushDeepLTranslationQueue() {
@@ -3103,9 +3130,15 @@ async function flushDeepLTranslationQueue() {
  let items=[];
  try {
   const language=getActiveTranslationLanguage();
-  items=Array.from(deepLTranslationQueue.entries())
-   .filter(([,item])=>item.lang===language)
-   .slice(0,30);
+  let totalCharacters=0;
+  for(const entry of deepLTranslationQueue.entries()){
+   const [key,item]=entry;
+   if(item.lang!==language) continue;
+   if(items.length>=30 || totalCharacters+item.text.length>15000) break;
+   if(item.text.length>1100) continue;
+   items.push(entry);
+   totalCharacters+=item.text.length;
+  }
   if(!items.length) return;
   items.forEach(([key])=>deepLTranslationQueue.delete(key));
   const {data,error}=await supabaseClient.functions.invoke("noir-translate",{
@@ -3113,33 +3146,32 @@ async function flushDeepLTranslationQueue() {
   });
   if(error) throw error;
   const translations=data?.translations;
-  if(!Array.isArray(translations)||translations.length!==items.length) {
-   throw new Error("Unvollständige DeepL-Übersetzung");
-  }
+  if(!Array.isArray(translations)||translations.length!==items.length) throw new Error("Unvollständige DeepL-Übersetzung");
   items.forEach(([key,item],index)=>{
    const translated=String(translations[index]??"");
    if(!translated) return;
    deepLTranslationCache[key]=translated;
-   item.nodes.forEach(node=>applyDeepLTranslation(node,item.text,item.lang,translated));
+   item.groups.forEach(target=>{
+    const group=target.group;
+    group.translated[target.index]=translated;
+    group.pending=Math.max(0,group.pending-1);
+    if(group.pending===0) applyDeepLTranslation(group.node,group.original,group.lang,group.translated.join(""));
+   });
    item.attributes.forEach(target=>applyDeepLAttributeTranslation(target.element,target.attribute,item.text,item.lang,translated));
   });
   const cacheEntries=Object.entries(deepLTranslationCache);
-  if(cacheEntries.length>700) {
-   deepLTranslationCache=Object.fromEntries(cacheEntries.slice(-500));
-  }
+  if(cacheEntries.length>1200) deepLTranslationCache=Object.fromEntries(cacheEntries.slice(-900));
   saveJSON(DEEPL_TRANSLATION_CACHE_KEY,deepLTranslationCache);
  } catch(error) {
   console.warn("NOIR DeepL UI-Übersetzung vorübergehend nicht verfügbar:",error);
   items.forEach(([key,item])=>{
    item.retries=(item.retries||0)+1;
-   if(item.retries<=2 && !deepLTranslationQueue.has(key)) deepLTranslationQueue.set(key,item);
+   if(item.retries<=2&&!deepLTranslationQueue.has(key)) deepLTranslationQueue.set(key,item);
   });
  } finally {
   deepLTranslationBusy=false;
-  if(deepLTranslationQueue.size && noirUser) {
-   deepLTranslationTimer=setTimeout(flushDeepLTranslationQueue,800);
-  }
- } 
+  if(deepLTranslationQueue.size&&noirUser) deepLTranslationTimer=setTimeout(flushDeepLTranslationQueue,250);
+ }
 }
 // Nur technische oder ausdrücklich ausgeschlossene Bereiche überspringen.
 // Alle sichtbaren Seiteninhalte einschließlich Chatverlauf, Charaktertexte,
