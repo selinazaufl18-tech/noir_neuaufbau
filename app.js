@@ -4534,10 +4534,20 @@ renderGlobalSettings();
 
   await initializeAuth();
 
-  // NOIR soll bei jedem Öffnen und Neuladen auf dem Home-Bildschirm starten.
-  // Eine zuvor geöffnete Unterseite wird nicht als Startseite wiederhergestellt.
-  localStorage.setItem("noir_last_view", "homeView");
-  showView("homeView");
+  // Beim Neuladen die zuletzt geöffnete Seite wiederherstellen.
+  // Nur gültige normale Ansichten übernehmen; Chat-Unterhaltungen werden separat geöffnet.
+  const savedView = localStorage.getItem("noir_last_view");
+  const validViews = new Set([
+    "homeView",
+    "searchView",
+    "createView",
+    "chatsView",
+    "profileView"
+  ]);
+  const startView = validViews.has(savedView) && $(savedView)
+    ? savedView
+    : "homeView";
+  showView(startView);
 
   console.log("NOIR AI erfolgreich initialisiert.");
 }
