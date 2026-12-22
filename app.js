@@ -1941,9 +1941,7 @@ async function renderProfile() {
       </button>
     `;
 
-    $("profileLoginBtn")?.addEventListener("click", () => {
-      $("authDialog")?.showModal();
-    });
+    $("profileLoginBtn")?.addEventListener("click", openProfileAuthPrompt);
 
     renderMyCharacters();
     return;
@@ -2018,8 +2016,18 @@ async function renderProfile() {
   renderMyCharacters();
 }
 
+function openProfileAuthPrompt() {
+  if (noirUser) return false;
+  const status = $("authStatus");
+  if (status) {
+    status.textContent = "Bitte melde dich an oder registriere dich, bevor du dein Profil erstellst.";
+  }
+  $("authDialog")?.showModal();
+  return true;
+}
+
 async function editNoirProfile() {
-  if (!noirUser) return;
+  if (openProfileAuthPrompt()) return;
 
   const profile = await loadNoirProfile();
   if (!profile) return;
@@ -4357,6 +4365,9 @@ function bindNavigation() {
     (button) => {
       button.addEventListener("click", () => {
         showView(button.dataset.view);
+        if (button.dataset.view === "profileView" && !noirUser) {
+          openProfileAuthPrompt();
+        }
       });
     }
   );
