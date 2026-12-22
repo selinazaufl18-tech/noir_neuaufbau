@@ -2872,6 +2872,7 @@ async function renderAdminModels(panel) {
         toast("Bitte prüfe Modellname, Groq-Modellkennung und Coin-Preise.");
         return;
       }
+      if (model.is_default && !isDefault.checked) { toast("Bitte aktiviere zuerst ein anderes Standardmodell."); return; }
       if (isDefault.checked) {
         const { error: clearError } = await supabaseClient.from("noir_ai_models").update({is_default:false}).neq("slug", model.slug);
         if (clearError) { toast("Standardmodell konnte nicht geändert werden."); return; }
@@ -4210,9 +4211,15 @@ async function noirAI(messages, temperature = 0.85) {
 
   if (error) {
     console.error("NOIR Edge Function Fehler:", error);
-    throw new Error(
-      error.message || "Verbindung zur KI fehlgeschlagen."
-    );
+    let detail = error.message || "Verbindung zur KI fehlgeschlagen.";
+    try {
+      const response = error.context;
+      if (response && typeof response.json === "function") {
+        const payload = await response.clone().json();
+        if (payload?.error) detail = String(payload.error);
+      }
+    } catch (_) {}
+    throw new Error(detail);
   }
 
   if (data?.error) {
@@ -4947,12 +4954,9 @@ if (assistantMessage) {
   await safelySaveCloudMessage(session, assistantMessage);
 }
 
-// Automatisches Charakter-Gedächtnis alle 6 Nachrichten aktualisieren
-const messageCount = getActiveMessages().length;
-
-if (messageCount >= 6 && messageCount % 6 === 0) {
-  await updateCharacterMemory(activeCharacter);
-}
+// Automatische Hintergrund-Zusammenfassungen werden nicht ausgelöst,
+ // damit Nutzer nicht für unsichtbare KI-Aufrufe belastet werden.
+ // Das manuelle Charakter-Gedächtnis bleibt weiterhin verfügbar.
 
 session.updatedAt = new Date().toISOString();
 saveSessions();
