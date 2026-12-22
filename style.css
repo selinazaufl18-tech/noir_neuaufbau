@@ -2061,3 +2061,30 @@ body:has(#chatsView.active) .topbar { display:none !important; }
 .notification-count:not(.has-unread) {
   display: none !important;
 }
+
+
+/* Abmelden am unteren Ende der allgemeinen Einstellungen */
+.settings-account-actions {
+  display: flex;
+  justify-content: center;
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid rgba(181, 138, 255, 0.18);
+}
+.settings-signout-btn {
+  width: 100%;
+  min-height: 46px;
+  border: 1px solid rgba(255, 92, 112, 0.42);
+  border-radius: 12px;
+  background: rgba(255, 75, 96, 0.10);
+  color: #ff8291;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.settings-signout-btn:hover {
+  background: rgba(255, 75, 96, 0.18);
+}
+.settings-signout-btn[hidden] {
+  display: none !important;
+}
