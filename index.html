@@ -65,7 +65,7 @@
   <link rel="stylesheet" href="./style.css?v=20261222-70">
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-  <script src="./app.js?v=20261222-80" defer></script>
+  <script src="./app.js?v=20261222-81" defer></script>
 </head>
 
 <body class="auth-required">
@@ -81,7 +81,7 @@
 
   <main>
 
-    <!-- HOME -->
+    <!-- STARTSEITE -->
     <section id="homeView" class="view active noir-feed-view">
       <div class="feed-topbar">
         <div class="feed-top-actions">
@@ -187,7 +187,7 @@
           <div class="profile-identity">
             <div id="profileAvatar" class="profile-page-avatar" aria-label="Profilbild">✦</div>
             <div>
-              <p class="eyebrow">NOIR MEMBER</p>
+              <p class="eyebrow">NOIR-MITGLIED</p>
               <h1 id="profileName">Mein Profil</h1>
             </div>
           </div>
@@ -287,7 +287,7 @@
 
     <button id="homeTab" class="active" data-view="homeView">
       <span>⌂</span>
-      <small>Home</small>
+      <small>Start</small>
     </button>
 
     <button id="searchTab" data-view="searchView">
@@ -390,7 +390,7 @@
       <select id="charCategory">
         <option>Eigene</option>
         <option>Gaming</option>
-        <option>Romance</option>
+        <option>Romantik</option>
         <option>Fantasy</option>
         <option>Drama</option>
         <option>Anime</option>
@@ -781,7 +781,7 @@
         <p class="filter-hint">Tippe auf einen Tag, um ihn zu öffnen</p>
         <div class="filter-chip-group" id="discoverInterestTags">
           <button type="button" class="filter-chip" data-filter-group="interests" data-filter-value="Gaming">Gaming</button>
-          <button type="button" class="filter-chip" data-filter-group="interests" data-filter-value="Romance">Romance</button>
+          <button type="button" class="filter-chip" data-filter-group="interests" data-filter-value="Romance">Romantik</button>
           <button type="button" class="filter-chip" data-filter-group="interests" data-filter-value="Fantasy">Fantasy</button>
           <button type="button" class="filter-chip" data-filter-group="interests" data-filter-value="Anime">Anime</button>
         </div>
@@ -818,7 +818,7 @@
 
       <button type="button" class="close" id="closeAuthBtn" aria-label="Schließen">×</button>
       <div class="auth-brand-mark" aria-hidden="true">N<span>✦</span></div>
-      <p class="auth-eyebrow">NOIR AI · YOUR PRIVATE UNIVERSE</p>
+      <p class="auth-eyebrow">NOIR AI · DEIN PRIVATES UNIVERSUM</p>
       <h2>Willkommen bei <span>NOIR</span></h2>
       <p id="authStatus" class="auth-status">Melde dich an oder erstelle ein Konto.</p>
       <div class="auth-fields">
