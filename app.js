@@ -1307,7 +1307,7 @@ function createCharacterCard(character) {
 
   card.addEventListener("click", (event) => {
     if (event.target.closest(".like-btn")) return;
-    openChat(characterId);
+    openCharacterProfile(characterId);
   });
 
   card.querySelector(".like-btn").addEventListener("click", (event) => {
@@ -1316,6 +1316,52 @@ function createCharacterCard(character) {
   });
 
   return card;
+}
+
+/* ---------- CHARAKTERPROFIL IM NOIR-STIL ---------- */
+function openCharacterProfile(characterId) {
+  const character = getCharacterById(characterId) ||
+    defaultCharacters.find(item => String(item.id) === String(characterId));
+  const dialog = $("characterProfileDialog");
+  const content = $("characterProfileContent");
+  if (!character || !dialog || !content) {
+    if (character) openChat(characterId);
+    return;
+  }
+
+  const image = getCharacterImage(character);
+  const name = getCharacterName(character);
+  const description = character.description || character.background || character.introduction || "Noch keine Beschreibung vorhanden.";
+  const introduction = character.introduction || "";
+  const greeting = character.greeting || "";
+  const age = character.age ? String(character.age) + " Jahre" : "Erwachsen";
+  const category = character.category || "NOIR-Charakter";
+
+  content.innerHTML = `
+    <div class="noir-character-hero" style="${image ? `--character-cover:url('${escapeHTML(image).replace(/'/g, "%27")}')` : ""}">
+      <button type="button" class="noir-profile-back" data-close-character-profile aria-label="Zurück">←</button>
+      <div class="noir-character-hero-shade"></div>
+      <div class="noir-character-heading">
+        <p class="eyebrow">NOIR CHARACTER</p>
+        <h2>${escapeHTML(name)}</h2>
+        <div class="noir-character-tags"><span>${escapeHTML(category)}</span><span>${escapeHTML(age)}</span><span>KI-Charakter</span></div>
+      </div>
+    </div>
+    <div class="noir-character-profile-body">
+      <div class="noir-character-profile-stats"><div><strong>NOIR</strong><small>Universum</small></div><div><strong>${escapeHTML(category)}</strong><small>Kategorie</small></div><div><strong>18+</strong><small>Erwachsener Charakter</small></div></div>
+      <section><h3>Beschreibung</h3><p>${escapeHTML(description)}</p></section>
+      ${introduction ? `<section><h3>Einführung</h3><p>${escapeHTML(introduction)}</p></section>` : ""}
+      ${greeting ? `<section><h3>Begrüßung</h3><p class="noir-profile-greeting">${escapeHTML(greeting)}</p></section>` : ""}
+      <button type="button" class="noir-start-chat-btn" id="startCharacterChatBtn">Gespräch beginnen <span>→</span></button>
+    </div>
+  `;
+
+  content.querySelector("[data-close-character-profile]")?.addEventListener("click", () => dialog.close());
+  content.querySelector("#startCharacterChatBtn")?.addEventListener("click", () => {
+    dialog.close();
+    openChat(character.local_id || character.id);
+  });
+  if (!dialog.open) dialog.showModal();
 }
 
 /* ---------- 14. CHARAKTERE IN GRIDS RENDERN ---------- */
@@ -4129,9 +4175,12 @@ async function persistPendingChatSession(session) {
       console.error("NOIR Chat-Cloud-Sync:", error);
       toast("Cloud-Speicherung nicht verfügbar. Der Chat wird lokal gespeichert.");
       // Auch bei einem Cloud-Ausfall bleibt der Chat lokal benutzbar.
+      const draftId = session.id;
+      const draftMessages = chats[draftId] || [];
       session.id = "local_" + makeId();
-      chats[session.id] = chats["draft_" + session.localId?.replace(/^draft_/, "")] || chats[session.localId] || [];
-      if (String(activeChatId).startsWith("draft_")) activeChatId = session.id;
+      chats[session.id] = draftMessages;
+      delete chats[draftId];
+      if (String(activeChatId) === String(draftId)) activeChatId = session.id;
     }
   } else {
     const oldId = session.id;
