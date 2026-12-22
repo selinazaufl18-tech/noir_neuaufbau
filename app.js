@@ -530,6 +530,25 @@ let selectedImageFile = null;
 
 let authInitialized = false;
 let authListenerInitialized = false;
+let authGateActive = false;
+
+function showMandatoryAuthGate() {
+  if (noirUser) return;
+  authGateActive = true;
+  const dialog = $("authDialog");
+  const status = $("authStatus");
+  const closeButton = $("closeAuthBtn");
+  if (status) status.textContent = "Bitte melde dich an oder registriere dich, um NOIR AI zu nutzen.";
+  if (closeButton) closeButton.hidden = true;
+  if (dialog && !dialog.open) dialog.showModal();
+}
+
+function releaseMandatoryAuthGate() {
+  authGateActive = false;
+  const closeButton = $("closeAuthBtn");
+  if (closeButton) closeButton.hidden = false;
+  $("authDialog")?.close();
+}
 let editorInitialized = false;
 let chatFormInitialized = false;
 let appInitialized = false;
@@ -1754,7 +1773,7 @@ async function signIn() {
   }
 
   noirUser = data.user;
-  $("authDialog")?.close();
+  releaseMandatoryAuthGate();
 
   await afterLogin();
 
@@ -1794,7 +1813,7 @@ async function signUp() {
     toast("Bitte bestätige zuerst deine E-Mail-Adresse.");
   } else {
     noirUser = data.user;
-    $("authDialog")?.close();
+    releaseMandatoryAuthGate();
     await afterLogin();
     toast("Konto erfolgreich erstellt.");
   }
@@ -1835,13 +1854,12 @@ async function signOut() {
   renderChatList();
   renderProfile();
 
-  $("authDialog")?.close();
   $("settingsDialog")?.close();
 
-  // Nach dem Abmelden direkt die Anmeldeseite anzeigen.
+  // Nach dem Abmelden bleibt die App bis zur erneuten Anmeldung gesperrt.
   updateAuthUI();
   showView("homeView");
-  $("authDialog")?.showModal();
+  showMandatoryAuthGate();
 
   toast("Du wurdest abgemeldet.");
 }
@@ -1849,9 +1867,13 @@ async function signOut() {
 /* ---------- 23. AUTH INITIALISIEREN ---------- */
 
 async function initializeAuth() {
-  if (!supabaseClient || authInitialized) return;
-
+  if (authInitialized) return;
   authInitialized = true;
+
+  if (!supabaseClient) {
+    updateAuthUI();
+    return;
+  }
 
   const { data, error } = await supabaseClient.auth.getSession();
 
@@ -4465,7 +4487,18 @@ function bindDialogs() {
   $("signOutBtn")?.addEventListener("click", signOut);
   $("settingsSignOutBtn")?.addEventListener("click", signOut);
 
+  $("authDialog")?.addEventListener("cancel", (event) => {
+    if (authGateActive && !noirUser) event.preventDefault();
+  });
+
+  $("authDialog")?.addEventListener("close", () => {
+    if (authGateActive && !noirUser) {
+      queueMicrotask(() => showMandatoryAuthGate());
+    }
+  });
+
   $("closeAuthBtn")?.addEventListener("click", () => {
+    if (authGateActive && !noirUser) return;
     $("authDialog")?.close();
   });
 
@@ -4488,7 +4521,9 @@ function bindDialogs() {
   ).forEach((button) => {
     button.addEventListener("click", (event) => {
       event.preventDefault();
-      button.closest("dialog")?.close();
+      const dialog = button.closest("dialog");
+      if (dialog?.id === "authDialog" && authGateActive && !noirUser) return;
+      dialog?.close();
     });
   });
 }
@@ -4551,6 +4586,9 @@ renderStories();
 renderGlobalSettings();
 
   await initializeAuth();
+
+  // Ohne aktive Anmeldung ist die gesamte App durch das Anmeldefenster gesperrt.
+  if (!noirUser) showMandatoryAuthGate();
 
   // Beim Neuladen die zuletzt geöffnete Seite wiederherstellen.
   // Nur gültige normale Ansichten übernehmen; Chat-Unterhaltungen werden separat geöffnet.
