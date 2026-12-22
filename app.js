@@ -2952,106 +2952,157 @@ for (const [language, entries] of Object.entries(COMMON_UI_TRANSLATIONS)) {
  UI_TRANSLATIONS[language] = Object.assign({}, UI_TRANSLATIONS[language] || {}, entries);
 }
 
-let activeLanguage = loadJSON("noir_language", null) || (SUPPORTED_LANGUAGES.includes((navigator.language||"de").slice(0,2)) ? (navigator.language||"de").slice(0,2) : "de");
+// "auto" bleibt als Einstellung gespeichert; die effektive Sprache folgt der Gerätesprache.
+let activeLanguage = loadJSON("noir_language", "auto") || "auto";
+if(activeLanguage !== "auto" && !SUPPORTED_LANGUAGES.includes(activeLanguage)) activeLanguage = "auto";
+
 function getActiveTranslationLanguage(){
- const browserLang=(navigator.language||"de").slice(0,2);
- return activeLanguage==="auto"?(SUPPORTED_LANGUAGES.includes(browserLang)?browserLang:"de"):activeLanguage;
+ const browserLanguages = Array.isArray(navigator.languages) && navigator.languages.length
+  ? navigator.languages
+  : [navigator.language || "de"];
+ if(activeLanguage !== "auto") return activeLanguage;
+ for(const candidate of browserLanguages){
+  const code=String(candidate||"").toLowerCase().split("-")[0];
+  if(SUPPORTED_LANGUAGES.includes(code)) return code;
+ }
+ return "de";
 }
+
 const translationOriginalText = new WeakMap();
 const translationLastOutput = new WeakMap();
+const translationOriginalAttributes = new WeakMap();
+const translationLastAttributes = new WeakMap();
+const TRANSLATION_ATTRIBUTES = ["placeholder","aria-label","title","value"];
+const TRANSLATION_SKIP_SELECTOR = [
+ "[contenteditable='true']","input[type='text']","input[type='email']",
+ "input[type='password']","textarea","[data-no-translate]",
+ ".chat-message",".message-bubble",".character-name",".user-generated",
+ ".story-content",".character-description"
+].join(",");
+
+function getTranslationEntry(source, dictionary){
+ const key=String(source??"").trim();
+ if(!key) return undefined;
+ if(Object.prototype.hasOwnProperty.call(dictionary,key)) return dictionary[key];
+
+ // Interpunktion und Groß-/Kleinschreibung bei kurzen UI-Beschriftungen berücksichtigen.
+ const punctuation=key.match(/^(.+?)(\\s*[:：!?…])$/);
+ if(punctuation && Object.prototype.hasOwnProperty.call(dictionary,punctuation[1])){
+  return dictionary[punctuation[1]]+punctuation[2];
+ }
+ const lower=key.toLocaleLowerCase();
+ const match=Object.keys(dictionary).find(item=>item.toLocaleLowerCase()===lower);
+ return match===undefined ? undefined : dictionary[match];
+}
+
+function shouldSkipTranslation(node){
+ const element=node?.nodeType===Node.ELEMENT_NODE?node:node?.parentElement;
+ if(!element) return false;
+ if(element.closest("script,style,noscript,code,pre,svg,[contenteditable='true'],[data-no-translate]")) return true;
+ return Boolean(element.closest(TRANSLATION_SKIP_SELECTOR));
+}
+
 function translateSingleTextNode(node){
- if(!node||node.nodeType!==Node.TEXT_NODE)return;
- const lang=getActiveTranslationLanguage();
- const current=node.nodeValue || "";
- if(!translationOriginalText.has(node) || (translationLastOutput.has(node) && current!==translationLastOutput.get(node))){
+ if(!node||node.nodeType!==Node.TEXT_NODE||shouldSkipTranslation(node)) return;
+ const current=node.nodeValue||"";
+ if(!translationOriginalText.has(node) ||
+   (translationLastOutput.has(node)&&current!==translationLastOutput.get(node))){
   translationOriginalText.set(node,current);
  }
  const original=translationOriginalText.get(node);
+ const lang=getActiveTranslationLanguage();
  if(lang==="de"){
-  if(current!==original)node.nodeValue=original;
+  if(current!==original) node.nodeValue=original;
   translationLastOutput.set(node,original);
   return;
  }
- const dict=UI_TRANSLATIONS[lang]||{};
- const key=original.trim();
- if(!key)return;
- let translated=dict[key];
- // Labels mit angehängter Interpunktion (z. B. „Sprache:“) ebenfalls erkennen.
- if(translated===undefined){
-  const match=key.match(/^(.+?)(\s*[:：!?…])$/);
-  if(match && Object.prototype.hasOwnProperty.call(dict,match[1])){
-   translated=dict[match[1]]+match[2];
-  }
- }
- if(translated===undefined)translated=key;
- const leading=original.match(/^\s*/)?.[0]||"";
- const trailing=original.match(/\s*$/)?.[0]||"";
- const output=leading+translated+trailing;
- if(current!==output)node.nodeValue=output;
+ const dictionary=UI_TRANSLATIONS[lang]||{};
+ const translated=getTranslationEntry(original,dictionary);
+ const leading=original.match(/^\\s*/)?.[0]||"";
+ const trailing=original.match(/\\s*$/)?.[0]||"";
+ const output=translated===undefined?original:leading+translated+trailing;
+ if(current!==output) node.nodeValue=output;
  translationLastOutput.set(node,output);
 }
-function translateElementAttributes(root){
- if(!root||root.nodeType!==Node.ELEMENT_NODE)return;
+
+function translateElementAttributes(element){
+ if(!element||element.nodeType!==Node.ELEMENT_NODE) return;
+ if(element.closest?.(TRANSLATION_SKIP_SELECTOR)) return;
  const lang=getActiveTranslationLanguage();
- if(lang==="de")return;
- const dict=UI_TRANSLATIONS[lang]||{};
- ["placeholder","aria-label","title","value"].forEach(attr=>{
-  if(!root.hasAttribute(attr))return;
-  const value=root.getAttribute(attr);
-  if(value&&Object.prototype.hasOwnProperty.call(dict,value)&&dict[value]!==value)root.setAttribute(attr,dict[value]);
- });
+ let originals=translationOriginalAttributes.get(element);
+ let outputs=translationLastAttributes.get(element);
+ if(!originals){originals={};translationOriginalAttributes.set(element,originals);}
+ if(!outputs){outputs={};translationLastAttributes.set(element,outputs);}
+ for(const attribute of TRANSLATION_ATTRIBUTES){
+  if(!element.hasAttribute(attribute)){
+   delete originals[attribute]; delete outputs[attribute]; continue;
+  }
+  const current=element.getAttribute(attribute)||"";
+  if(!Object.prototype.hasOwnProperty.call(originals,attribute) ||
+    (Object.prototype.hasOwnProperty.call(outputs,attribute)&&current!==outputs[attribute])){
+   originals[attribute]=current;
+  }
+  const original=originals[attribute];
+  const translated=lang==="de"?original:getTranslationEntry(original,UI_TRANSLATIONS[lang]||{});
+  const output=translated===undefined?original:translated;
+  if(current!==output) element.setAttribute(attribute,output);
+  outputs[attribute]=output;
+ }
 }
+
 function translateInterface(root=document.body){
- if(!root)return;
+ if(!root) return;
  const lang=getActiveTranslationLanguage();
  document.documentElement.lang=lang;
- if(lang==="de")return;
  if(root.nodeType===Node.TEXT_NODE){translateSingleTextNode(root);return;}
- if(root.nodeType===Node.ELEMENT_NODE)translateElementAttributes(root);
- const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
- while(walker.nextNode())translateSingleTextNode(walker.currentNode);
- if(root.querySelectorAll)root.querySelectorAll("[placeholder],[aria-label],[title],[value]").forEach(translateElementAttributes);
+ if(root.nodeType===Node.ELEMENT_NODE) translateElementAttributes(root);
+ if(root.nodeType===Node.ELEMENT_NODE && root.matches?.(TRANSLATION_SKIP_SELECTOR)) return;
+ const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{
+  acceptNode(node){return shouldSkipTranslation(node)?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT;}
+ });
+ while(walker.nextNode()) translateSingleTextNode(walker.currentNode);
+ if(root.querySelectorAll){
+  root.querySelectorAll("[placeholder],[aria-label],[title],[value]").forEach(translateElementAttributes);
+ }
 }
+
 let translationObserver=null;
 let translationFramePending=false;
 const translationPendingNodes=new Set();
 function queueTranslationNode(node){
- if(!node)return;
+ if(!node) return;
  translationPendingNodes.add(node);
- if(translationFramePending)return;
+ if(translationFramePending) return;
  translationFramePending=true;
  requestAnimationFrame(()=>{
   translationFramePending=false;
   const pending=Array.from(translationPendingNodes);
   translationPendingNodes.clear();
-  // Skip descendants when an ancestor is already queued.
-  const roots=pending.filter(node=>!pending.some(other=>other!==node && other.nodeType===Node.ELEMENT_NODE && other.contains?.(node)));
+  const roots=pending.filter(node=>!pending.some(other=>
+   other!==node&&other.nodeType===Node.ELEMENT_NODE&&other.contains?.(node)));
   for(const node of roots){
-   if(node.nodeType===Node.TEXT_NODE)translateSingleTextNode(node);
-   else if(node.nodeType===Node.ELEMENT_NODE && node.isConnected)translateInterface(node);
+   if(node.nodeType===Node.TEXT_NODE) translateSingleTextNode(node);
+   else if(node.nodeType===Node.ELEMENT_NODE&&node.isConnected) translateInterface(node);
   }
  });
 }
 function startTranslationObserver(){
- if(translationObserver)translationObserver.disconnect();
+ if(translationObserver) translationObserver.disconnect();
  translationObserver=new MutationObserver(records=>{
   for(const record of records){
    if(record.type==="childList"){
-    record.addedNodes.forEach(node=>queueTranslationNode(node));
+    record.addedNodes.forEach(queueTranslationNode);
    }else if(record.type==="attributes"){
     const target=record.target;
-    if(target?.isConnected)translateElementAttributes(target);
+    if(target?.isConnected) translateElementAttributes(target);
    }else if(record.type==="characterData"){
     queueTranslationNode(record.target);
    }
   }
  });
  translationObserver.observe(document.body,{
-  subtree:true,
-  childList:true,
-  characterData:true,
-  attributes:true,
-  attributeFilter:["placeholder","aria-label","title","value"]
+  subtree:true,childList:true,characterData:true,attributes:true,
+  attributeFilter:TRANSLATION_ATTRIBUTES
  });
 }
 function getGlobalSettingsHTML() {
