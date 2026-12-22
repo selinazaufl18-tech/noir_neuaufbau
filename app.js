@@ -3410,9 +3410,9 @@ function translateElementAttributes(element){
   const output=translated===undefined?original:translated;
   if(current!==output) element.setAttribute(attribute,output);
   outputs[attribute]=output;
-  if(lang!=="de" && translated===undefined) {
-   queueDeepLAttributeTranslation(element,attribute,original,lang);
-  }
+  // Attribute werden bewusst nur aus dem lokalen Wörterbuch übersetzt.
+  // Keine asynchronen DeepL-Aufträge aus dem MutationObserver starten:
+  // das kann bei vielen dynamischen Formularfeldern den Seitenstart blockieren.
  }
 }
 
@@ -3467,8 +3467,9 @@ function startTranslationObserver(){
   }
  });
  translationObserver.observe(document.body,{
-  subtree:true,childList:true,characterData:true,attributes:true,
-  attributeFilter:TRANSLATION_ATTRIBUTES
+  // Änderungen an Attributen nicht beobachten: eigene Übersetzungsänderungen
+  // würden sonst weitere Observer-Durchläufe auslösen.
+  subtree:true,childList:true,characterData:true
  });
 }
 function getGlobalSettingsHTML() {
