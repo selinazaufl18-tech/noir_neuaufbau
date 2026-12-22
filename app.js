@@ -5511,10 +5511,17 @@ function bindNavigation() {
     showView("chatsView");
   });
 
-  $("searchInput")?.addEventListener("input", renderCharacters);
+  let characterSearchTimer = null;
+  let globalSearchTimer = null;
+  $("searchInput")?.addEventListener("input", () => {
+    clearTimeout(characterSearchTimer);
+    characterSearchTimer = setTimeout(renderCharacters, 100);
+  });
 
   $("globalSearchInput")?.addEventListener("input", (event) => {
-    renderSearchResults(event.target.value);
+    const value = event.target.value;
+    clearTimeout(globalSearchTimer);
+    globalSearchTimer = setTimeout(() => renderSearchResults(value), 100);
   });
   bindDiscoverFilters();
 
