@@ -2544,7 +2544,7 @@ function getSettingsForCharacter(characterId) {
     creativity: Number(globalSettings.creativity ?? 85),
     responseLength: globalSettings.responseLength || "normal",
     writingStyle: globalSettings.writingStyle || "Natürlich",
-    maxWords: 450, relationshipEnabled: true, characterMessagesEnabled: false,
+    maxWords: 220, autoResponseLength: true, relationshipEnabled: true, characterMessagesEnabled: false,
     memoryEnabled: true, storyEnabled: false, autoVideo: false, autoImages: false,
     narratorVoice: false, voiceAutoplay: false, videoSound: true,
     bubbleStyle: "classic", fontSize: 14, chatBackground: "default", streaming: false
@@ -3352,8 +3352,19 @@ function renderChatSettings() {
     <section class="chat-settings-panel active" data-settings-panel="experience">
       <h3>Chat-Erlebnis</h3>
       ${select("writingStyle","Gesprächsstil",[["Natürlich","Natürlich"],["Emotional","Emotional"],["Beschreibend","Beschreibend"],["Direkt","Direkt"],["Literarisch","Literarisch"],["Rollenspiel","Rollenspiel"]])}
-      <div class="setting-group"><label for="characterCreativity">Temperatur / Kreativität: <strong id="characterCreativityValue">${settings.creativity}</strong>%</label><input id="characterCreativity" type="range" min="0" max="100" value="${settings.creativity}"></div>
-      <div class="setting-group"><label for="setting-maxWords">Maximale Antwortlänge (Wörter)</label><input id="setting-maxWords" data-setting="maxWords" type="number" min="20" max="2000" step="10" value="${settings.maxWords || 180}"></div>
+      <div class="noir-setting-card temperature-card">
+        <div class="noir-setting-heading"><label for="characterCreativity">Temperatur</label><strong class="noir-value" id="characterCreativityValue">${(Number(settings.creativity) / 100).toFixed(2)}</strong></div>
+        <input id="characterCreativity" type="range" min="0" max="200" step="1" value="${Math.round(Number(settings.creativity) * 2)}" aria-label="Temperatur von 0 bis 2">
+        <div class="noir-range-labels"><span>Starr</span><button type="button" id="resetCharacterCreativity">Zurücksetzen</button><span>Kreativ</span></div>
+        <p class="settings-note">Bestimmt, wie frei und abwechslungsreich der Charakter antwortet. Niedrige Werte halten Antworten sachlicher, höhere Werte machen sie kreativer.</p>
+      </div>
+      <div class="noir-setting-card response-length-card">
+        <div class="noir-setting-heading"><label for="setting-maxWords">Maximale Länge der Antwort (Wörter)</label><strong class="noir-value" id="maxWordsValue">${settings.maxWords || 220}</strong></div>
+        <input id="setting-maxWords" data-setting="maxWords" type="range" min="30" max="500" step="10" value="${Math.max(30, Math.min(500, Number(settings.maxWords || 220)))}">
+        <div class="noir-range-labels"><span>30</span><span>500</span></div>
+        <label class="setting-toggle noir-auto-length"><input type="checkbox" data-setting="autoResponseLength" ${settings.autoResponseLength !== false ? "checked" : ""}><span>Automatische Nachrichtenlänge</span></label>
+        <p class="settings-note">Bei automatischer Länge passt NOIR die Antwort an die jeweilige Szene und den Gesprächsverlauf an.</p>
+      </div>
       ${toggle("relationshipEnabled","Beziehungsentwicklung aktivieren",true)}
       ${toggle("storyEnabled","Geschichtenmodus aktivieren")}
       ${toggle("memoryEnabled","Charakter-Gedächtnis verwenden",true)}
@@ -3405,17 +3416,31 @@ function renderChatSettings() {
       const saveStatus = $("chatSettingsSaveStatus");
       if (saveStatus) saveStatus.textContent = "Gespeichert ✓";
       if (key === "fontSize") $("fontSizeValue").textContent = settings.fontSize + "px";
+      if (key === "maxWords") $("maxWordsValue").textContent = String(settings.maxWords);
+      if (key === "autoResponseLength") {
+        const lengthControl = $("setting-maxWords");
+        if (lengthControl) lengthControl.disabled = settings.autoResponseLength;
+      }
       if (key === "bubbleStyle" || key === "fontSize" || key === "chatBackground") applyChatAppearance(settings);
     };
     control.addEventListener(control.type === "range" ? "input" : "change", save);
   });
 
   $("characterCreativity")?.addEventListener("input", (event) => {
-    settings.creativity = Number(event.target.value);
-    $("characterCreativityValue").textContent = String(settings.creativity);
+    settings.creativity = Math.round(Number(event.target.value) / 2);
+    $("characterCreativityValue").textContent = (Number(settings.creativity) / 100).toFixed(2);
     saveChatSettings();
     const saveStatus = $("chatSettingsSaveStatus");
     if (saveStatus) saveStatus.textContent = "Gespeichert ✓";
+  });
+  $("resetCharacterCreativity")?.addEventListener("click", () => {
+    settings.creativity = 85;
+    const slider = $("characterCreativity");
+    if (slider) slider.value = "170";
+    $("characterCreativityValue").textContent = "0.85";
+    saveChatSettings();
+    const saveStatus = $("chatSettingsSaveStatus");
+    if (saveStatus) saveStatus.textContent = "Auf Standard zurückgesetzt ✓";
   });
 
   container.querySelectorAll("[data-settings-tab]").forEach((button) => {
@@ -3572,7 +3597,7 @@ function buildSystemPrompt(character, session = null) {
     long: "Schreibe ausführlich, immersiv und atmosphärisch. Gib Dialogen, Körpersprache und der Szene genügend Raum."
   };
 
-  const maxWords = Math.max(20, Math.min(2000, Number(settings.maxWords || 180)));
+  const maxWords = Math.max(30, Math.min(500, Number(settings.maxWords || 220)));
   const relationshipInstruction = settings.relationshipEnabled
     ? "Beziehe die in der Persona angegebene Beziehung natürlich in die Interaktion ein."
     : "Ignoriere ausdrücklich festgelegte Beziehungsrollen; bleibe neutral und entwickle keine Beziehungsebene.";
@@ -3668,7 +3693,7 @@ VERHALTEN UND ANTWORTFORMAT – PRIORITÄT:
 SCHREIBSTIL:
 ${styleInstructions[settings.writingStyle] || styleInstructions.Natürlich}
 ${responseInstructions[settings.responseLength] || responseInstructions.normal}
-Antwortlänge: ungefähr ${maxWords} Wörter als Richtwert; überschreite ihn nur, wenn eine natürliche und vollständige Reaktion es erfordert.
+${settings.autoResponseLength !== false ? "Antwortlänge: Passe die Länge automatisch an Szene, Gesprächsverlauf und Inhalt an. Antworte natürlich und vollständig, ohne künstlich kurz zu bleiben." : `Antwortlänge: ungefähr ${maxWords} Wörter als Richtwert; überschreite ihn nur, wenn eine natürliche und vollständige Reaktion es erfordert.`}
 ${relationshipInstruction}
 
 GESCHICHTENMODUS:
@@ -3704,7 +3729,7 @@ async function noirAI(messages, temperature = 0.85) {
     {
       body: {
         messages,
-        temperature: Math.min(1, Math.max(0, Number(temperature)))
+        temperature: Math.min(2, Math.max(0, Number(temperature)))
       }
     }
   );
