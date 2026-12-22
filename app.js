@@ -1684,6 +1684,12 @@ function openCharacterEditor(characterId = null) {
   }
 
   if (!dialog.open) dialog.showModal();
+
+  // Der Editor existiert bereits im DOM und wird nur eingeblendet.
+  // Deshalb nach dem Öffnen ausdrücklich den sichtbaren Dialog übersetzen.
+  if (typeof translateInterface === "function") {
+    setTimeout(() => translateInterface(dialog), 180);
+  }
 }
 
 /* ---------- 18. CHARAKTER-VORSCHAU ---------- */
@@ -3440,15 +3446,24 @@ function bindLanguageTranslationEvents() {
   // erfassen, auch wenn sie von der App erst später in den DOM eingefügt werden.
   if (window.MutationObserver && !window.__noirTranslationObserver) {
     window.__noirTranslationObserver = new MutationObserver(records => {
-      const hasNewContent = records.some(record =>
-        record.type === "childList" &&
-        (record.addedNodes.length > 0 || record.removedNodes.length > 0)
-      );
-      if (hasNewContent) scheduleFullTranslation();
+      const needsTranslation = records.some(record => {
+        if (record.type === "childList") {
+          return record.addedNodes.length > 0 || record.removedNodes.length > 0;
+        }
+        if (record.type === "characterData") return true;
+        if (record.type === "attributes") {
+          return ["open", "hidden", "placeholder", "aria-label", "title"].includes(record.attributeName);
+        }
+        return false;
+      });
+      if (needsTranslation) scheduleFullTranslation();
     });
     window.__noirTranslationObserver.observe(document.body, {
       childList: true,
-      subtree: true
+      subtree: true,
+      characterData: true,
+      attributes: true,
+      attributeFilter: ["open", "hidden", "placeholder", "aria-label", "title"]
     });
   }
 }
