@@ -3956,6 +3956,19 @@ async function openRelationshipRewards() {
   $("relationshipRewardsDialog")?.showModal();
 }
 
+function getStoryForSession(session) {
+  if (!session) return null;
+  if (session.storyId) {
+    const byId = stories.find((item) => String(item.id) === String(session.storyId));
+    if (byId) return byId;
+  }
+  const sessionTitle = String(session.title || "").trim();
+  return stories.find((item) => {
+    const storyName = String(item.name || "").trim();
+    return storyName && sessionTitle.startsWith(storyName + " · ");
+  }) || null;
+}
+
 function renderMessages() {
   const container = $("chatMessages");
   if (!container) return;
@@ -3969,41 +3982,50 @@ function renderMessages() {
   disclosure.textContent = "Hinweis: Antworten werden von einer KI generiert. Alle dargestellten Charaktere sind erwachsene Personen über 18 Jahren.";
   container.appendChild(disclosure);
 
-  // Bei Story-Chats wird die Storybeschreibung angezeigt – niemals die Charakterbeschreibung.
+  // Charakter- und Geschichtseinführung werden in einer rechten, aufklappbaren Chatblase angezeigt.
   const activeSession = chatSessions.find((item) => String(item.id) === String(activeChatId));
-  const activeStory = activeSession
-    ? (activeSession.storyId
-        ? stories.find((item) => String(item.id) === String(activeSession.storyId))
-        : stories.find((item) => {
-            const storyName = String(item.name || "").trim();
-            const sessionTitle = String(activeSession.title || "").trim();
-            return storyName && sessionTitle.startsWith(storyName + " · ");
-          }))
-    : null;
-  const storyDescription = activeStory
-    ? [activeStory.description, activeStory.background, activeStory.introduction]
+  const activeStory = getStoryForSession(activeSession);
+  const characterIntroduction = String(
+    activeCharacter?.introduction || activeCharacter?.description || ""
+  ).trim();
+  const storyIntroduction = activeStory
+    ? [activeStory.introduction, activeStory.description, activeStory.background]
         .map((part) => String(part || "").trim())
         .filter(Boolean)
         .filter((part, index, all) => all.indexOf(part) === index)
         .join("\n\n")
     : "";
-  if (storyDescription) {
+
+  const introductionParts = [];
+  if (characterIntroduction) introductionParts.push({ title: "Einführung des Charakters", text: characterIntroduction });
+  if (storyIntroduction) introductionParts.push({ title: "Einführung der Geschichte", text: storyIntroduction });
+
+  if (introductionParts.length) {
     const wrapper = document.createElement("div");
     wrapper.className = "message character-description-message user-message";
     const toggle = document.createElement("button");
     toggle.type = "button";
     toggle.className = "character-description-toggle";
     toggle.setAttribute("aria-expanded", "false");
-    toggle.textContent = "Geschichte anzeigen ▾";
+    toggle.textContent = "Einführung anzeigen ▾";
     const details = document.createElement("div");
     details.className = "character-description-text";
     details.hidden = true;
-    details.textContent = storyDescription;
+
+    introductionParts.forEach((part, index) => {
+      if (index) details.appendChild(document.createElement("br"));
+      const heading = document.createElement("strong");
+      heading.textContent = part.title;
+      const paragraph = document.createElement("p");
+      paragraph.textContent = part.text;
+      details.append(heading, paragraph);
+    });
+
     toggle.addEventListener("click", () => {
       const expanded = toggle.getAttribute("aria-expanded") === "true";
       toggle.setAttribute("aria-expanded", String(!expanded));
       details.hidden = expanded;
-      toggle.textContent = expanded ? "Geschichte anzeigen ▾" : "Geschichte schließen ▴";
+      toggle.textContent = expanded ? "Einführung anzeigen ▾" : "Einführung schließen ▴";
     });
     wrapper.append(toggle, details);
     container.appendChild(wrapper);
@@ -4241,10 +4263,11 @@ async function openChat(characterId, sessionId = null) {
   showView("chatView");
   renderMessages();
 
-  const activeStory = session.storyId
-    ? stories.find((item) => String(item.id) === String(session.storyId))
-    : null;
-  const openingMessage = activeStory?.greeting || character.greeting;
+  const activeStory = getStoryForSession(session);
+  // Bei Story-Chats zuerst die vom Benutzer geschriebene Eröffnung verwenden.
+  const openingMessage = activeStory
+    ? (activeStory.opening || activeStory.greeting || character.greeting)
+    : character.greeting;
 
   if (getActiveMessages().length === 0 && openingMessage) {
     const greeting = addMessage("assistant", openingMessage);
