@@ -4068,6 +4068,17 @@ function addMessage(role, content) {
 
 
 async function createChatSession(character, personaId = null) {
+  // Pro Charakter existiert genau eine Unterhaltung. Vorhandene Chats werden
+  // wiederverwendet, statt bei jedem Start einen weiteren anzulegen.
+  const characterId = String(character.local_id || character.id);
+  const existingSession = chatSessions
+    .filter(item => String(item.characterId) === characterId)
+    .sort((a, b) => String(b.updatedAt || b.createdAt || "").localeCompare(String(a.updatedAt || a.createdAt || "")))[0];
+  if (existingSession) {
+    existingSession.personaId = personaId || existingSession.personaId || null;
+    return existingSession;
+  }
+
   const localSessionId = makeId();
 
   const session = {
@@ -4407,6 +4418,22 @@ async function loadCloudChats() {
         });
       }
     }
+
+    // Alte doppelte Einträge desselben Charakters zusammenfassen.
+    // Der zuletzt verwendete Chat bleibt erhalten; weitere Einträge werden
+    // aus der sichtbaren Liste entfernt und nicht erneut lokal importiert.
+    const uniqueSessions = new Map();
+    chatSessions
+      .slice()
+      .sort((a, b) => String(b.updatedAt || b.createdAt || "").localeCompare(String(a.updatedAt || a.createdAt || "")))
+      .forEach(session => {
+        const key = String(session.characterId || "");
+        if (!key) return;
+        const kept = uniqueSessions.get(key);
+        if (!kept) uniqueSessions.set(key, session);
+        else if (session.pinned) kept.pinned = true;
+      });
+    chatSessions = Array.from(uniqueSessions.values());
 
     saveSessions();
     renderChatList();
