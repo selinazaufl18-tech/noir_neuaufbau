@@ -2615,3 +2615,28 @@ body.privacy-required { overflow: hidden; }
 .chat-list-details small,.chat-list-meta { color:#a99bb8; }
 .chat-list-actions { background:rgba(9,7,15,.96); }
 @media(max-width:600px){ #chatSettingsDialog{width:96vw;max-width:96vw;padding:12px;border-radius:20px}.chat-settings-panel{padding:13px}.noir-setting-card{padding:14px}.noir-setting-heading{align-items:flex-start}.chat-settings-tabs{gap:6px}.chat-settings-tabs button{font-size:11px;padding:9px 5px} }
+
+
+/* ---------- NOIR COINS / MODEL ADMIN ---------- */
+.noir-wallet-card {
+  display:flex; flex-direction:column; gap:12px; margin:22px 0; padding:20px;
+  border:1px solid rgba(181,138,255,.35); border-radius:18px;
+  background:linear-gradient(135deg,rgba(181,138,255,.13),rgba(20,19,26,.96));
+}
+.noir-wallet-card h2 { margin:2px 0; color:#c8a7ff; font-size:30px; }
+.noir-wallet-card p { margin:4px 0; color:var(--muted); }
+.noir-wallet-note,.noir-shop-preview span { color:var(--muted); font-size:12px; line-height:1.5; }
+.noir-shop-preview { display:flex; flex-direction:column; gap:4px; padding-top:12px; border-top:1px solid var(--border); }
+.chat-model-info { color:#c4a4ff !important; font-size:11px !important; }
+.noir-chat-wallet-row { display:flex; align-items:center; justify-content:space-between; color:var(--muted); font-size:12px; }
+.noir-chat-wallet-row strong { color:#c8a7ff; }
+.noir-model-admin-row { display:flex; flex-direction:column; gap:9px; padding:14px; margin:10px 0; border:1px solid var(--border); border-radius:14px; background:rgba(255,255,255,.025); }
+.noir-model-admin-row input,.noir-model-admin-row select,.noir-model-admin input {
+  width:100%; min-width:0; padding:11px; border:1px solid var(--border); border-radius:9px; background:var(--surface); color:var(--text);
+}
+.noir-model-cost-row,.noir-model-toggles { display:flex; gap:10px; align-items:center; }
+.noir-model-toggles { flex-wrap:wrap; color:var(--muted); font-size:12px; }
+.noir-model-toggles label { display:flex; align-items:center; gap:6px; }
+.noir-model-toggles input { width:auto; }
+.noir-model-admin h5 { margin:18px 0 8px; }
+.noir-model-admin > input { margin:5px 0; }
