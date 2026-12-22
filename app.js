@@ -3982,50 +3982,36 @@ function renderMessages() {
   disclosure.textContent = "Hinweis: Antworten werden von einer KI generiert. Alle dargestellten Charaktere sind erwachsene Personen über 18 Jahren.";
   container.appendChild(disclosure);
 
-  // Charakter- und Geschichtseinführung werden in einer rechten, aufklappbaren Chatblase angezeigt.
+  // Normale Charakter-Chats zeigen nur die Charaktereinführung.
+  // Story-Chats zeigen ausschließlich die Story-Einführung – niemals zusätzlich die Charakterbeschreibung.
   const activeSession = chatSessions.find((item) => String(item.id) === String(activeChatId));
   const activeStory = getStoryForSession(activeSession);
-  const characterIntroduction = String(
-    activeCharacter?.introduction || activeCharacter?.description || ""
-  ).trim();
-  const storyIntroduction = activeStory
-    ? [activeStory.introduction, activeStory.description, activeStory.background]
-        .map((part) => String(part || "").trim())
-        .filter(Boolean)
-        .filter((part, index, all) => all.indexOf(part) === index)
-        .join("\n\n")
-    : "";
+  const introductionText = activeStory
+    ? String(activeStory.introduction || activeStory.description || activeStory.background || "").trim()
+    : String(activeCharacter?.introduction || "").trim();
 
-  const introductionParts = [];
-  if (characterIntroduction) introductionParts.push({ title: "Einführung des Charakters", text: characterIntroduction });
-  if (storyIntroduction) introductionParts.push({ title: "Einführung der Geschichte", text: storyIntroduction });
-
-  if (introductionParts.length) {
+  if (introductionText) {
     const wrapper = document.createElement("div");
     wrapper.className = "message character-description-message user-message";
     const toggle = document.createElement("button");
     toggle.type = "button";
     toggle.className = "character-description-toggle";
     toggle.setAttribute("aria-expanded", "false");
-    toggle.textContent = "Einführung anzeigen ▾";
+    toggle.textContent = activeStory ? "Einführung der Geschichte anzeigen ▾" : "Einführung anzeigen ▾";
     const details = document.createElement("div");
     details.className = "character-description-text";
     details.hidden = true;
-
-    introductionParts.forEach((part, index) => {
-      if (index) details.appendChild(document.createElement("br"));
-      const heading = document.createElement("strong");
-      heading.textContent = part.title;
-      const paragraph = document.createElement("p");
-      paragraph.textContent = part.text;
-      details.append(heading, paragraph);
-    });
+    const paragraph = document.createElement("p");
+    paragraph.textContent = introductionText;
+    details.appendChild(paragraph);
 
     toggle.addEventListener("click", () => {
       const expanded = toggle.getAttribute("aria-expanded") === "true";
       toggle.setAttribute("aria-expanded", String(!expanded));
       details.hidden = expanded;
-      toggle.textContent = expanded ? "Einführung anzeigen ▾" : "Einführung schließen ▴";
+      toggle.textContent = expanded
+        ? (activeStory ? "Einführung der Geschichte anzeigen ▾" : "Einführung anzeigen ▾")
+        : (activeStory ? "Einführung der Geschichte schließen ▴" : "Einführung schließen ▴");
     });
     wrapper.append(toggle, details);
     container.appendChild(wrapper);
@@ -4770,7 +4756,18 @@ async function confirmNewChat() {
     if (storyId) {
       session.storyId = storyId;
       const story = stories.find((item) => String(item.id) === String(storyId));
-      if (story) session.title = `${story.name} · ${character.name}`;
+      if (story) {
+        session.title = `${story.name} · ${character.name}`;
+        // Story-Zuordnung auch in der Cloud sichern, damit sie nach erneutem Laden erhalten bleibt.
+        if (session.cloudId && noirUser && supabaseClient) {
+          const { error } = await supabaseClient
+            .from("chats")
+            .update({ title: session.title, updated_at: new Date().toISOString() })
+            .eq("id", session.cloudId)
+            .eq("user_id", noirUser.id);
+          if (error) console.error("NOIR Story-Chat-Titel konnte nicht synchronisiert werden:", error);
+        }
+      }
       session.updatedAt = new Date().toISOString();
       saveSessions();
     }
