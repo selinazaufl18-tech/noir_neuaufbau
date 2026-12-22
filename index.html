@@ -21,10 +21,10 @@
   <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png">
 
   <link rel="manifest" href="./manifest.json">
-  <link rel="stylesheet" href="./style.css?v=20261222-17">
+  <link rel="stylesheet" href="./style.css?v=20261222-18">
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="./app.js?v=20261222-33" defer></script>
+  <script src="./app.js?v=20261222-34" defer></script>
 </head>
 
 <body class="auth-required">
@@ -310,6 +310,35 @@
       <button type="button" id="signOutBtn" hidden>Abmelden</button>
 
     </form>
+  </dialog>
+
+  <!-- DATENSCHUTZBESTÄTIGUNG -->
+  <dialog id="privacyDialog" class="privacy-dialog">
+    <div class="dialog-content privacy-dialog-content">
+      <div class="privacy-brand-mark">N<span>✦</span></div>
+      <p class="eyebrow">NOIR AI · PRIVACY FIRST</p>
+      <h2>Deine Daten. Deine Entscheidung.</h2>
+      <p>Bevor du NOIR AI verwendest, lies bitte unsere aktuellen Datenschutzhinweise. Darin steht, welche Daten die App verarbeitet, welche Dienste beteiligt sind und welche Rechte du hast.</p>
+      <div class="privacy-summary">
+        <h3>Das solltest du wissen</h3>
+        <ul>
+          <li>Kontodaten, Profilangaben, Charaktere und Chats können in Supabase gespeichert werden.</li>
+          <li>Wenn du die KI verwendest, werden die dafür ausgewählten Chat-Nachrichten an Groq zur Antwortgenerierung übermittelt.</li>
+          <li>Einige Einstellungen und Inhalte werden zusätzlich lokal im Browser gespeichert.</li>
+          <li>Deine privaten Chats sind nicht als Admin-Postfach in der App vorgesehen. Technische Zugriffsrechte der Datenbank und Dienstleister richten sich nach den tatsächlichen Berechtigungen.</li>
+        </ul>
+      </div>
+      <a class="privacy-policy-link" href="./datenschutz.html" target="_blank" rel="noopener noreferrer">Vollständige Datenschutzhinweise lesen ↗</a>
+      <label class="privacy-acknowledgement">
+        <input type="checkbox" id="privacyAcknowledgement">
+        <span>Ich habe die Datenschutzhinweise gelesen und zur Kenntnis genommen.</span>
+      </label>
+      <p id="privacyStatus" class="privacy-status">Die Bestätigung wird deinem NOIR-Konto mit Datum und Versionsnummer zugeordnet.</p>
+      <button type="button" id="acceptPrivacyBtn" class="primary-btn" disabled>Datenschutzhinweise bestätigen</button>
+      <button type="button" id="closePrivacyBtn" class="secondary-btn" hidden>Schließen</button>
+      <button type="button" id="privacySignOutBtn" class="privacy-signout-btn" hidden>Abmelden</button>
+      <small class="privacy-legal-note">Diese Bestätigung dokumentiert, dass du die Informationen zur Kenntnis genommen hast. Sie ersetzt keine gesonderte freiwillige Einwilligung, falls eine solche für einen bestimmten Zweck erforderlich ist.</small>
+    </div>
   </dialog>
 
   <!-- CHARAKTER EDITOR -->
