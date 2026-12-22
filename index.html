@@ -65,7 +65,7 @@
   <link rel="stylesheet" href="./style.css?v=20261222-70">
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-  <script src="./app.js?v=20261222-75" defer></script>
+  <script src="./app.js?v=20261222-76" defer></script>
 </head>
 
 <body class="auth-required">
@@ -332,35 +332,7 @@
     <form id="feedCommentForm"><input id="feedCommentInput" maxlength="500" placeholder="Deine Meinung …" required><button type="submit">Senden</button></form>
   </dialog>
 
-  <!-- ANMELDUNG -->
-  <dialog id="authDialog">
-    <form id="authForm">
 
-      <button type="button" class="close" id="closeAuthBtn" aria-label="Schließen">×</button>
-      <div class="auth-brand-mark" aria-hidden="true">N<span>✦</span></div>
-      <p class="auth-eyebrow">NOIR AI · YOUR PRIVATE UNIVERSE</p>
-      <h2>Willkommen bei <span>NOIR</span></h2>
-      <p id="authStatus" class="auth-status">Melde dich an oder erstelle ein Konto.</p>
-      <div class="auth-fields">
-        <input id="authEmail" type="email" placeholder="E-Mail" autocomplete="email" required>
-        <input id="authPassword" type="password" placeholder="Passwort" autocomplete="current-password" required>
-      </div>
-      <div class="auth-actions">
-        <button type="button" id="signInBtn" class="auth-primary-btn">Anmelden</button>
-        <button type="button" id="signUpBtn" class="auth-secondary-btn">Registrieren</button>
-        <button type="button" id="googleSignInBtn" class="auth-google-btn" aria-label="Mit Google anmelden">
-          <svg class="google-mark" viewBox="0 0 48 48" role="img" aria-label="Google">
-            <path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11c-.5 2.5-1.9 4.6-4 6v5h6.5c3.8-3.5 6.1-8.6 6.1-14.7z"/>
-            <path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.8l-6.5-5c-1.8 1.2-4.1 2-7 2-5.3 0-9.8-3.6-11.4-8.4H5.9v5.2C9.3 39.5 16.1 44 24 44z"/>
-            <path fill="#FBBC05" d="M12.6 27.8a12 12 0 0 1 0-7.6V15H5.9a20 20 0 0 0 0 18z"/>
-            <path fill="#EA4335" d="M24 11.8c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 5.8 29.5 4 24 4 16.1 4 9.3 8.5 5.9 15l6.7 5.2c1.6-4.8 6.1-8.4 11.4-8.4z"/>
-          </svg>
-        </button>
-      </div>
-      <button type="button" id="signOutBtn" hidden>Abmelden</button>
-
-    </form>
-  </dialog>
 
   <!-- DATENSCHUTZBESTÄTIGUNG -->
   <dialog id="privacyDialog" class="privacy-dialog">
@@ -839,6 +811,36 @@
   <div id="toast" role="status"></div>
 
 </div>
+
+  <!-- ANMELDUNG -->
+  <dialog id="authDialog" open>
+    <form id="authForm">
+
+      <button type="button" class="close" id="closeAuthBtn" aria-label="Schließen">×</button>
+      <div class="auth-brand-mark" aria-hidden="true">N<span>✦</span></div>
+      <p class="auth-eyebrow">NOIR AI · YOUR PRIVATE UNIVERSE</p>
+      <h2>Willkommen bei <span>NOIR</span></h2>
+      <p id="authStatus" class="auth-status">Melde dich an oder erstelle ein Konto.</p>
+      <div class="auth-fields">
+        <input id="authEmail" type="email" placeholder="E-Mail" autocomplete="email" required>
+        <input id="authPassword" type="password" placeholder="Passwort" autocomplete="current-password" required>
+      </div>
+      <div class="auth-actions">
+        <button type="button" id="signInBtn" class="auth-primary-btn">Anmelden</button>
+        <button type="button" id="signUpBtn" class="auth-secondary-btn">Registrieren</button>
+        <button type="button" id="googleSignInBtn" class="auth-google-btn" aria-label="Mit Google anmelden">
+          <svg class="google-mark" viewBox="0 0 48 48" role="img" aria-label="Google">
+            <path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11c-.5 2.5-1.9 4.6-4 6v5h6.5c3.8-3.5 6.1-8.6 6.1-14.7z"/>
+            <path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.8l-6.5-5c-1.8 1.2-4.1 2-7 2-5.3 0-9.8-3.6-11.4-8.4H5.9v5.2C9.3 39.5 16.1 44 24 44z"/>
+            <path fill="#FBBC05" d="M12.6 27.8a12 12 0 0 1 0-7.6V15H5.9a20 20 0 0 0 0 18z"/>
+            <path fill="#EA4335" d="M24 11.8c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 5.8 29.5 4 24 4 16.1 4 9.3 8.5 5.9 15l6.7 5.2c1.6-4.8 6.1-8.4 11.4-8.4z"/>
+          </svg>
+        </button>
+      </div>
+      <button type="button" id="signOutBtn" hidden>Abmelden</button>
+
+    </form>
+  </dialog>
 
 <!-- EMOJI PICKER -->
 <script type="module" src="https://cdn.jsdelivr.net/npm/emoji-picker-element@^1/index.js"></script>
