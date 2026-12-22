@@ -1115,7 +1115,7 @@ function showView(viewName) {
   }
 
   // Dynamisch erzeugte Ansichten direkt nach dem Rendern übersetzen.
-  if (target && getActiveTranslationLanguage() !== "de") {
+  if (target && Boolean(getActiveTranslationLanguage())) {
     setTimeout(() => translateInterface(target), 120);
   }
 }
@@ -1917,7 +1917,7 @@ function bindEditor() {
     $("newStoryForm").hidden=mode!=="story"; $("newCharacterForm").hidden=mode!=="character";
     // Nach dem Einblenden auch lange Hinweistexte und Feld-Platzhalter
     // der aktiven Erstellungsmaske erneut übersetzen.
-    if (getActiveTranslationLanguage() !== "de") {
+    if (Boolean(getActiveTranslationLanguage())) {
       setTimeout(() => translateInterface($("createView") || document.body), 100);
       setTimeout(() => translateInterface($("createView") || document.body), 550);
     }
@@ -2055,7 +2055,7 @@ async function afterLogin() {
   renderProfile();
   subscribeToNotificationUpdates();
   renderChatNotifications();
-  if (getActiveTranslationLanguage() !== "de") {
+  if (Boolean(getActiveTranslationLanguage())) {
     setTimeout(() => translateInterface(document.body), 250);
   }
 }
@@ -3324,7 +3324,7 @@ function translateInterface(root = document.body) {
     }
   });
 
-  if (lang === "de" || !noirUser || !supabaseClient || pending.size === 0) return;
+  if (!noirUser || !supabaseClient || pending.size === 0) return;
 
   noirTranslationRun = true;
 
@@ -3388,7 +3388,7 @@ function bindLanguageTranslationEvents() {
   if (document.body.dataset.noirLanguageEvents === "bound") return;
   document.body.dataset.noirLanguageEvents = "bound";
   const scheduleFullTranslation = () => {
-    if (getActiveTranslationLanguage() === "de") return;
+    if (!getActiveTranslationLanguage()) return;
     clearTimeout(noirTranslationClickTimer);
     noirTranslationClickTimer = setTimeout(() => translateInterface(document.body), 220);
   };
@@ -3654,7 +3654,7 @@ function renderChatSettings() {
     toast("Nachricht angepinnt.");
   });
 
-  if (getActiveTranslationLanguage() !== "de") {
+  if (Boolean(getActiveTranslationLanguage())) {
     setTimeout(() => translateInterface(container), 120);
   }
   $("pinnedMessagesInfo").textContent = `${(loadJSON("noir_pinned_messages", {})[activeChatId] || []).length} Nachricht(en) angepinnt.`;
@@ -4290,7 +4290,7 @@ function renderMessages() {
 
   // Chat-Hinweis und dynamische UI-Texte nach jedem Rendern übersetzen.
   // Der eigentliche Nachrichteninhalt bleibt bewusst in Originalsprache.
-  if (getActiveTranslationLanguage() !== "de") {
+  if (Boolean(getActiveTranslationLanguage())) {
     setTimeout(() => translateInterface($("chatView") || document.body), 100);
   }
 }
@@ -4540,7 +4540,7 @@ async function openChat(characterId, sessionId = null) {
 
   showView("chatView");
   renderMessages();
-  if (getActiveTranslationLanguage() !== "de") {
+  if (Boolean(getActiveTranslationLanguage())) {
     setTimeout(() => translateInterface($("chatView") || document.body), 180);
   }
 
@@ -5585,7 +5585,7 @@ renderGlobalSettings();
   // Übersetzung nach bestätigter Anmeldung sicher starten, falls eine andere
   // Sprache gewählt oder über die Gerätesprache erkannt wurde.
   setTimeout(() => {
-    if (getActiveTranslationLanguage() !== "de" && noirUser) {
+    if (Boolean(getActiveTranslationLanguage()) && noirUser) {
       translateInterface(document.body);
     }
   }, 450);
