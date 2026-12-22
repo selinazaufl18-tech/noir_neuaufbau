@@ -3962,13 +3962,6 @@ function renderMessages() {
 
   container.replaceChildren();
 
-  // Transparenzhinweis bleibt beim Scrollen oben im Chat sichtbar.
-  const notice = document.createElement("div");
-  notice.className = "chat-ai-disclosure";
-  notice.setAttribute("role", "note");
-  notice.textContent = "Hinweis: Antworten werden von einer KI generiert. Alle dargestellten Charaktere sind erwachsene Personen ab 18 Jahren.";
-  container.appendChild(notice);
-
   // Die ausführliche Charakterbeschreibung ist eine eigene, einklappbare Blase rechts.
   if (activeCharacter) {
     const descriptionParts = [
