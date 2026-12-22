@@ -1331,14 +1331,14 @@ function createCharacterCard(character) {
     <div class="character-image">
       ${
         image
-          ? `<img src="${escapeHTML(image)}" alt="${escapeHTML(getCharacterName(character))}" loading="lazy">`
+          ? `<img data-no-translate="true" src="${escapeHTML(image)}" alt="${escapeHTML(getCharacterName(character))}" loading="lazy">`
           : `<span>${escapeHTML(character.avatar || "✨")}</span>`
       }
     </div>
     <div class="character-info">
       <div class="character-info-header">
         <div>
-          <h3>${escapeHTML(getCharacterName(character))}</h3>
+          <h3 class="noir-no-translate">${escapeHTML(getCharacterName(character))}</h3>
           <p>${escapeHTML(character.category || "Eigene")}</p>
         </div>
         <button type="button" class="like-btn ${isLiked ? "active" : ""}"
@@ -1405,7 +1405,7 @@ function openCharacterProfile(characterId) {
       <div class="noir-character-hero-shade"></div>
       <div class="noir-character-heading">
         <p class="eyebrow">NOIR CHARACTER</p>
-        <h2>${escapeHTML(name)}</h2>
+        <h2 class="noir-no-translate">${escapeHTML(name)}</h2>
         <div class="noir-character-tags"><span>${escapeHTML(category)}</span><span>${escapeHTML(age)}</span><span>KI-Charakter</span></div>
       </div>
     </div>
@@ -2792,6 +2792,7 @@ async function renderAdminPanel() {
     const row = document.createElement("div");
     row.className = "admin-character-row";
     const name = document.createElement("span");
+    name.className = "noir-no-translate";
     name.textContent = character.name + " (NOIR-Standard)";
     const edit = document.createElement("button");
     edit.type = "button";
@@ -2814,6 +2815,7 @@ async function renderAdminPanel() {
     const row = document.createElement("div");
     row.className = "admin-character-row";
     const name = document.createElement("span");
+    name.className = "noir-no-translate";
     name.textContent = character.name + (character.owner_id === noirUser.id ? " (dein Charakter)" : " (Nutzercharakter)");
     const edit = document.createElement("button");
     edit.type = "button";
@@ -3204,6 +3206,24 @@ function getActiveTranslationLanguage() {
   }
   return "de";
 }
+
+/* Englische Discover-Bezeichnungen zusätzlich als Ausgangstexte erkennen.
+   So werden auch bereits englisch beschriftete Bereiche in jede App-Sprache übersetzt. */
+const NOIR_DISCOVER_LABEL_TRANSLATIONS = {
+  de: {"For you":"Für dich","Weekly picks":"Wöchentliche Auswahl","Popular chats":"Beliebte Chats","Rising star":"Aufsteigender Stern","All-time favorites":"Absolute Favoriten","New releases":"Neuerscheinungen","Magical":"Magisch","Scenario":"Szenario","Protective mafia":"Beschützende Mafia","6 Inhalte":"6 Inhalte"},
+  en: {"For you":"For you","Weekly picks":"Weekly picks","Popular chats":"Popular chats","Rising star":"Rising star","All-time favorites":"All-time favorites","New releases":"New releases","Magical":"Magical","Scenario":"Scenario","Protective mafia":"Protective mafia","6 Inhalte":"6 contents"},
+  es: {"For you":"Para ti","Weekly picks":"Selección semanal","Popular chats":"Chats populares","Rising star":"Estrella en ascenso","All-time favorites":"Favoritos de todos los tiempos","New releases":"Novedades","Magical":"Mágico","Scenario":"Escenario","Protective mafia":"Mafia protectora","6 Inhalte":"6 contenidos"},
+  fr: {"For you":"Pour vous","Weekly picks":"Sélection hebdomadaire","Popular chats":"Discussions populaires","Rising star":"Étoile montante","All-time favorites":"Favoris de tous les temps","New releases":"Nouveautés","Magical":"Magique","Scenario":"Scénario","Protective mafia":"Mafia protectrice","6 Inhalte":"6 contenus"},
+  it: {"For you":"Per te","Weekly picks":"Selezione settimanale","Popular chats":"Chat popolari","Rising star":"Stella nascente","All-time favorites":"Preferiti di sempre","New releases":"Novità","Magical":"Magico","Scenario":"Scenario","Protective mafia":"Mafia protettiva","6 Inhalte":"6 contenuti"},
+  tr: {"For you":"Senin için","Weekly picks":"Haftanın seçimi","Popular chats":"Popüler sohbetler","Rising star":"Yükselen yıldız","All-time favorites":"Tüm zamanların favorileri","New releases":"Yeni çıkanlar","Magical":"Büyülü","Scenario":"Senaryo","Protective mafia":"Koruyucu mafya","6 Inhalte":"6 içerik"},
+  pl: {"For you":"Dla Ciebie","Weekly picks":"Wybór tygodnia","Popular chats":"Popularne czaty","Rising star":"Wschodząca gwiazda","All-time favorites":"Ulubione wszech czasów","New releases":"Nowości","Magical":"Magiczny","Scenario":"Scenariusz","Protective mafia":"Opiekuńcza mafia","6 Inhalte":"6 treści"},
+  pt: {"For you":"Para ti","Weekly picks":"Seleção da semana","Popular chats":"Conversas populares","Rising star":"Estrela em ascensão","All-time favorites":"Favoritos de sempre","New releases":"Novidades","Magical":"Mágico","Scenario":"Cenário","Protective mafia":"Máfia protetora","6 Inhalte":"6 conteúdos"},
+  ru: {"For you":"Для вас","Weekly picks":"Выбор недели","Popular chats":"Популярные чаты","Rising star":"Восходящая звезда","All-time favorites":"Избранное за всё время","New releases":"Новинки","Magical":"Магический","Scenario":"Сценарий","Protective mafia":"Защитная мафия","6 Inhalte":"6 материалов"}
+};
+for (const [language, entries] of Object.entries(NOIR_DISCOVER_LABEL_TRANSLATIONS)) {
+  Object.assign(UI_TRANSLATIONS[language] || (UI_TRANSLATIONS[language] = {}), entries);
+}
+
 const noirTranslationOriginals = new WeakMap();
 const noirTranslationOutputs = new WeakMap();
 const noirTranslationAttributeOriginals = new WeakMap();
@@ -3214,7 +3234,7 @@ let noirTranslationRescanRequested = false;
 let noirTranslationClickTimer = null;
 const NOIR_TRANSLATION_DEBOUNCE_MS = 130;
 const NOIR_TRANSLATION_SKIP = [
-  "script","style","noscript","code","pre","svg","textarea","input",
+  "script","style","noscript","code","pre","svg","textarea","input","[data-no-translate]",".noir-no-translate","#chatName",
   
 ].join(",");
 const noirTranslationDictionaryIndexes = new WeakMap();
@@ -5116,6 +5136,7 @@ function renderChatList() {
     const details = document.createElement("span");
     details.className = "chat-list-details";
     const name = document.createElement("strong");
+    name.className = "noir-no-translate";
     name.textContent = session.title || character?.name || session.characterName || "Chat";
     const preview = document.createElement("small");
     preview.textContent = chatPreviewText(latest);
@@ -5174,6 +5195,7 @@ function openNewChatDialog() {
   available.forEach((character) => {
     const option = document.createElement("option");
     option.value = String(character.local_id || character.id);
+    option.dataset.noTranslate = "true";
     option.textContent = `${character.name} · ${character.category || "Eigene"}`;
     select.appendChild(option);
   });
