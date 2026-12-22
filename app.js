@@ -2356,6 +2356,53 @@ async function renderAdminPanel() {
   eventSection.append(eventTitle, eventHint, eventMessage, publishEvent);
   panel.appendChild(eventSection);
 
+  const noticeSection = document.createElement("section");
+  noticeSection.className = "admin-event-announcement";
+  const noticeTitle = document.createElement("h4");
+  noticeTitle.textContent = "App-Benachrichtigung senden";
+  const noticeHint = document.createElement("p");
+  noticeHint.className = "settings-note";
+  noticeHint.textContent = "Sende einen wichtigen Hinweis oder ein Update direkt an alle Nutzer. Die Nachricht erscheint in der App unter Benachrichtigungen.";
+  const noticeSubject = document.createElement("input");
+  noticeSubject.type = "text";
+  noticeSubject.maxLength = 100;
+  noticeSubject.placeholder = "Titel der Benachrichtigung";
+  const noticeMessage = document.createElement("textarea");
+  noticeMessage.rows = 4;
+  noticeMessage.maxLength = 2000;
+  noticeMessage.placeholder = "Schreibe hier deine Mitteilung …";
+  const publishNotice = document.createElement("button");
+  publishNotice.type = "button";
+  publishNotice.className = "primary-btn";
+  publishNotice.textContent = "Benachrichtigung an alle senden";
+  publishNotice.addEventListener("click", async () => {
+    const subject = noticeSubject.value.trim();
+    const body = noticeMessage.value.trim();
+    if (!subject || !body) return toast("Bitte gib einen Titel und eine Nachricht ein.");
+    const recipients = (profiles || []).filter(profile => profile.user_id !== noirUser.id);
+    if (!recipients.length) return toast("Es gibt noch keine weiteren Nutzer.");
+    publishNotice.disabled = true;
+    publishNotice.textContent = "Wird gesendet …";
+    const rows = recipients.map(profile => ({
+      sender_user_id: noirUser.id,
+      recipient_user_id: profile.user_id,
+      body: "[📢 APP-BENACHRICHTIGUNG] " + subject + "\n" + body
+    }));
+    const { error: noticeError } = await supabaseClient.from("noir_admin_messages").insert(rows);
+    publishNotice.disabled = false;
+    publishNotice.textContent = "Benachrichtigung an alle senden";
+    if (noticeError) {
+      console.error("NOIR App-Benachrichtigung:", noticeError);
+      toast("Benachrichtigung konnte nicht gesendet werden. Prüfe die Admin-Berechtigungen.");
+      return;
+    }
+    noticeSubject.value = "";
+    noticeMessage.value = "";
+    toast("Benachrichtigung wurde an alle Nutzer gesendet.");
+  });
+  noticeSection.append(noticeTitle, noticeHint, noticeSubject, noticeMessage, publishNotice);
+  panel.appendChild(noticeSection);
+
   (profiles || []).filter(profile => profile.user_id !== noirUser.id).forEach(profile => {
     const row = document.createElement("div");
     row.className = "admin-user-row";
@@ -3709,12 +3756,23 @@ async function renderChatNotifications() {
     content.className = "chat-notification-content";
 
     const title = document.createElement("strong");
-    title.textContent = String(message.body || "").startsWith("🎉 EVENT-ANKÜNDIGUNG")
-      ? "🎉 Event-Ankündigung"
-      : "Nachricht vom NOIR-Team";
+    const rawBody = String(message.body || "");
+    const isEvent = rawBody.startsWith("🎉 EVENT-ANKÜNDIGUNG");
+    const isAppNotice = rawBody.startsWith("[📢 APP-BENACHRICHTIGUNG] ");
+    let visibleBody = rawBody;
+    if (isEvent) {
+      title.textContent = "🎉 Event-Ankündigung";
+      visibleBody = rawBody.replace(/^🎉 EVENT-ANKÜNDIGUNG\n/, "");
+    } else if (isAppNotice) {
+      const firstLine = rawBody.split("\n", 1)[0];
+      title.textContent = "📢 " + firstLine.replace("[📢 APP-BENACHRICHTIGUNG] ", "");
+      visibleBody = rawBody.slice(firstLine.length).replace(/^\n/, "");
+    } else {
+      title.textContent = "Nachricht vom NOIR-Team";
+    }
 
     const body = document.createElement("p");
-    body.textContent = String(message.body || "").replace(/^🎉 EVENT-ANKÜNDIGUNG\n/, "");
+    body.textContent = visibleBody;
 
     const date = document.createElement("time");
     date.dateTime = message.created_at || "";
