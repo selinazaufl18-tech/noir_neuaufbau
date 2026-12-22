@@ -2403,3 +2403,144 @@ body.privacy-required { overflow: hidden; }
 #chatsView .chat-list-item.swiped .chat-list-content {
   transform: translateX(-164px) !important;
 }
+
+
+/* =========================================================
+   NOIR CHARACTER PROFILE – full-screen mobile presentation
+   ========================================================= */
+.noir-character-profile-dialog {
+  width: min(100%, 720px);
+  max-width: 100%;
+  height: min(100dvh, 100%);
+  max-height: 100dvh;
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  border: 1px solid rgba(181,138,255,.22);
+  border-radius: 0;
+  color: #f7f2ff;
+  background: #0b0912;
+  box-shadow: 0 0 60px rgba(0,0,0,.7);
+}
+.noir-character-profile-dialog::backdrop {
+  background: rgba(3,2,8,.88);
+  backdrop-filter: blur(12px);
+}
+.noir-character-profile-dialog[open] {
+  animation: noirProfileIn .22s ease-out;
+}
+@keyframes noirProfileIn {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.noir-character-hero {
+  position: relative;
+  min-height: min(68dvh, 610px);
+  display: flex;
+  align-items: flex-end;
+  padding: 28px 22px 30px;
+  overflow: hidden;
+  background:
+    linear-gradient(180deg,rgba(8,6,14,.08) 15%,rgba(8,6,14,.25) 45%,#0b0912 100%),
+    var(--character-cover, radial-gradient(circle at 50% 25%,#3a225b,#171020 62%,#0b0912));
+  background-size: cover;
+  background-position: center;
+}
+.noir-character-hero-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg,#0b0912 0%,rgba(11,9,18,.12) 65%,rgba(11,9,18,.24));
+  pointer-events: none;
+}
+.noir-profile-back {
+  position: absolute;
+  z-index: 2;
+  top: max(18px, env(safe-area-inset-top));
+  left: 18px;
+  width: 42px;
+  height: 42px;
+  border: 1px solid rgba(255,255,255,.2);
+  border-radius: 50%;
+  color: white;
+  background: rgba(8,6,14,.55);
+  font-size: 24px;
+}
+.noir-character-heading { position: relative; z-index: 1; width: 100%; }
+.noir-character-heading .eyebrow {
+  color: #c9a7ff;
+  letter-spacing: .2em;
+  font-size: 11px;
+  font-weight: 800;
+}
+.noir-character-heading h2 {
+  margin: 8px 0 14px;
+  color: #fff;
+  font-size: clamp(28px,7vw,42px);
+  line-height: 1.08;
+  text-shadow: 0 3px 22px rgba(0,0,0,.6);
+}
+.noir-character-tags { display:flex; flex-wrap:wrap; gap:8px; }
+.noir-character-tags span {
+  padding: 7px 12px;
+  border: 1px solid rgba(199,162,255,.25);
+  border-radius: 9px;
+  color: #e6d8ff;
+  background: rgba(22,16,34,.72);
+  font-size: 12px;
+}
+.noir-character-profile-body { padding: 4px 20px max(26px,env(safe-area-inset-bottom)); }
+.noir-character-profile-stats {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:8px;
+  margin: 4px 0 24px;
+}
+.noir-character-profile-stats div {
+  min-width:0;
+  padding:14px 8px;
+  border:1px solid rgba(181,138,255,.16);
+  border-radius:14px;
+  background:linear-gradient(145deg,#1b1528,#11101a);
+  text-align:center;
+}
+.noir-character-profile-stats strong { display:block; color:#e7d8ff; font-size:14px; overflow-wrap:anywhere; }
+.noir-character-profile-stats small { display:block; margin-top:5px; color:#a99dbb; font-size:11px; }
+.noir-character-profile-body section {
+  margin: 18px 0;
+  padding: 17px;
+  border:1px solid rgba(181,138,255,.13);
+  border-radius:15px;
+  background:#14111d;
+}
+.noir-character-profile-body section h3 { margin:0 0 10px; color:#c8a4ff; font-size:16px; }
+.noir-character-profile-body section p {
+  margin:0;
+  color:#e3dce9;
+  font-size:14px;
+  line-height:1.65;
+  white-space:pre-wrap;
+}
+.noir-character-profile-body .noir-profile-greeting { font-style:italic; }
+.noir-start-chat-btn {
+  position:sticky;
+  bottom:max(12px,env(safe-area-inset-bottom));
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:14px;
+  width:100%;
+  min-height:54px;
+  margin:24px 0 8px;
+  border:1px solid rgba(220,194,255,.4);
+  border-radius:15px;
+  color:#fff;
+  background:linear-gradient(100deg,#7541b6,#a56be8);
+  box-shadow:0 10px 28px rgba(104,57,161,.3);
+  font-size:16px;
+  font-weight:750;
+}
+.noir-start-chat-btn span { font-size:22px; }
+@media (min-width:720px) {
+  .noir-character-profile-dialog { border-radius:22px; height:min(92dvh,900px); }
+  .noir-character-hero { min-height:500px; }
+}
