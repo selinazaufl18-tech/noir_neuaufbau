@@ -3277,7 +3277,13 @@ function translateInterface(root = document.body) {
     : [];
 
   elements.forEach(element => {
-    if (element.closest(NOIR_TRANSLATION_SKIP) || !translationIsVisible(element)) return;
+    if (!translationIsVisible(element)) return;
+
+    // Formularfelder bleiben als Eingabeinhalt unverändert, aber ihre
+    // Platzhalter und zugänglichen Beschriftungen müssen übersetzt werden.
+    const blocked = element.closest(NOIR_TRANSLATION_SKIP);
+    const isFormControl = element.matches("textarea,input");
+    if (blocked && !(blocked === element && isFormControl)) return;
 
     for (const attribute of ["placeholder", "aria-label", "title"]) {
       if (!element.hasAttribute(attribute)) continue;
@@ -3308,7 +3314,9 @@ function translateInterface(root = document.body) {
   noirTranslationRun = true;
 
   (async () => {
-    const entries = Array.from(pending.entries()).slice(0, 120);
+    // Alle sichtbaren UI-Texte verarbeiten; in kleinen Batches bleiben
+    // auch umfangreiche Erstellungsformulare innerhalb der API-Grenzen.
+    const entries = Array.from(pending.entries());
     const batchSize = 30;
 
     try {
@@ -3364,11 +3372,18 @@ function translateInterface(root = document.body) {
 function bindLanguageTranslationEvents() {
   if (document.body.dataset.noirLanguageEvents === "bound") return;
   document.body.dataset.noirLanguageEvents = "bound";
-  document.addEventListener("click", () => {
+  const scheduleFullTranslation = () => {
     if (getActiveTranslationLanguage() === "de") return;
     clearTimeout(noirTranslationClickTimer);
-    noirTranslationClickTimer = setTimeout(() => translateInterface(document.body), 180);
-  }, true);
+    noirTranslationClickTimer = setTimeout(() => translateInterface(document.body), 220);
+  };
+
+  // Öffnen von Dialogen/Ansichten sowie dynamische Formularänderungen
+  // lösen einen erneuten Scan der gesamten sichtbaren Oberfläche aus.
+  document.addEventListener("click", scheduleFullTranslation, true);
+  document.addEventListener("change", scheduleFullTranslation, true);
+  document.addEventListener("input", scheduleFullTranslation, true);
+  document.addEventListener("submit", scheduleFullTranslation, true);
 }
 
 function getGlobalSettingsHTML() {
