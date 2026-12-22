@@ -83,7 +83,7 @@ Deno.serve(async (request: Request) => {
 
   const rawTemperature = Number(payload.temperature ?? 0.85);
   const temperature = Number.isFinite(rawTemperature)
-    ? Math.max(0, Math.min(1, rawTemperature))
+    ? Math.max(0, Math.min(2, rawTemperature))
     : 0.85;
 
   const model = Deno.env.get("GROQ_MODEL") || "llama-3.3-70b-versatile";
