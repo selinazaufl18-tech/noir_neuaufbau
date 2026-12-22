@@ -2910,6 +2910,21 @@ Object.assign(UI_TRANSLATIONS.ru,{
  "Für dich":"Для вас","Filter":"Фильтры","Benachrichtigungen":"Уведомления","Anmelden":"Войти","Registrieren":"Зарегистрироваться","Abmelden":"Выйти","Speichern":"Сохранить","Löschen":"Удалить","Senden":"Отправить","Zurück":"Назад","Anwenden":"Применить","Zurücksetzen":"Сбросить","Meine Charaktere":"Мои персонажи","Meine Geschichten":"Мои истории","Meine Personas":"Мои персоны","Wasserzeichen":"Водяной знак","Dynamisches Cover":"Динамическая обложка","Geschichte erstellen":"Создать историю","Charakter erstellen":"Создать персонажа","Video teilen":"Поделиться видео","Kommentare":"Комментарии"
 });
 
+/* Übersetzungen für den Community-/Video-Bereich in allen App-Sprachen. */
+const COMMUNITY_EMPTY_TRANSLATIONS = {
+ en: {"Noch keine Videos":"No videos yet","Sei die erste Person, die eine Geschichte teilt.":"Be the first to share a story.","＋ Video hochladen":"＋ Upload video"},
+ es: {"Noch keine Videos":"Todavía no hay vídeos","Sei die erste Person, die eine Geschichte teilt.":"Sé la primera persona en compartir una historia.","＋ Video hochladen":"＋ Subir vídeo"},
+ fr: {"Noch keine Videos":"Aucune vidéo pour le moment","Sei die erste Person, die eine Geschichte teilt.":"Soyez la première personne à partager une histoire.","＋ Video hochladen":"＋ Importer une vidéo"},
+ it: {"Noch keine Videos":"Ancora nessun video","Sei die erste Person, die eine Geschichte teilt.":"Sii la prima persona a condividere una storia.","＋ Video hochladen":"＋ Carica video"},
+ tr: {"Noch keine Videos":"Henüz video yok","Sei die erste Person, die eine Geschichte teilt.":"Bir hikâye paylaşan ilk kişi ol.","＋ Video hochladen":"＋ Video yükle"},
+ pl: {"Noch keine Videos":"Nie ma jeszcze filmów","Sei die erste Person, die eine Geschichte teilt.":"Bądź pierwszą osobą, która udostępni historię.","＋ Video hochladen":"＋ Prześlij film"},
+ pt: {"Noch keine Videos":"Ainda não há vídeos","Sei die erste Person, die eine Geschichte teilt.":"Sê a primeira pessoa a partilhar uma história.","＋ Video hochladen":"＋ Carregar vídeo"},
+ ru: {"Noch keine Videos":"Пока нет видео","Sei die erste Person, die eine Geschichte teilt.":"Станьте первым, кто поделится историей.","＋ Video hochladen":"＋ Загрузить видео"}
+};
+for (const [language, entries] of Object.entries(COMMUNITY_EMPTY_TRANSLATIONS)) {
+ UI_TRANSLATIONS[language] = Object.assign({}, UI_TRANSLATIONS[language] || {}, entries);
+}
+
 /* Gemeinsame Übersetzungen für Navigation und alle zentralen App-Bereiche. */
 const COMMON_UI_TRANSLATIONS = {
  en: {
