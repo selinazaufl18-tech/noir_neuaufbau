@@ -2142,6 +2142,8 @@ body.auth-required { overflow: hidden !important; }
 body.privacy-required { overflow: hidden; }
 #app.privacy-locked { pointer-events: none; user-select: none; filter: blur(2px); }
 .privacy-dialog {
+  pointer-events: auto;
+  filter: none;
   width: min(94vw, 560px);
   max-width: 560px;
   max-height: min(90dvh, 850px);
