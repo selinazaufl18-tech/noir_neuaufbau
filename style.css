@@ -2108,3 +2108,29 @@ body.auth-required { overflow: hidden !important; }
   backdrop-filter: blur(14px);
 }
 #authDialog[open] #closeAuthBtn[hidden] { display: none !important; }
+
+/* NOIR Login – dunkles Glas und violette Akzente */
+#authDialog{width:min(92vw,430px);max-width:430px;padding:0;overflow:visible;color:var(--text);background:transparent;border:1px solid rgba(181,138,255,.32);border-radius:26px;box-shadow:0 28px 100px rgba(0,0,0,.72),0 0 45px rgba(133,76,205,.18)}
+#authDialog::backdrop{background:rgba(3,2,8,.88);backdrop-filter:blur(15px)}
+#authDialog #authForm{position:relative;display:flex;flex-direction:column;gap:14px;padding:38px 30px 30px;border-radius:26px;background:radial-gradient(ellipse at 50% 0%,rgba(139,83,205,.23),transparent 55%),linear-gradient(155deg,#191323 0%,#0c0a12 78%)}
+#authDialog .auth-brand-mark{display:grid;place-items:center;width:54px;height:54px;margin:0 auto 2px;border:1px solid rgba(197,158,255,.62);border-radius:17px;color:#f7f0ff;background:linear-gradient(145deg,#34204e,#130e1c);box-shadow:0 0 28px rgba(181,138,255,.24),inset 0 1px rgba(255,255,255,.12);font-family:'Playfair Display',serif;font-size:30px}
+#authDialog .auth-brand-mark span{color:#c9a8ff;font-size:15px}
+#authDialog .auth-eyebrow{margin:0;color:#b99be7;text-align:center;font-size:9px;font-weight:800;letter-spacing:2.6px}
+#authDialog h2{margin:0;text-align:center;font-size:29px;letter-spacing:-.5px}
+#authDialog h2 span{color:#c39aff}
+#authDialog .auth-status{min-height:22px;margin:-4px 0 5px;color:#b7a9c8;text-align:center;font-size:13px}
+#authDialog .auth-fields{display:grid;gap:11px}
+#authDialog .auth-fields input{width:100%;min-height:49px;padding:0 15px;color:#f7f2ff;background:rgba(7,5,12,.76);border:1px solid rgba(181,138,255,.23);border-radius:13px;outline:none;transition:border-color .2s,box-shadow .2s}
+#authDialog .auth-fields input:focus{border-color:#b58aff;box-shadow:0 0 0 3px rgba(181,138,255,.12)}
+#authDialog .auth-fields input::placeholder{color:#82768f}
+#authDialog .auth-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#authDialog .auth-actions button{min-height:48px;border-radius:13px;font:inherit;font-size:14px;font-weight:700;transition:transform .18s,filter .18s,box-shadow .18s}
+#authDialog .auth-actions button:active{transform:scale(.98)}
+#authDialog .auth-primary-btn{color:#170f22;border:1px solid #c8a8ff;background:linear-gradient(135deg,#d5bdff,#a979ed 58%,#8753c8);box-shadow:0 7px 22px rgba(151,98,219,.24)}
+#authDialog .auth-secondary-btn{color:#e7d8ff;border:1px solid rgba(181,138,255,.46);background:linear-gradient(135deg,rgba(117,72,164,.28),rgba(40,27,57,.8))}
+#authDialog .auth-google-btn{grid-column:1/-1;display:grid;place-items:center;width:100%;min-height:48px;border:1px solid rgba(181,138,255,.3);background:rgba(10,8,16,.88);box-shadow:inset 0 1px rgba(255,255,255,.04)}
+#authDialog .google-mark{width:23px;height:23px;display:block}
+#authDialog .auth-actions button:hover{filter:brightness(1.1)}
+#authDialog #closeAuthBtn{position:absolute;top:12px;right:12px;width:32px;height:32px;min-height:32px;padding:0;color:#c7b5dc;background:rgba(255,255,255,.04);border:1px solid rgba(181,138,255,.16);border-radius:50%;font-size:19px}
+#authDialog #signOutBtn[hidden]{display:none!important}
+@media(max-width:420px){#authDialog #authForm{padding:34px 22px 24px}}
