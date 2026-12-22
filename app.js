@@ -3382,74 +3382,82 @@ function renderChatSettings() {
     });
   });
 
-  $("restoreOriginalCharacterBtn")?.addEventListener("click", async () => {
+  $("restoreOriginalCharacterBtn")?.addEventListener("click", () => {
+    const session = chatSessions.find(item => String(item.id) === String(activeChatId));
+    if (!session) return toast("Der aktuelle Chat konnte nicht gefunden werden. Bitte öffne ihn erneut.");
+    $("restoreCharacterConfirmDialog")?.showModal();
+  });
+
+  $("cancelRestoreCharacterBtn")?.addEventListener("click", () => {
+    $("restoreCharacterConfirmDialog")?.close();
+  });
+
+  $("confirmRestoreCharacterBtn")?.addEventListener("click", async () => {
     const session = chatSessions.find(item => String(item.id) === String(activeChatId));
     if (!session) {
-      toast("Der aktuelle Chat konnte nicht gefunden werden. Bitte öffne den Chat erneut.");
-      return;
+      $("restoreCharacterConfirmDialog")?.close();
+      return toast("Der aktuelle Chat konnte nicht gefunden werden. Bitte öffne ihn erneut.");
     }
-
-    // Die Starter-Vorlage ist die maßgebliche Originalversion. Nicht die
-    // lokale Charakterkopie verwenden, denn genau diese kann verändert sein.
     const currentId = String(activeCharacter?.local_id || activeCharacter?.id || session.characterId || "");
     const originalId = String(session.originalCharacterId || currentId);
     const original = defaultCharacters.find(item =>
-      String(item.id || "") === originalId ||
-      String(item.local_id || "") === originalId
+      String(item.id || "") === originalId || String(item.local_id || "") === originalId
     ) || defaultCharacters.find(item =>
-      String(item.id || "") === currentId ||
-      String(item.local_id || "") === currentId
+      String(item.id || "") === currentId || String(item.local_id || "") === currentId
     );
-
     if (!original) {
-      toast("Dieser Charakter besitzt keine Starter-Vorlage und kann deshalb nicht automatisch zurückgesetzt werden.");
-      return;
+      $("restoreCharacterConfirmDialog")?.close();
+      return toast("Für diesen Charakter wurde keine ursprüngliche NOIR-Vorlage gefunden.");
     }
 
-    const restored = { ...original, starter: true, owner_id: null, is_public: true };
-    const restoredId = String(restored.local_id || restored.id);
-
-    // Alle lokalen Kopien derselben Starter-ID ersetzen, damit ein späteres
-    // Öffnen des Chats nicht wieder die alte/geänderte Kopie lädt.
-    characters = characters.filter(item =>
-      String(item.local_id || item.id || "") !== restoredId
-    );
-    characters.push({ ...restored });
-    saveCharacters();
-
-    session.characterId = restoredId;
-    session.originalCharacterId = restoredId;
-    session.characterName = restored.name;
-    session.title = restored.name;
-    session.updatedAt = new Date().toISOString();
-    activeCharacter = { ...restored };
-
-    saveSessions();
-    $("chatAvatar").innerHTML = getCharacterAvatar(activeCharacter);
-    $("chatName").textContent = restored.name;
-    renderMessages();
-
-    if (session.cloudId && noirUser && supabaseClient) {
-      try {
-        const { error } = await supabaseClient
-          .from("chats")
-          .update({
-            character_id: restoredId,
-            title: restored.name,
-            updated_at: session.updatedAt
-          })
-          .eq("id", session.cloudId)
-          .eq("user_id", noirUser.id);
+    const button = $("confirmRestoreCharacterBtn");
+    if (button) { button.disabled = true; button.textContent = "Wird zurückgesetzt …"; }
+    try {
+      // Cloud-Nachrichten zuerst entfernen; bei einem Fehler bleibt der lokale Verlauf erhalten.
+      if (session.cloudId && noirUser && supabaseClient) {
+        const { error } = await supabaseClient.from("messages").delete()
+          .eq("chat_id", session.cloudId).eq("user_id", noirUser.id);
         if (error) throw error;
-      } catch (error) {
-        console.error("NOIR: Cloud-Synchronisierung des Charakter-Resets fehlgeschlagen:", error);
-        toast("Charakter lokal zurückgesetzt. Die Cloud-Synchronisierung ist fehlgeschlagen.");
-        return;
       }
-    }
 
-    renderChatList();
-    toast("Der ursprüngliche Charakter wurde vollständig wiederhergestellt.");
+      // Der komplette Nachrichtenbestand wird geleert – einschließlich ggf. eingebetteter Medien.
+      chats[session.id] = [];
+      saveChats();
+
+      const restored = { ...original, starter: true, owner_id: null, is_public: true };
+      const restoredId = String(restored.local_id || restored.id);
+      characters = characters.filter(item => String(item.local_id || item.id || "") !== restoredId);
+      characters.push({ ...restored });
+      saveCharacters();
+
+      session.characterId = restoredId;
+      session.originalCharacterId = restoredId;
+      session.characterName = restored.name;
+      session.title = restored.name;
+      session.updatedAt = new Date().toISOString();
+      activeCharacter = { ...restored };
+
+      if (session.cloudId && noirUser && supabaseClient) {
+        const { error } = await supabaseClient.from("chats")
+          .update({ character_id: restoredId, title: restored.name, updated_at: session.updatedAt })
+          .eq("id", session.cloudId).eq("user_id", noirUser.id);
+        if (error) throw error;
+      }
+
+      saveSessions();
+      $("chatAvatar").innerHTML = getCharacterAvatar(activeCharacter);
+      $("chatName").textContent = restored.name;
+      $("messageInput").value = "";
+      renderMessages();
+      renderChatList();
+      $("restoreCharacterConfirmDialog")?.close();
+      toast("Ursprünglicher Charakter wiederhergestellt. Der Chatverlauf wurde gelöscht.");
+    } catch (error) {
+      console.error("NOIR: Charakter-Reset fehlgeschlagen:", error);
+      toast("Zurücksetzen fehlgeschlagen. Bitte versuche es erneut.");
+    } finally {
+      if (button) { button.disabled = false; button.textContent = "Zurücksetzen"; }
+    }
   });
 
   $("archiveSearchBtn")?.addEventListener("click", () => {
