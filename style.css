@@ -2212,15 +2212,15 @@ body.privacy-required { overflow: hidden; }
 
 /* NOIR Chat: KI-Hinweis und einklappbare Charakterbeschreibung */
 #chatView .chat-ai-disclosure {
-  position: sticky;
-  top: 0;
-  z-index: 5;
+  position: relative;
+  z-index: 2;
+  flex: 0 0 auto;
   align-self: stretch;
   width: 100%;
-  margin: -18px -13px 2px;
+  margin: 0;
   padding: 9px 13px;
   border-bottom: 1px solid rgba(181,138,255,.22);
-  background: rgba(20,19,26,.96);
+  background: rgba(20,19,26,.98);
   color: #c9bddb;
   font-size: 11px;
   line-height: 1.45;
