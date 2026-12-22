@@ -2280,3 +2280,109 @@ body.privacy-required { overflow: hidden; }
   min-height: 0 !important;
   overflow-y: auto !important;
 }
+
+
+/* NOIR Chat-Postfach – schlichte Nachrichtenliste wie in der Referenz */
+#chatsView.chat-hub-view {
+  min-height: calc(100dvh - 82px);
+  padding: 0 4.2% 28px !important;
+  background:
+    radial-gradient(ellipse at 10% 0%, rgba(116,57,139,.13), transparent 48%),
+    linear-gradient(180deg,#100912 0%,#0b080f 72%);
+}
+#chatsView .chat-section-tabs {
+  display:flex;
+  align-items:stretch;
+  gap:clamp(24px,6vw,48px);
+  min-height:70px !important;
+  margin:0 -4.6vw 10px !important;
+  padding:0 4.6vw !important;
+  border-bottom:1px solid rgba(201,164,255,.12);
+  background:rgba(15,10,19,.72);
+}
+#chatsView .chat-section-tab {
+  min-height:70px !important;
+  color:#9d91a5;
+  font-size:clamp(17px,4.2vw,22px);
+  font-weight:500;
+}
+#chatsView .chat-section-tab.active { color:#f7efff; }
+#chatsView .chat-section-tab.active::after {
+  height:3px;
+  background:linear-gradient(90deg,#9c64d8,#d4adff);
+  box-shadow:0 0 12px rgba(181,138,255,.45);
+}
+#chatsView .chat-tab-bell { display:none; }
+#chatsView .chat-list {
+  gap:0 !important;
+  margin-top:0 !important;
+}
+#chatsView .chat-list-item {
+  min-height:108px;
+  border:0 !important;
+  border-bottom:1px solid rgba(199,166,218,.055) !important;
+  border-radius:0 !important;
+  background:transparent !important;
+  box-shadow:none !important;
+}
+#chatsView .chat-list-content {
+  min-height:108px;
+  background:transparent !important;
+}
+#chatsView .chat-list-open {
+  min-height:108px;
+  gap:16px;
+  padding:12px 2px !important;
+}
+#chatsView .chat-list-avatar {
+  width:78px !important;
+  height:78px !important;
+  border:1.5px solid rgba(191,145,239,.5) !important;
+  box-shadow:0 0 14px rgba(145,87,196,.16) !important;
+  background-color:#21162a;
+}
+#chatsView .chat-list-details { gap:6px; }
+#chatsView .chat-list-details strong {
+  color:#f8f2fb;
+  font-size:clamp(16px,4.4vw,21px) !important;
+  font-weight:500 !important;
+  line-height:1.25;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+#chatsView .chat-list-details small {
+  color:#9b8e9f;
+  font-size:clamp(13px,3.5vw,16px) !important;
+  line-height:1.35;
+}
+#chatsView .chat-list-meta {
+  min-width:44px;
+  gap:9px;
+  color:#887b8d;
+  font-size:13px;
+}
+#chatsView .chat-unread-dot {
+  width:8px;
+  height:8px;
+  background:#c18aff;
+  box-shadow:0 0 9px rgba(193,138,255,.45);
+}
+#chatsView .chat-list-item.swiped .chat-list-content {
+  transform:translateX(-164px);
+}
+@media(max-width:480px) {
+  #chatsView.chat-hub-view { padding:0 4.2% 24px !important; }
+  #chatsView .chat-section-tabs {
+    min-height:66px !important;
+    margin:0 -4.6vw 7px !important;
+    padding:0 4.6vw !important;
+    gap:25px;
+  }
+  #chatsView .chat-section-tab { min-height:66px !important; }
+  #chatsView .chat-list-item,
+  #chatsView .chat-list-content,
+  #chatsView .chat-list-open { min-height:102px; }
+  #chatsView .chat-list-open { gap:13px; padding-inline:0 !important; }
+  #chatsView .chat-list-avatar { width:68px !important; height:68px !important; }
+}
