@@ -62,7 +62,7 @@
       }, 12000);
     })();
   </script>
-  <link rel="stylesheet" href="./style.css?v=20261223-71">
+  <link rel="stylesheet" href="./style.css?v=20261223-72">
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <script src="./app.js?v=20261223-106" defer></script>
@@ -199,9 +199,28 @@
 
 
         <section class="noir-wallet-card" aria-label="NOIR Coin-Guthaben">
-          <div><p class="eyebrow">NOIR WALLET</p><h2 id="noirWalletBalance">— ✦</h2><p>Dein Coin-Guthaben</p></div>
-          <div class="noir-wallet-note">100 Start-Coins für neue Konten · KI-Antworten kosten je nach freigeschaltetem Modell Coins.</div>
-          <div class="noir-shop-preview"><strong>NOIR Shop</strong><span>Coin-Pakete und digitale Extras kommen als nächster Ausbau.</span></div>
+          <div class="noir-wallet-heading"><span class="eyebrow">MEIN GUTHABEN</span><span class="noir-wallet-mark">✦ NOIR</span></div>
+          <div class="noir-wallet-tiles">
+            <div class="noir-wallet-tile noir-wallet-primary">
+              <span class="noir-wallet-icon">✧</span>
+              <span class="noir-wallet-label">NOIR Coins</span>
+              <strong id="noirWalletBalance">— ✦</strong>
+              <small>Dein verfügbares Guthaben</small>
+            </div>
+            <div class="noir-wallet-tile">
+              <span class="noir-wallet-icon">☾</span>
+              <span class="noir-wallet-label">KI-Antworten</span>
+              <strong>ab 2 ✦</strong>
+              <small>Je nach gewähltem Modell</small>
+            </div>
+            <div class="noir-wallet-tile noir-wallet-shop">
+              <span class="noir-wallet-icon">＋</span>
+              <span class="noir-wallet-label">NOIR Shop</span>
+              <strong>Bald verfügbar</strong>
+              <small>Coin-Pakete und Extras</small>
+            </div>
+          </div>
+          <p class="noir-wallet-note">Jedes neue Konto startet mit 100 Coins. Coins werden nur bei einer erfolgreichen KI-Antwort abgezogen.</p>
           <div class="noir-coin-history"><strong>Letzte Coin-Bewegungen</strong><div id="noirCoinHistory">Noch keine Coin-Bewegungen.</div></div>
         </section>
 
