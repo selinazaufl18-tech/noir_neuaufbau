@@ -2088,3 +2088,23 @@ body:has(#chatsView.active) .topbar { display:none !important; }
 .settings-signout-btn[hidden] {
   display: none !important;
 }
+
+
+/* Verbindliche Anmeldesperre: App-Inhalt bleibt bis zum Login gesperrt. */
+body.auth-required { overflow: hidden !important; }
+#app.auth-locked > .topbar,
+#app.auth-locked > main,
+#app.auth-locked > .bottom-nav {
+  visibility: hidden !important;
+  pointer-events: none !important;
+  user-select: none !important;
+}
+#authDialog[open] {
+  z-index: 2147483000;
+  pointer-events: auto;
+}
+#authDialog[open]::backdrop {
+  background: rgba(3, 2, 8, .96);
+  backdrop-filter: blur(14px);
+}
+#authDialog[open] #closeAuthBtn[hidden] { display: none !important; }
