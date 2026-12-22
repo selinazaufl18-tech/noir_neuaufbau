@@ -1989,6 +1989,9 @@ async function afterLogin() {
   renderProfile();
   subscribeToNotificationUpdates();
   renderChatNotifications();
+  // Beobachter aktivieren, damit auch später geöffnete Seiten, Dialoge,
+  // neue Charakterkarten und dynamisch geladene Chat-Inhalte übersetzt werden.
+  startTranslationObserver();
   translateInterface(document.body);
   flushDeepLTranslationQueue();
 }
@@ -3737,6 +3740,9 @@ VERBINDLICHE ANTWORTSPRACHE:
 - Antworte immer auf ${responseLanguage}.
 - Verwende diese Sprache für jede Chat-Antwort, unabhängig davon, in welcher Sprache der User seine Nachricht schreibt.
 - Wechsle die Antwortsprache nur, wenn der User ausdrücklich darum bittet.
+- Alle Charakterdaten (Persönlichkeit, Hintergrund, Begrüßung, Szenario, Erinnerungen), Persona-Daten und bisherige Nachrichten können in einer anderen Sprache gespeichert sein. Verstehe diese Inhalte vollständig und übertrage ihre Bedeutung intern in die festgelegte Antwortsprache, bevor du antwortest.
+- Schreibe jede sichtbare Antwort vollständig und ausschließlich in die festgelegte Antwortsprache. Keine deutschen Satzteile oder Erzählertexte einmischen, wenn eine andere Sprache gewählt wurde.
+- Behalte Charaktereigenschaften, Handlung, Emotionen, Namen und Kontinuität unverändert bei; übersetze nur die Sprache, nicht Identität oder Inhalt.
 - Übersetze keine Eigennamen oder festgelegten Charakterbegriffe unnötig.
 
 CHARAKTER:
