@@ -2262,17 +2262,18 @@ body.privacy-required { overflow: hidden; }
 }
 
 
-/* FIX: Der KI-Hinweis bleibt im Chat dauerhaft oben sichtbar. */
+/* KI-Hinweis als normale erste Chatzeile: scrollt mit den Nachrichten. */
 #chatView > .chat-ai-disclosure {
-  position: sticky !important;
-  top: 0 !important;
-  z-index: 50 !important;
+  position: static !important;
+  z-index: auto !important;
   flex: 0 0 auto !important;
   display: block !important;
-  width: 100% !important;
+  width: auto !important;
   align-self: stretch !important;
-  margin: 0 !important;
-  background: #14131a !important;
+  margin: 12px 13px 0 !important;
+  border: 1px solid rgba(181,138,255,.22) !important;
+  border-radius: 12px !important;
+  background: rgba(20,19,26,.75) !important;
 }
 #chatView > .chat-messages {
   flex: 1 1 0% !important;
