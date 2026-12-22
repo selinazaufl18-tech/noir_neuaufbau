@@ -2053,6 +2053,7 @@ async function afterLogin() {
 
   await refreshNoirAdminStatus();
   await refreshNoirWallet();
+  await refreshNoirModelInfo();
   await renderAdminPanel();
   await loadDefaultCharactersFromCloud();
   await loadCloudCharacters();
@@ -2769,6 +2770,7 @@ async function renderAdminReports(panel) {
 /* ---------- NOIR COINS & WALLET ---------- */
 let noirWalletBalance = null;
 let noirCurrentModelName = "NOIR Standard";
+let noirCurrentModelCostText = "2 Coins je Antwort";
 
 function updateNoirWalletUI() {
   const value = noirWalletBalance === null ? "—" : String(noirWalletBalance);
@@ -2777,7 +2779,7 @@ function updateNoirWalletUI() {
   if (profileBalance) profileBalance.textContent = value + " ✦";
   if (chatBalance) chatBalance.textContent = value + " ✦";
   const modelInfo = $("chatModelInfo");
-  if (modelInfo) modelInfo.textContent = noirCurrentModelName + " · Coin-Kosten je Antwort";
+  if (modelInfo) modelInfo.textContent = noirCurrentModelName + " · " + noirCurrentModelCostText;
 }
 
 async function refreshNoirWallet() {
@@ -2796,8 +2798,50 @@ async function refreshNoirWallet() {
     return null;
   }
   noirWalletBalance = Number(data?.balance ?? 0);
+  const history = await supabaseClient
+    .from("noir_coin_transactions")
+    .select("transaction_type, amount, description, created_at")
+    .eq("user_id", noirUser.id)
+    .order("created_at", { ascending: false })
+    .limit(6);
+  const historyBox = $("noirCoinHistory");
+  if (historyBox) {
+    historyBox.replaceChildren();
+    if (history.error) {
+      historyBox.textContent = "Transaktionsverlauf momentan nicht verfügbar.";
+    } else if (!history.data?.length) {
+      historyBox.textContent = "Noch keine Coin-Bewegungen.";
+    } else {
+      history.data.forEach(item => {
+        const line = document.createElement("div");
+        line.className = "noir-coin-history-row";
+        const label = document.createElement("span");
+        label.textContent = item.description || (item.transaction_type === "starter_bonus" ? "Startguthaben" : "Coin-Bewegung");
+        const amount = document.createElement("strong");
+        amount.textContent = (Number(item.amount) > 0 ? "+" : "") + String(item.amount) + " ✦";
+        line.append(label, amount);
+        historyBox.appendChild(line);
+      });
+    }
+  }
   updateNoirWalletUI();
   return noirWalletBalance;
+}
+
+async function refreshNoirModelInfo() {
+  if (!noirUser || !supabaseClient) return;
+  const { data, error } = await supabaseClient
+    .from("noir_ai_models")
+    .select("display_name,min_cost,max_cost")
+    .eq("is_active", true)
+    .eq("is_default", true)
+    .maybeSingle();
+  if (error || !data) return;
+  noirCurrentModelName = data.display_name || "NOIR KI";
+  noirCurrentModelCostText = Number(data.min_cost) === Number(data.max_cost)
+    ? Number(data.min_cost) + " Coins je Antwort"
+    : Number(data.min_cost) + "–" + Number(data.max_cost) + " Coins je Antwort";
+  updateNoirWalletUI();
 }
 
 async function renderAdminModels(panel) {
@@ -2844,7 +2888,7 @@ async function renderAdminModels(panel) {
     const costRow = document.createElement("div");
     costRow.className = "noir-model-cost-row";
     const min = document.createElement("input");
-    min.type = "number"; min.min = "0"; min.max = "100"; min.value = String(model.min_cost);
+    min.type = "number"; min.min = "2"; min.max = "100"; min.value = String(model.min_cost);
     min.setAttribute("aria-label", "Mindestkosten in Coins");
     const max = document.createElement("input");
     max.type = "number"; max.min = "0"; max.max = "100"; max.value = String(model.max_cost);
@@ -2868,7 +2912,7 @@ async function renderAdminModels(panel) {
     save.type="button"; save.className="primary-btn"; save.textContent="Speichern";
     save.addEventListener("click", async () => {
       const minCost = Number(min.value), maxCost = Number(max.value);
-      if (!name.value.trim() || !providerModel.value.trim() || !Number.isInteger(minCost) || !Number.isInteger(maxCost) || minCost < 0 || maxCost < minCost || maxCost > 100) {
+      if (!name.value.trim() || !providerModel.value.trim() || !Number.isInteger(minCost) || !Number.isInteger(maxCost) || minCost < 2 || maxCost < minCost || maxCost > 100) {
         toast("Bitte prüfe Modellname, Groq-Modellkennung und Coin-Preise.");
         return;
       }
@@ -2902,12 +2946,12 @@ async function renderAdminModels(panel) {
   const addName = document.createElement("input"); addName.placeholder="Anzeigename, z. B. NOIR Pro"; addName.maxLength=60;
   const addSlug = document.createElement("input"); addSlug.placeholder="Eindeutige Kennung, z. B. noir-pro"; addSlug.maxLength=60;
   const addProvider = document.createElement("input"); addProvider.placeholder="Groq-Modellkennung, z. B. llama-…";
-  const addMin = document.createElement("input"); addMin.type="number"; addMin.min="0"; addMin.max="100"; addMin.value="2"; addMin.placeholder="Mindestkosten";
+  const addMin = document.createElement("input"); addMin.type="number"; addMin.min="2"; addMin.max="100"; addMin.value="2"; addMin.placeholder="Mindestkosten";
   const addMax = document.createElement("input"); addMax.type="number"; addMax.min="0"; addMax.max="100"; addMax.value="2"; addMax.placeholder="Maximalkosten";
   const addButton = document.createElement("button"); addButton.type="button"; addButton.className="secondary-btn"; addButton.textContent="Modell anlegen";
   addButton.addEventListener("click", async () => {
     const slugValue=addSlug.value.trim().toLowerCase(), minValue=Number(addMin.value), maxValue=Number(addMax.value);
-    if (!/^[a-z0-9-]{2,60}$/.test(slugValue) || !addName.value.trim() || !addProvider.value.trim() || minValue<0 || maxValue<minValue || maxValue>100) {
+    if (!/^[a-z0-9-]{2,60}$/.test(slugValue) || !addName.value.trim() || !addProvider.value.trim() || minValue<2 || maxValue<minValue || maxValue>100) {
       toast("Bitte fülle alle Modellfelder korrekt aus."); return;
     }
     addButton.disabled=true;
@@ -4234,7 +4278,13 @@ async function noirAI(messages, temperature = 0.85) {
 
   if (Number.isFinite(Number(data.coin_balance))) noirWalletBalance = Number(data.coin_balance);
   if (data.model) noirCurrentModelName = String(data.model);
+  if (Number.isFinite(Number(data.min_cost)) && Number.isFinite(Number(data.max_cost))) {
+    noirCurrentModelCostText = Number(data.min_cost) === Number(data.max_cost)
+      ? Number(data.min_cost) + " Coins je Antwort"
+      : Number(data.min_cost) + "–" + Number(data.max_cost) + " Coins je Antwort";
+  }
   updateNoirWalletUI();
+  refreshNoirWallet();
   return data.answer.trim();
 }
 
