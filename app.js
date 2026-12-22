@@ -4241,6 +4241,12 @@ function renderMessages() {
   });
 
   container.scrollTop = container.scrollHeight;
+
+  // Chat-Hinweis und dynamische UI-Texte nach jedem Rendern übersetzen.
+  // Der eigentliche Nachrichteninhalt bleibt bewusst in Originalsprache.
+  if (getActiveTranslationLanguage() !== "de") {
+    setTimeout(() => translateInterface($("chatView") || document.body), 100);
+  }
 }
 
 function addMessage(role, content) {
