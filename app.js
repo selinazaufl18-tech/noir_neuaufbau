@@ -3385,50 +3385,71 @@ function renderChatSettings() {
   $("restoreOriginalCharacterBtn")?.addEventListener("click", async () => {
     const session = chatSessions.find(item => String(item.id) === String(activeChatId));
     if (!session) {
-      toast("Der aktuelle Chat konnte nicht gefunden werden.");
+      toast("Der aktuelle Chat konnte nicht gefunden werden. Bitte öffne den Chat erneut.");
       return;
     }
 
-    // Immer zuerst die unveränderte Starter-Vorlage verwenden.
-    // getCharacterById() sucht zuerst in den gespeicherten Charakteren und
-    // würde sonst erneut die möglicherweise bearbeitete Version zurückgeben.
-    const originalId = String(session.originalCharacterId || session.characterId || "");
-    const matchesId = (item) =>
+    // Die Starter-Vorlage ist die maßgebliche Originalversion. Nicht die
+    // lokale Charakterkopie verwenden, denn genau diese kann verändert sein.
+    const currentId = String(activeCharacter?.local_id || activeCharacter?.id || session.characterId || "");
+    const originalId = String(session.originalCharacterId || currentId);
+    const original = defaultCharacters.find(item =>
       String(item.id || "") === originalId ||
-      String(item.local_id || "") === originalId ||
-      String(item.cloudId || "") === originalId;
+      String(item.local_id || "") === originalId
+    ) || defaultCharacters.find(item =>
+      String(item.id || "") === currentId ||
+      String(item.local_id || "") === currentId
+    );
 
-    const original = defaultCharacters.find(matchesId);
     if (!original) {
-      toast("Für diesen selbst erstellten Charakter gibt es keine ursprüngliche Vorlage zum Wiederherstellen.");
+      toast("Dieser Charakter besitzt keine Starter-Vorlage und kann deshalb nicht automatisch zurückgesetzt werden.");
       return;
     }
 
-    activeCharacter = { ...original };
-    session.characterId = String(original.local_id || original.id);
-    session.originalCharacterId = String(original.local_id || original.id);
-    session.characterName = original.name;
-    session.title = original.name;
+    const restored = { ...original, starter: true, owner_id: null, is_public: true };
+    const restoredId = String(restored.local_id || restored.id);
+
+    // Alle lokalen Kopien derselben Starter-ID ersetzen, damit ein späteres
+    // Öffnen des Chats nicht wieder die alte/geänderte Kopie lädt.
+    characters = characters.filter(item =>
+      String(item.local_id || item.id || "") !== restoredId
+    );
+    characters.push({ ...restored });
+    saveCharacters();
+
+    session.characterId = restoredId;
+    session.originalCharacterId = restoredId;
+    session.characterName = restored.name;
+    session.title = restored.name;
+    session.updatedAt = new Date().toISOString();
+    activeCharacter = { ...restored };
 
     saveSessions();
+    $("chatAvatar").innerHTML = getCharacterAvatar(activeCharacter);
+    $("chatName").textContent = restored.name;
     renderMessages();
 
     if (session.cloudId && noirUser && supabaseClient) {
       try {
         const { error } = await supabaseClient
           .from("chats")
-          .update({ character_id: session.characterId, title: original.name, updated_at: new Date().toISOString() })
+          .update({
+            character_id: restoredId,
+            title: restored.name,
+            updated_at: session.updatedAt
+          })
           .eq("id", session.cloudId)
           .eq("user_id", noirUser.id);
         if (error) throw error;
       } catch (error) {
-        console.error("NOIR: Charakter-Reset konnte nicht in der Cloud gespeichert werden:", error);
-        toast("Charakter lokal zurückgesetzt. Cloud-Synchronisierung fehlgeschlagen.");
+        console.error("NOIR: Cloud-Synchronisierung des Charakter-Resets fehlgeschlagen:", error);
+        toast("Charakter lokal zurückgesetzt. Die Cloud-Synchronisierung ist fehlgeschlagen.");
         return;
       }
     }
 
-    toast("Ursprünglicher Charakter wurde wiederhergestellt.");
+    renderChatList();
+    toast("Der ursprüngliche Charakter wurde vollständig wiederhergestellt.");
   });
 
   $("archiveSearchBtn")?.addEventListener("click", () => {
@@ -4919,10 +4940,12 @@ function bindNavigation() {
     }
   });
 
-  $("settingsBtn")?.addEventListener("click", () => {
+  const openGlobalSettings = () => {
     renderGlobalSettings();
     $("settingsDialog")?.showModal();
-  });
+  };
+  $("settingsBtn")?.addEventListener("click", openGlobalSettings);
+  $("profileSettingsBtn")?.addEventListener("click", openGlobalSettings);
 
   // Chat-Einstellungen zentral und delegiert öffnen, damit der Button auch
   // nach View-Wechseln bzw. erneut gerenderten Chat-Headern zuverlässig reagiert.
