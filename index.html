@@ -21,10 +21,37 @@
   <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png">
 
   <link rel="manifest" href="./manifest.json">
+  <script>
+    // Unabhängige Start-Absicherung, auch wenn app.js nicht geladen wird.
+    (function () {
+      function showStartupFallback(message) {
+        if (window.__NOIR_APP_READY || document.getElementById("noirStartupFallback")) return;
+        const panel = document.createElement("main");
+        panel.id = "noirStartupFallback";
+        panel.style.cssText = "position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:16px;padding:26px;background:#09070f;color:#f7f2ff;font:15px/1.6 system-ui;text-align:center";
+        const title = document.createElement("h1"); title.textContent = "NOIR AI startet nicht richtig";
+        title.style.cssText = "margin:0;color:#d6bdff;font-size:25px";
+        const detail = document.createElement("p"); detail.style.cssText = "max-width:680px;overflow-wrap:anywhere;color:#c9bdd8";
+        detail.textContent = message || "Die App hat den Start nicht innerhalb von 12 Sekunden abgeschlossen.";
+        const help = document.createElement("p"); help.textContent = "Bitte sende einen Screenshot dieser Anzeige. Du brauchst keine Entwicklertools.";
+        const reload = document.createElement("button"); reload.textContent = "NOIR neu laden";
+        reload.style.cssText = "padding:13px 22px;border:0;border-radius:12px;background:#b58aff;color:#170f22;font-weight:700";
+        reload.addEventListener("click", function () { location.reload(); });
+        panel.append(title, detail, help, reload); document.body.appendChild(panel);
+      }
+      window.addEventListener("error", function (event) {
+        if (event.target && event.target !== window && event.target.tagName === "SCRIPT") showStartupFallback("Eine Datei konnte nicht geladen werden: " + (event.target.src || "unbekannte Skriptdatei"));
+      }, true);
+      window.addEventListener("unhandledrejection", function (event) {
+        showStartupFallback("Startfehler: " + String(event.reason && (event.reason.message || event.reason) || "Unbekannter Fehler"));
+      });
+      window.setTimeout(function () { if (!window.__NOIR_APP_READY) showStartupFallback(); }, 12000);
+    })();
+  </script>
   <link rel="stylesheet" href="./style.css?v=20261222-68">
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="./app.js?v=20261222-72" defer></script>
+  <script src="./app.js?v=20261222-73" defer></script>
 </head>
 
 <body class="auth-required">
