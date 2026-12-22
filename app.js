@@ -2243,18 +2243,27 @@ async function initializeAuth() {
     authListenerInitialized = true;
 
     supabaseClient.auth.onAuthStateChange(
-      async (event, session) => {
+      (event, session) => {
         noirUser = session?.user || null;
         updateAuthUI();
 
         if (noirUser) {
+          // Login-Dialog sofort schließen; keine Supabase-Abfragen
+          // innerhalb des Auth-Callbacks ausführen.
           releaseMandatoryAuthGate();
         } else {
           showMandatoryAuthGate();
         }
 
         if (event === "SIGNED_IN" && noirUser) {
-          await afterLogin();
+          // Supabase-Auth-Callbacks dürfen nicht auf weitere Supabase-
+          // Aufrufe warten, sonst kann der internen Auth-Lock hängen bleiben.
+          setTimeout(() => {
+            afterLogin().catch(error => {
+              console.error("NOIR Anmeldung – Nachbereitung:", error);
+              toast("Du bist angemeldet. Einige Inhalte konnten nicht geladen werden.");
+            });
+          }, 0);
         }
 
         if (event === "SIGNED_OUT") {
