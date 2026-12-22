@@ -3758,7 +3758,21 @@ async function renderChatNotifications() {
   }
 
   const readKey = "noir_read_notifications_" + noirUser.id;
-  const readIds = new Set(loadJSON(readKey, []));
+  // Beim ersten Aufruf gelten bereits vorhandene Nachrichten als Bestand.
+  // Der rote Punkt soll erst bei danach neu eingehenden Nachrichten erscheinen.
+  let storedReadIds = localStorage.getItem(readKey);
+  if (storedReadIds === null) {
+    const initialReadIds = (messages || []).map(message => String(message.id));
+    saveJSON(readKey, initialReadIds);
+    storedReadIds = JSON.stringify(initialReadIds);
+  }
+  let readIdList = [];
+  try {
+    readIdList = JSON.parse(storedReadIds) || [];
+  } catch (_) {
+    readIdList = [];
+  }
+  const readIds = new Set(readIdList.map(String));
   const unread = (messages || []).filter(message => !readIds.has(String(message.id)));
 
   if (count) {
