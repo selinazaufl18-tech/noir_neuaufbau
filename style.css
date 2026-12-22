@@ -2386,3 +2386,20 @@ body.privacy-required { overflow: hidden; }
   #chatsView .chat-list-open { gap:13px; padding-inline:0 !important; }
   #chatsView .chat-list-avatar { width:68px !important; height:68px !important; }
 }
+
+
+/* Chat-Aktionen erst nach einem Wisch nach links anzeigen. */
+#chatsView .chat-list-actions {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+#chatsView .chat-list-item.swiped .chat-list-actions {
+  visibility: visible !important;
+  pointer-events: auto !important;
+}
+#chatsView .chat-list-content {
+  background: linear-gradient(110deg,rgba(23,20,33,.99),rgba(13,12,20,.99)) !important;
+}
+#chatsView .chat-list-item.swiped .chat-list-content {
+  transform: translateX(-164px) !important;
+}
