@@ -1979,3 +1979,33 @@ body:has(#chatsView.active) .topbar { display:none !important; }
 @media (max-width: 420px) {
   .profile-image-edit-grid { grid-template-columns: 1fr; }
 }
+
+/* Sichtbare, eindeutige Bildauswahl im Profil-Editor */
+.profile-image-edit { min-width:0; }
+.profile-image-choose {
+  width:100%;
+  min-height:42px;
+  padding:10px 12px;
+  border:1px solid var(--purple);
+  border-radius:11px;
+  background:linear-gradient(120deg,#56327b,#352047);
+  color:#fff;
+  font-size:12px;
+  font-weight:700;
+}
+.profile-image-edit input[type="file"][hidden] { display:none !important; }
+.profile-image-edit small { overflow-wrap:anywhere; text-align:center; }
+.profile-image-preview img { width:100%; height:100%; object-fit:cover; }
+.feed-top-actions { margin-left:auto; justify-content:flex-end; align-items:center; gap:12px; }
+.feed-top-actions button {
+  width:40px;
+  height:40px;
+  display:grid;
+  place-items:center;
+  border:1px solid rgba(255,255,255,.16);
+  border-radius:50%;
+  background:rgba(15,10,22,.55);
+  color:#fff;
+  font-size:22px;
+  backdrop-filter:blur(10px);
+}
