@@ -2134,3 +2134,49 @@ body.auth-required { overflow: hidden !important; }
 #authDialog #closeAuthBtn{position:absolute;top:12px;right:12px;width:32px;height:32px;min-height:32px;padding:0;color:#c7b5dc;background:rgba(255,255,255,.04);border:1px solid rgba(181,138,255,.16);border-radius:50%;font-size:19px}
 #authDialog #signOutBtn[hidden]{display:none!important}
 @media(max-width:420px){#authDialog #authForm{padding:34px 22px 24px}}
+
+
+/* =========================================
+   NOIR PRIVACY GATE
+   ========================================= */
+body.privacy-required { overflow: hidden; }
+#app.privacy-locked { pointer-events: none; user-select: none; filter: blur(2px); }
+.privacy-dialog {
+  width: min(94vw, 560px);
+  max-width: 560px;
+  max-height: min(90dvh, 850px);
+  padding: 0;
+  overflow: auto;
+  border: 1px solid rgba(181,138,255,.38);
+  border-radius: 24px;
+  background: linear-gradient(160deg,#1d1728,#0d0a13 72%);
+  color: #f7f2ff;
+  box-shadow: 0 25px 90px rgba(0,0,0,.7), 0 0 55px rgba(128,82,189,.16);
+}
+.privacy-dialog::backdrop { background: rgba(3,2,7,.88); backdrop-filter: blur(9px); }
+.privacy-dialog-content { padding: clamp(22px,5vw,34px); }
+.privacy-brand-mark { color: #f7f2ff; font-size: 30px; font-weight: 900; letter-spacing: 3px; }
+.privacy-brand-mark span { color: #b58aff; }
+.privacy-dialog-content h2 { margin: 8px 0 12px; font-size: clamp(26px,5vw,34px); }
+.privacy-dialog-content > p:not(.eyebrow) { color: #c5b9d5; line-height: 1.65; }
+.privacy-summary { margin: 18px 0; padding: 16px; border: 1px solid rgba(181,138,255,.2); border-radius: 15px; background: rgba(181,138,255,.07); }
+.privacy-summary h3 { margin: 0 0 10px; color: #d6bdff; }
+.privacy-summary ul { margin: 0; padding-left: 20px; color: #c5b9d5; }
+.privacy-summary li { margin: 7px 0; line-height: 1.5; }
+.privacy-policy-link { display: inline-block; margin: 2px 0 18px; color: #d6bdff; font-weight: 700; }
+.privacy-acknowledgement { display: flex; align-items: flex-start; gap: 11px; padding: 14px; border: 1px solid rgba(181,138,255,.35); border-radius: 13px; background: rgba(181,138,255,.08); line-height: 1.5; }
+.privacy-acknowledgement input { flex: 0 0 auto; width: 19px; height: 19px; margin-top: 2px; accent-color: #a875ef; }
+.privacy-status,.privacy-legal-note { display: block; color: #a69bb7; font-size: 12px; line-height: 1.5; }
+.privacy-dialog-content > button { width: 100%; margin-top: 12px; }
+.privacy-dialog-content > button:disabled { opacity: .45; cursor: not-allowed; }
+.privacy-signout-btn { border: 0; background: transparent; color: #c9b9dd; text-decoration: underline; }
+.privacy-legal-note { margin-top: 16px; }
+.privacy-settings-section { margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--border); }
+.privacy-settings-section h3 { margin: 0 0 7px; color: var(--purple-light); }
+.privacy-settings-section p { color: var(--muted); font-size: 13px; }
+.privacy-settings-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.privacy-settings-actions a { color: var(--purple-light); font-weight: 700; }
+@media (max-width: 480px) {
+  .privacy-dialog { width: calc(100vw - 20px); max-height: 92dvh; border-radius: 19px; }
+  .privacy-settings-actions { align-items: stretch; flex-direction: column; }
+}
