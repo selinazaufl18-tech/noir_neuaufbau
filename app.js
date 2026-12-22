@@ -3047,6 +3047,23 @@ function applyDeepLTranslation(node, original, lang, translated) {
  translationLastOutput.set(node,output);
  translationLastLanguage.set(node,lang);
 }
+function applyDeepLAttributeTranslation(element, attribute, original, lang, translated) {
+ if(!element?.isConnected || getActiveTranslationLanguage()!==lang) return;
+ const originals=translationOriginalAttributes.get(element)||{};
+ const outputs=translationLastAttributes.get(element)||{};
+ if(originals[attribute]!==original) return;
+ const current=element.getAttribute(attribute)||"";
+ if(current!==original && current!==outputs[attribute]) return;
+ const output=translated;
+ element.setAttribute(attribute,output);
+ outputs[attribute]=output;
+ translationLastAttributes.set(element,outputs);
+}
+function scheduleDeepLQueue() {
+ if(!deepLTranslationTimer && !deepLTranslationBusy) {
+  deepLTranslationTimer=setTimeout(flushDeepLTranslationQueue,180);
+ }
+}
 function queueDeepLTranslation(node, original, lang) {
  if(!noirUser || !supabaseClient || !node || !original.trim()) return;
  const key=deepLCacheKey(original,lang);
@@ -3057,21 +3074,36 @@ function queueDeepLTranslation(node, original, lang) {
  }
  let item=deepLTranslationQueue.get(key);
  if(!item) {
-  item={text:original,lang,nodes:new Set()};
+  item={text:original,lang,nodes:new Set(),attributes:new Set(),retries:0};
   deepLTranslationQueue.set(key,item);
  }
  item.nodes.add(node);
- if(!deepLTranslationTimer && !deepLTranslationBusy) {
-  deepLTranslationTimer=setTimeout(flushDeepLTranslationQueue,180);
+ scheduleDeepLQueue();
+}
+function queueDeepLAttributeTranslation(element, attribute, original, lang) {
+ if(!noirUser || !supabaseClient || !element || !original.trim()) return;
+ const key=deepLCacheKey(original,lang);
+ const cached=deepLTranslationCache[key];
+ if(typeof cached==="string") {
+  applyDeepLAttributeTranslation(element,attribute,original,lang,cached);
+  return;
  }
+ let item=deepLTranslationQueue.get(key);
+ if(!item) {
+  item={text:original,lang,nodes:new Set(),attributes:new Set(),retries:0};
+  deepLTranslationQueue.set(key,item);
+ }
+ item.attributes.add({element,attribute});
+ scheduleDeepLQueue();
 }
 async function flushDeepLTranslationQueue() {
  if(deepLTranslationBusy || !noirUser || !supabaseClient || !deepLTranslationQueue.size) return;
  deepLTranslationTimer=null;
  deepLTranslationBusy=true;
+ let items=[];
  try {
   const language=getActiveTranslationLanguage();
-  const items=Array.from(deepLTranslationQueue.entries())
+  items=Array.from(deepLTranslationQueue.entries())
    .filter(([,item])=>item.lang===language)
    .slice(0,30);
   if(!items.length) return;
@@ -3089,6 +3121,7 @@ async function flushDeepLTranslationQueue() {
    if(!translated) return;
    deepLTranslationCache[key]=translated;
    item.nodes.forEach(node=>applyDeepLTranslation(node,item.text,item.lang,translated));
+   item.attributes.forEach(target=>applyDeepLAttributeTranslation(target.element,target.attribute,item.text,item.lang,translated));
   });
   const cacheEntries=Object.entries(deepLTranslationCache);
   if(cacheEntries.length>700) {
@@ -3097,12 +3130,16 @@ async function flushDeepLTranslationQueue() {
   saveJSON(DEEPL_TRANSLATION_CACHE_KEY,deepLTranslationCache);
  } catch(error) {
   console.warn("NOIR DeepL UI-Übersetzung vorübergehend nicht verfügbar:",error);
+  items.forEach(([key,item])=>{
+   item.retries=(item.retries||0)+1;
+   if(item.retries<=2 && !deepLTranslationQueue.has(key)) deepLTranslationQueue.set(key,item);
+  });
  } finally {
   deepLTranslationBusy=false;
   if(deepLTranslationQueue.size && noirUser) {
-   deepLTranslationTimer=setTimeout(flushDeepLTranslationQueue,220);
+   deepLTranslationTimer=setTimeout(flushDeepLTranslationQueue,800);
   }
- }
+ } 
 }
 const TRANSLATION_SKIP_SELECTOR = [
  "[contenteditable='true']","input[type='text']","input[type='email']",
@@ -3185,6 +3222,9 @@ function translateElementAttributes(element){
   const output=translated===undefined?original:translated;
   if(current!==output) element.setAttribute(attribute,output);
   outputs[attribute]=output;
+  if(lang!=="de" && translated===undefined) {
+   queueDeepLAttributeTranslation(element,attribute,original,lang);
+  }
  }
 }
 
