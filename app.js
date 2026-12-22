@@ -3382,83 +3382,7 @@ function renderChatSettings() {
     });
   });
 
-  $("restoreOriginalCharacterBtn")?.addEventListener("click", () => {
-    const session = chatSessions.find(item => String(item.id) === String(activeChatId));
-    if (!session) return toast("Der aktuelle Chat konnte nicht gefunden werden. Bitte öffne ihn erneut.");
-    $("restoreCharacterConfirmDialog")?.showModal();
-  });
 
-  $("cancelRestoreCharacterBtn")?.addEventListener("click", () => {
-    $("restoreCharacterConfirmDialog")?.close();
-  });
-
-  $("confirmRestoreCharacterBtn")?.addEventListener("click", async () => {
-    const session = chatSessions.find(item => String(item.id) === String(activeChatId));
-    if (!session) {
-      $("restoreCharacterConfirmDialog")?.close();
-      return toast("Der aktuelle Chat konnte nicht gefunden werden. Bitte öffne ihn erneut.");
-    }
-    const currentId = String(activeCharacter?.local_id || activeCharacter?.id || session.characterId || "");
-    const originalId = String(session.originalCharacterId || currentId);
-    const original = defaultCharacters.find(item =>
-      String(item.id || "") === originalId || String(item.local_id || "") === originalId
-    ) || defaultCharacters.find(item =>
-      String(item.id || "") === currentId || String(item.local_id || "") === currentId
-    );
-    if (!original) {
-      $("restoreCharacterConfirmDialog")?.close();
-      return toast("Für diesen Charakter wurde keine ursprüngliche NOIR-Vorlage gefunden.");
-    }
-
-    const button = $("confirmRestoreCharacterBtn");
-    if (button) { button.disabled = true; button.textContent = "Wird zurückgesetzt …"; }
-    try {
-      // Cloud-Nachrichten zuerst entfernen; bei einem Fehler bleibt der lokale Verlauf erhalten.
-      if (session.cloudId && noirUser && supabaseClient) {
-        const { error } = await supabaseClient.from("messages").delete()
-          .eq("chat_id", session.cloudId).eq("user_id", noirUser.id);
-        if (error) throw error;
-      }
-
-      // Der komplette Nachrichtenbestand wird geleert – einschließlich ggf. eingebetteter Medien.
-      chats[session.id] = [];
-      saveChats();
-
-      const restored = { ...original, starter: true, owner_id: null, is_public: true };
-      const restoredId = String(restored.local_id || restored.id);
-      characters = characters.filter(item => String(item.local_id || item.id || "") !== restoredId);
-      characters.push({ ...restored });
-      saveCharacters();
-
-      session.characterId = restoredId;
-      session.originalCharacterId = restoredId;
-      session.characterName = restored.name;
-      session.title = restored.name;
-      session.updatedAt = new Date().toISOString();
-      activeCharacter = { ...restored };
-
-      if (session.cloudId && noirUser && supabaseClient) {
-        const { error } = await supabaseClient.from("chats")
-          .update({ character_id: restoredId, title: restored.name, updated_at: session.updatedAt })
-          .eq("id", session.cloudId).eq("user_id", noirUser.id);
-        if (error) throw error;
-      }
-
-      saveSessions();
-      $("chatAvatar").innerHTML = getCharacterAvatar(activeCharacter);
-      $("chatName").textContent = restored.name;
-      $("messageInput").value = "";
-      renderMessages();
-      renderChatList();
-      $("restoreCharacterConfirmDialog")?.close();
-      toast("Ursprünglicher Charakter wiederhergestellt. Der Chatverlauf wurde gelöscht.");
-    } catch (error) {
-      console.error("NOIR: Charakter-Reset fehlgeschlagen:", error);
-      toast("Zurücksetzen fehlgeschlagen. Bitte versuche es erneut.");
-    } finally {
-      if (button) { button.disabled = false; button.textContent = "Zurücksetzen"; }
-    }
-  });
 
   $("archiveSearchBtn")?.addEventListener("click", () => {
     const query = $("archiveSearchInput")?.value.trim().toLocaleLowerCase();
@@ -4974,6 +4898,87 @@ function bindNavigation() {
       console.error("NOIR Chat-Einstellungen konnten nicht geöffnet werden:", error);
       toast("Chat-Einstellungen konnten nicht geöffnet werden. Bitte lade die Seite neu.");
     }
+  }, true);
+ 
+  // Reset-Aktion global delegieren: Der Archiv-Tab wird dynamisch neu aufgebaut.
+  document.addEventListener("click", (event) => {
+    if (event.target.closest("#restoreOriginalCharacterBtn")) {
+      event.preventDefault();
+      const session = chatSessions.find(item => String(item.id) === String(activeChatId));
+      if (!session) return toast("Der aktuelle Chat konnte nicht gefunden werden. Bitte öffne ihn erneut.");
+      const warning = $("restoreCharacterConfirmDialog");
+      if (!warning) return toast("Das Bestätigungsfenster fehlt. Bitte lade die App neu.");
+      if (!warning.open) warning.showModal();
+      return;
+    }
+    if (event.target.closest("#cancelRestoreCharacterBtn")) {
+      event.preventDefault();
+      $("restoreCharacterConfirmDialog")?.close();
+      return;
+    }
+    if (!event.target.closest("#confirmRestoreCharacterBtn")) return;
+    event.preventDefault();
+    void (async () => {
+      const session = chatSessions.find(item => String(item.id) === String(activeChatId));
+      if (!session) {
+        $("restoreCharacterConfirmDialog")?.close();
+        return toast("Der aktuelle Chat konnte nicht gefunden werden. Bitte öffne ihn erneut.");
+      }
+      const currentId = String(activeCharacter?.local_id || activeCharacter?.id || session.characterId || "");
+      const originalId = String(session.originalCharacterId || currentId);
+      const original = defaultCharacters.find(item =>
+        String(item.id || "") === originalId || String(item.local_id || "") === originalId
+      ) || defaultCharacters.find(item =>
+        String(item.id || "") === currentId || String(item.local_id || "") === currentId
+      );
+      if (!original) return toast("Für diesen Charakter wurde keine ursprüngliche NOIR-Vorlage gefunden.");
+
+      const button = $("confirmRestoreCharacterBtn");
+      if (button) { button.disabled = true; button.textContent = "Wird zurückgesetzt …"; }
+      try {
+        if (session.cloudId && noirUser && supabaseClient) {
+          const { error } = await supabaseClient.from("messages").delete()
+            .eq("chat_id", session.cloudId).eq("user_id", noirUser.id);
+          if (error) throw error;
+        }
+        chats[session.id] = [];
+        saveChats();
+
+        const restored = { ...original, starter: true, owner_id: null, is_public: true };
+        const restoredId = String(restored.local_id || restored.id);
+        characters = characters.filter(item => String(item.local_id || item.id || "") !== restoredId);
+        characters.push({ ...restored });
+        saveCharacters();
+
+        session.characterId = restoredId;
+        session.originalCharacterId = restoredId;
+        session.characterName = restored.name;
+        session.title = restored.name;
+        session.updatedAt = new Date().toISOString();
+        activeCharacter = { ...restored };
+
+        if (session.cloudId && noirUser && supabaseClient) {
+          const { error } = await supabaseClient.from("chats")
+            .update({ character_id: restoredId, title: restored.name, updated_at: session.updatedAt })
+            .eq("id", session.cloudId).eq("user_id", noirUser.id);
+          if (error) throw error;
+        }
+        saveSessions();
+        $("chatAvatar").innerHTML = getCharacterAvatar(activeCharacter);
+        $("chatName").textContent = restored.name;
+        if ($("messageInput")) $("messageInput").value = "";
+        renderMessages();
+        renderChatList();
+        $("restoreCharacterConfirmDialog")?.close();
+        $("chatSettingsDialog")?.close();
+        toast("Ursprünglicher Charakter wiederhergestellt. Der Chatverlauf wurde gelöscht.");
+      } catch (error) {
+        console.error("NOIR: Charakter-Reset fehlgeschlagen:", error);
+        toast("Zurücksetzen fehlgeschlagen: " + (error?.message || "Unbekannter Fehler"));
+      } finally {
+        if (button) { button.disabled = false; button.textContent = "Zurücksetzen"; }
+      }
+    })();
   }, true);
 
   document.querySelectorAll("[data-chat-tab]").forEach(button => {
