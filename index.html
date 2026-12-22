@@ -24,7 +24,7 @@
   <link rel="stylesheet" href="./style.css?v=20261222-14">
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="./app.js?v=20261222-15" defer></script>
+  <script src="./app.js?v=20261222-16" defer></script>
 </head>
 
 <body>
@@ -46,6 +46,8 @@
         <div class="feed-top-actions">
           <button type="button" id="feedSearchBtn" aria-label="Entdecken">⌕</button>
           <button type="button" id="feedUploadBtn" aria-label="Video hochladen">＋</button>
+          <button type="button" id="feedAccountBtn" aria-label="Profil">👤</button>
+          <button type="button" id="feedSettingsBtn" aria-label="Einstellungen">⚙️</button>
         </div>
       </div>
       <div class="feed-tabs"><span class="active">Für dich</span><span>Entdecken</span></div>
@@ -362,18 +364,20 @@
       <h2>Profil bearbeiten</h2>
 
       <div class="profile-image-edit-grid">
-        <label class="profile-image-edit" for="profileAvatarUpload">
+        <div class="profile-image-edit">
           <span>Profilbild</span>
           <span class="profile-image-preview" id="profileAvatarPreview">✦</span>
-          <small>Bild auswählen · max. 2 MB</small>
-          <input id="profileAvatarUpload" type="file" accept="image/*">
-        </label>
-        <label class="profile-image-edit" for="profileCoverUpload">
+          <small id="profileAvatarFileName">Noch kein neues Bild ausgewählt</small>
+          <button type="button" class="profile-image-choose" id="chooseProfileAvatar">Profilbild auswählen</button>
+          <input id="profileAvatarUpload" type="file" accept="image/*" hidden>
+        </div>
+        <div class="profile-image-edit">
           <span>Titelbild</span>
           <span class="profile-cover-preview" id="profileCoverPreview">Titelbild auswählen</span>
-          <small>Bild auswählen · max. 2 MB</small>
-          <input id="profileCoverUpload" type="file" accept="image/*">
-        </label>
+          <small id="profileCoverFileName">Noch kein neues Bild ausgewählt</small>
+          <button type="button" class="profile-image-choose" id="chooseProfileCover">Titelbild auswählen</button>
+          <input id="profileCoverUpload" type="file" accept="image/*" hidden>
+        </div>
       </div>
 
       <label for="profileDisplayName">Anzeigename</label>
