@@ -4050,7 +4050,7 @@ function addMessage(role, content) {
   if (currentSession) {
     currentSession.updatedAt = message.created_at;
     if (role === "assistant") currentSession.lastReadAt = new Date().toISOString();
-    saveSessions();
+    if (!currentSession.pending) saveSessions();
   }
 
   if (role === "user" && activeCharacter) {
@@ -4068,31 +4068,40 @@ function addMessage(role, content) {
 
 
 async function createChatSession(character, personaId = null) {
-  // Pro Charakter existiert genau eine Unterhaltung. Vorhandene Chats werden
-  // wiederverwendet, statt bei jedem Start einen weiteren anzulegen.
+  // Bereits begonnene Unterhaltungen werden pro Charakter wiederverwendet.
   const characterId = String(character.local_id || character.id);
   const existingSession = chatSessions
-    .filter(item => String(item.characterId) === characterId)
+    .filter(item => String(item.characterId) === characterId && !item.pending)
     .sort((a, b) => String(b.updatedAt || b.createdAt || "").localeCompare(String(a.updatedAt || a.createdAt || "")))[0];
   if (existingSession) {
     existingSession.personaId = personaId || existingSession.personaId || null;
     return existingSession;
   }
 
-  const localSessionId = makeId();
-
+  // Ein neuer Chat ist zunächst nur ein Entwurf im Arbeitsspeicher.
+  // Er wird erst nach der ersten Nutzernachricht lokal und in der Cloud angelegt.
+  const localSessionId = "draft_" + makeId();
   const session = {
     id: localSessionId,
     localId: localSessionId,
     cloudId: null,
-    characterId: String(character.local_id || character.id),
-    originalCharacterId: String(character.local_id || character.id),
+    pending: true,
+    characterId,
+    originalCharacterId: characterId,
     characterName: character.name,
     title: character.name,
     personaId: personaId || null,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString()
   };
+
+  chatSessions.push(session);
+  chats[session.id] ||= [];
+  return session;
+}
+
+async function persistPendingChatSession(session) {
+  if (!session?.pending) return session;
 
   if (noirUser && supabaseClient) {
     try {
@@ -4103,31 +4112,39 @@ async function createChatSession(character, personaId = null) {
           character_id: session.characterId,
           title: session.title,
           created_at: session.createdAt,
-          updated_at: session.updatedAt
+          updated_at: new Date().toISOString()
         })
         .select()
         .single();
-
       if (error) throw error;
+      if (!data?.id) throw new Error("Die Cloud hat keine Chat-ID zurückgegeben.");
 
-      if (data?.id) {
-        session.id = data.id;
-        session.cloudId = data.id;
-      } else {
-        throw new Error("Die Cloud hat keine Chat-ID zurückgegeben.");
-      }
+      const oldId = session.id;
+      session.id = data.id;
+      session.cloudId = data.id;
+      chats[session.id] = chats[oldId] || [];
+      delete chats[oldId];
+      if (String(activeChatId) === String(oldId)) activeChatId = session.id;
     } catch (error) {
       console.error("NOIR Chat-Cloud-Sync:", error);
       toast("Cloud-Speicherung nicht verfügbar. Der Chat wird lokal gespeichert.");
+      // Auch bei einem Cloud-Ausfall bleibt der Chat lokal benutzbar.
+      session.id = "local_" + makeId();
+      chats[session.id] = chats["draft_" + session.localId?.replace(/^draft_/, "")] || chats[session.localId] || [];
+      if (String(activeChatId).startsWith("draft_")) activeChatId = session.id;
     }
+  } else {
+    const oldId = session.id;
+    session.id = "local_" + makeId();
+    chats[session.id] = chats[oldId] || [];
+    delete chats[oldId];
+    if (String(activeChatId) === String(oldId)) activeChatId = session.id;
   }
 
-  chatSessions.unshift(session);
-  chats[session.id] ||= [];
-
+  session.pending = false;
+  session.updatedAt = new Date().toISOString();
   saveSessions();
   saveChats();
-
   return session;
 }
 
@@ -4251,7 +4268,7 @@ async function openChat(characterId, sessionId = null) {
   }
 
   session.lastReadAt = new Date().toISOString();
-  saveSessions();
+  if (!session.pending) saveSessions();
   $("chatAvatar").innerHTML = getCharacterAvatar(character);
   $("chatName").textContent = "LV 0 · Allein";
   $("chatStatus").textContent = "Beziehung wird geladen …";
@@ -4269,7 +4286,7 @@ async function openChat(characterId, sessionId = null) {
   if (getActiveMessages().length === 0 && openingMessage) {
     const greeting = addMessage("assistant", openingMessage);
 
-    if (greeting) {
+    if (greeting && !session.pending) {
       await safelySaveCloudMessage(session, greeting);
     }
   }
@@ -4298,13 +4315,20 @@ async function sendMessage(event) {
 
   if (!text) return;
 
-  const session = chatSessions.find(
+  let session = chatSessions.find(
     (item) => String(item.id) === String(activeChatId)
   );
 
   if (!session) {
     toast("Chat-Sitzung nicht gefunden.");
     return;
+  }
+
+  // Erst die erste echte Nutzernachricht legt den Chat in der Liste und
+  // in Supabase an. Die Begrüßung allein zählt ausdrücklich nicht.
+  if (session.pending) {
+    session = await persistPendingChatSession(session);
+    activeChatId = session.id;
   }
 
   input.value = "";
@@ -4650,7 +4674,13 @@ function renderChatList() {
     return;
   }
 
-  chatSessions.slice().sort((a, b) => {
+  chatSessions
+  .filter(session => {
+    if (session.pending) return false;
+    const history = chats[session.id] || [];
+    return history.some(message => message.role === "user" && String(message.content || "").trim());
+  })
+  .slice().sort((a, b) => {
     if (Boolean(a.pinned) !== Boolean(b.pinned)) return a.pinned ? -1 : 1;
     return String(b.updatedAt || b.createdAt || "").localeCompare(String(a.updatedAt || a.createdAt || ""));
   }).forEach(session => {
