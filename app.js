@@ -3025,7 +3025,7 @@ const translationOriginalAttributes = new WeakMap();
 const translationLastAttributes = new WeakMap();
 const TRANSLATION_ATTRIBUTES = ["placeholder","aria-label","title","value"];
 
-// DeepL cache and batching: only app-owned interface text is sent for translation.
+// DeepL cache and batching: visible page text and dynamic content are translated.
 const DEEPL_TRANSLATION_CACHE_KEY = "noir_deepl_ui_translation_cache_v1";
 let deepLTranslationCache = loadJSON(DEEPL_TRANSLATION_CACHE_KEY, {});
 const deepLTranslationQueue = new Map();
@@ -3141,11 +3141,12 @@ async function flushDeepLTranslationQueue() {
   }
  } 
 }
+// Nur technische oder ausdrücklich ausgeschlossene Bereiche überspringen.
+// Alle sichtbaren Seiteninhalte einschließlich Chatverlauf, Charaktertexte,
+// dynamischer Karten und Dialoge werden in die gewählte App-Sprache übersetzt.
 const TRANSLATION_SKIP_SELECTOR = [
- "[contenteditable='true']","input[type='text']","input[type='email']",
- "input[type='password']","textarea","[data-no-translate]",
- ".chat-message",".message-bubble",".character-name",".user-generated",
- ".story-content",".character-description"
+ "script","style","noscript","code","pre","svg",
+ "[contenteditable='true']","[data-no-translate]"
 ].join(",");
 
 function getTranslationEntry(source, dictionary){
