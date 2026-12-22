@@ -3279,7 +3279,7 @@ function translateInterface(root = document.body) {
   }
 
   const elements = root.querySelectorAll
-    ? root.querySelectorAll("[placeholder],[aria-label],[title]")
+    ? root.querySelectorAll("[placeholder],[aria-label],[title],[alt],[data-tooltip],[data-hint],button[value],input[type='button'][value],input[type='submit'][value]")
     : [];
 
   elements.forEach(element => {
@@ -3291,7 +3291,7 @@ function translateInterface(root = document.body) {
     const isFormControl = element.matches("textarea,input");
     if (blocked && !(blocked === element && isFormControl)) return;
 
-    for (const attribute of ["placeholder", "aria-label", "title"]) {
+    for (const attribute of ["placeholder", "aria-label", "title", "alt", "data-tooltip", "data-hint", ...(element.matches("button[value],input[type='button'][value],input[type='submit'][value]") ? ["value"] : [])]) {
       if (!element.hasAttribute(attribute)) continue;
 
       let originals = noirTranslationAttributeOriginals.get(element);
@@ -3384,12 +3384,28 @@ function bindLanguageTranslationEvents() {
     noirTranslationClickTimer = setTimeout(() => translateInterface(document.body), 220);
   };
 
-  // Öffnen von Dialogen/Ansichten sowie dynamische Formularänderungen
-  // lösen einen erneuten Scan der gesamten sichtbaren Oberfläche aus.
+  // Interaktionen, Dialoge und dynamisch erzeugte Inhalte erneut scannen.
   document.addEventListener("click", scheduleFullTranslation, true);
   document.addEventListener("change", scheduleFullTranslation, true);
   document.addEventListener("input", scheduleFullTranslation, true);
   document.addEventListener("submit", scheduleFullTranslation, true);
+  document.addEventListener("toggle", scheduleFullTranslation, true);
+
+  // Neue Hinweisboxen, Meldungen, Menüs und Formularbereiche automatisch
+  // erfassen, auch wenn sie von der App erst später in den DOM eingefügt werden.
+  if (window.MutationObserver && !window.__noirTranslationObserver) {
+    window.__noirTranslationObserver = new MutationObserver(records => {
+      const hasNewContent = records.some(record =>
+        record.type === "childList" &&
+        (record.addedNodes.length > 0 || record.removedNodes.length > 0)
+      );
+      if (hasNewContent) scheduleFullTranslation();
+    });
+    window.__noirTranslationObserver.observe(document.body, {
+      childList: true,
+      subtree: true
+    });
+  }
 }
 
 function getGlobalSettingsHTML() {
