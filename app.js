@@ -5588,6 +5588,8 @@ async function initializeNoir() {
   appInitialized = true;
   // Die Oberfläche wird sofort blockiert, bis Supabase den Login-Status bestätigt hat.
   lockAppForAuth();
+  // Login sofort als echten modalen Dialog zeigen; Supabase prüft parallel die Sitzung.
+  showMandatoryAuthGate();
   translateInterface();
   startTranslationObserver();
 
