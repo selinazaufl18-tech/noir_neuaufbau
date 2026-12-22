@@ -568,8 +568,22 @@ p {
   background-size: cover;
 }
 
+.profile-cover-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin: 12px 0 0;
+  padding: 0 2px;
+}
+
+.profile-cover-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+}
+
 .profile-main {
-  padding-top: 52px;
+  padding-top: 18px;
 }
 
 .profile-title {
