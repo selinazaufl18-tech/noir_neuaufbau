@@ -4889,10 +4889,26 @@ function bindNavigation() {
     $("settingsDialog")?.showModal();
   });
 
-  $("chatSettingsBtn")?.addEventListener("click", () => {
-    renderChatSettings();
-    $("chatSettingsDialog")?.showModal();
-  });
+  // Chat-Einstellungen zentral und delegiert öffnen, damit der Button auch
+  // nach View-Wechseln bzw. erneut gerenderten Chat-Headern zuverlässig reagiert.
+  document.addEventListener("click", (event) => {
+    const trigger = event.target.closest("#chatSettingsBtn");
+    if (!trigger) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const dialog = $("chatSettingsDialog");
+    if (!activeCharacter) {
+      toast("Bitte öffne zuerst einen Charakter-Chat.");
+      return;
+    }
+    try {
+      renderChatSettings();
+      if (dialog && !dialog.open) dialog.showModal();
+    } catch (error) {
+      console.error("NOIR Chat-Einstellungen konnten nicht geöffnet werden:", error);
+      toast("Chat-Einstellungen konnten nicht geöffnet werden. Bitte lade die Seite neu.");
+    }
+  }, true);
 
   document.querySelectorAll("[data-chat-tab]").forEach(button => {
     button.addEventListener("click", () => switchChatSection(button.dataset.chatTab));
