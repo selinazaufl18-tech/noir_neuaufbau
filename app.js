@@ -3310,7 +3310,7 @@ function renderChatSettings() {
       ${toggle("relationshipEnabled","Beziehungsentwicklung aktivieren",true)}
       ${toggle("storyEnabled","Geschichtenmodus aktivieren")}
       ${toggle("memoryEnabled","Charakter-Gedächtnis verwenden",true)}
-      <p class="settings-note">Die Änderungen werden für diesen Charakter gespeichert und bei deiner nächsten Nachricht im KI-Prompt berücksichtigt. Das Gedächtnis kann zusätzlich über „Erinnerung speichern“ im Chat-Archiv bearbeitet werden.</p>
+      <p class="settings-note" id="chatSettingsSaveStatus" role="status">Änderungen werden automatisch für diesen Charakter gespeichert und bei deiner nächsten Nachricht berücksichtigt.</p>
     </section>
     <section class="chat-settings-panel" data-settings-panel="archive" hidden>
       <h3>Chat-Archiv</h3>
@@ -3355,6 +3355,8 @@ function renderChatSettings() {
         ? control.checked
         : (control.type === "number" || control.type === "range" ? Number(control.value) : control.value);
       saveChatSettings();
+      const saveStatus = $("chatSettingsSaveStatus");
+      if (saveStatus) saveStatus.textContent = "Gespeichert ✓";
       if (key === "fontSize") $("fontSizeValue").textContent = settings.fontSize + "px";
       if (key === "bubbleStyle" || key === "fontSize" || key === "chatBackground") applyChatAppearance(settings);
     };
@@ -3365,6 +3367,8 @@ function renderChatSettings() {
     settings.creativity = Number(event.target.value);
     $("characterCreativityValue").textContent = String(settings.creativity);
     saveChatSettings();
+    const saveStatus = $("chatSettingsSaveStatus");
+    if (saveStatus) saveStatus.textContent = "Gespeichert ✓";
   });
 
   container.querySelectorAll("[data-settings-tab]").forEach((button) => {
@@ -3542,7 +3546,8 @@ function buildSystemPrompt(character, session = null) {
     Emotional: "Schreibe emotional und gefühlvoll.",
     Beschreibend: "Nutze anschauliche Beschreibungen.",
     Direkt: "Schreibe direkt und klar.",
-    Literarisch: "Schreibe bildhaft und literarisch."
+    Literarisch: "Schreibe bildhaft und literarisch.",
+    Rollenspiel: "Schreibe immersiv in der Rolle des Charakters, mit Dialogen und passenden Handlungen."
   };
 
   const story = session?.storyId
