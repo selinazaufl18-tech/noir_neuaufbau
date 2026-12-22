@@ -3969,37 +3969,38 @@ function renderMessages() {
   disclosure.textContent = "Hinweis: Antworten werden von einer KI generiert. Alle dargestellten Charaktere sind erwachsene Personen über 18 Jahren.";
   container.appendChild(disclosure);
 
-  // Die ausführliche Charakterbeschreibung ist eine eigene, einklappbare Blase rechts.
-  if (activeCharacter) {
-    const descriptionParts = [
-      activeCharacter.introduction?.trim(),
-      activeCharacter.description?.trim(),
-      activeCharacter.background?.trim(),
-      activeCharacter.personality ? "Persönlichkeit: " + activeCharacter.personality : "",
-      activeCharacter.age ? "Alter: " + activeCharacter.age : ""
-    ].filter(Boolean);
-    const descriptionText = [...new Set(descriptionParts)].join("\n\n");
-    if (descriptionText) {
-      const wrapper = document.createElement("div");
-      wrapper.className = "message character-description-message user-message";
-      const toggle = document.createElement("button");
-      toggle.type = "button";
-      toggle.className = "character-description-toggle";
-      toggle.setAttribute("aria-expanded", "false");
-      toggle.textContent = "Charakterbeschreibung anzeigen ▾";
-      const details = document.createElement("div");
-      details.className = "character-description-text";
-      details.hidden = true;
-      details.textContent = descriptionText;
-      toggle.addEventListener("click", () => {
-        const expanded = toggle.getAttribute("aria-expanded") === "true";
-        toggle.setAttribute("aria-expanded", String(!expanded));
-        details.hidden = expanded;
-        toggle.textContent = expanded ? "Charakterbeschreibung anzeigen ▾" : "Charakterbeschreibung schließen ▴";
-      });
-      wrapper.append(toggle, details);
-      container.appendChild(wrapper);
-    }
+  // Bei Story-Chats wird die Storybeschreibung angezeigt – niemals die Charakterbeschreibung.
+  const activeSession = chatSessions.find((item) => String(item.id) === String(activeChatId));
+  const activeStory = activeSession?.storyId
+    ? stories.find((item) => String(item.id) === String(activeSession.storyId))
+    : null;
+  const storyDescription = activeStory
+    ? [activeStory.description, activeStory.background, activeStory.introduction]
+        .map((part) => String(part || "").trim())
+        .filter(Boolean)
+        .filter((part, index, all) => all.indexOf(part) === index)
+        .join("\n\n")
+    : "";
+  if (storyDescription) {
+    const wrapper = document.createElement("div");
+    wrapper.className = "message character-description-message user-message";
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "character-description-toggle";
+    toggle.setAttribute("aria-expanded", "false");
+    toggle.textContent = "Geschichte anzeigen ▾";
+    const details = document.createElement("div");
+    details.className = "character-description-text";
+    details.hidden = true;
+    details.textContent = storyDescription;
+    toggle.addEventListener("click", () => {
+      const expanded = toggle.getAttribute("aria-expanded") === "true";
+      toggle.setAttribute("aria-expanded", String(!expanded));
+      details.hidden = expanded;
+      toggle.textContent = expanded ? "Geschichte anzeigen ▾" : "Geschichte schließen ▴";
+    });
+    wrapper.append(toggle, details);
+    container.appendChild(wrapper);
   }
 
   const messages = getActiveMessages();
