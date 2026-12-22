@@ -1915,6 +1915,12 @@ function bindEditor() {
     const mode=button.dataset.createMode;
     document.querySelectorAll("[data-create-mode]").forEach(item=>{item.classList.toggle("active",item===button);item.setAttribute("aria-selected",String(item===button));});
     $("newStoryForm").hidden=mode!=="story"; $("newCharacterForm").hidden=mode!=="character";
+    // Nach dem Einblenden auch lange Hinweistexte und Feld-Platzhalter
+    // der aktiven Erstellungsmaske erneut übersetzen.
+    if (getActiveTranslationLanguage() !== "de") {
+      setTimeout(() => translateInterface($("createView") || document.body), 100);
+      setTimeout(() => translateInterface($("createView") || document.body), 550);
+    }
   }));
   document.querySelectorAll(".creation-field input[maxlength], .creation-field textarea[maxlength]").forEach(field=>{
     const update=()=>{const counter=document.querySelector('[data-count-for="'+field.id+'"]');if(counter)counter.textContent=field.value.length.toLocaleString("de-DE")+" / "+Number(field.maxLength).toLocaleString("de-DE");};
