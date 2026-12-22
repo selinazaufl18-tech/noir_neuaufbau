@@ -2579,3 +2579,32 @@ body.privacy-required { overflow: hidden; }
   .profile-page-avatar { flex-basis:64px; width:64px; height:64px; }
   .profile-identity { gap:10px; }
 }
+
+
+/* NOIR – überarbeitete Chat-Einstellungen */
+#chatSettingsDialog { background:linear-gradient(155deg,#17121f 0%,#0b0911 72%); color:#f5efff; border:1px solid rgba(181,138,255,.28); border-radius:22px; box-shadow:0 24px 80px rgba(0,0,0,.55); }
+#chatSettingsDialog .dialog-content { gap:18px; }
+#chatSettingsDialog h2 { color:#f4eaff; letter-spacing:.02em; }
+.chat-settings-panel { background:linear-gradient(145deg,rgba(35,25,48,.94),rgba(17,14,24,.98)); border:1px solid rgba(181,138,255,.20); border-radius:19px; padding:17px; box-shadow:inset 0 1px rgba(255,255,255,.025); }
+.chat-settings-panel h3 { color:#d5b8ff; font-size:17px; }
+.noir-setting-card { display:flex; flex-direction:column; gap:13px; padding:16px; border:1px solid rgba(181,138,255,.22); border-radius:17px; background:linear-gradient(145deg,rgba(45,32,61,.88),rgba(22,17,30,.96)); }
+.noir-setting-heading { display:flex; justify-content:space-between; align-items:center; gap:12px; color:#f4edff; }
+.noir-setting-heading label { font-weight:650; line-height:1.35; }
+.noir-value { min-width:54px; text-align:center; color:#e0c7ff; background:rgba(181,138,255,.14); border:1px solid rgba(181,138,255,.28); border-radius:10px; padding:6px 9px; font-variant-numeric:tabular-nums; }
+.noir-setting-card input[type=range] { width:100%; accent-color:#b58aff; cursor:pointer; }
+.noir-setting-card input[type=range]:disabled { opacity:.35; cursor:not-allowed; }
+.noir-range-labels { display:flex; justify-content:space-between; align-items:center; color:#a99bb8; font-size:13px; }
+.noir-range-labels button { border:0; background:transparent; color:#caa8ff; font-weight:650; padding:4px 8px; }
+.noir-auto-length { margin-top:3px; border-color:rgba(181,138,255,.18)!important; background:rgba(181,138,255,.08)!important; }
+.noir-setting-card .settings-note { color:#a99eb5; line-height:1.5; }
+.chat-settings-panel input:not([type=checkbox]), .chat-settings-panel select, .chat-settings-panel textarea { background:#100c17; border-color:rgba(181,138,255,.23); color:#f5efff; }
+.chat-settings-panel input[type=range] { accent-color:#b58aff; }
+.chat-settings-tabs button { background:#17121f; border-color:rgba(181,138,255,.18); color:#b6a9c4; }
+.chat-settings-tabs button.active { background:rgba(181,138,255,.18); border-color:#b58aff; color:#e3ceff; }
+.chat-list-item { border:1px solid rgba(181,138,255,.22); border-radius:18px; background:linear-gradient(145deg,#21192b,#110e17); box-shadow:0 8px 26px rgba(0,0,0,.2); overflow:hidden; }
+.chat-list-open { min-height:84px; }
+.chat-list-avatar { border:1px solid rgba(181,138,255,.35); box-shadow:0 0 18px rgba(181,138,255,.12); }
+.chat-list-details strong { color:#f4eaff; }
+.chat-list-details small,.chat-list-meta { color:#a99bb8; }
+.chat-list-actions { background:rgba(9,7,15,.96); }
+@media(max-width:600px){ #chatSettingsDialog{width:96vw;max-width:96vw;padding:12px;border-radius:20px}.chat-settings-panel{padding:13px}.noir-setting-card{padding:14px}.noir-setting-heading{align-items:flex-start}.chat-settings-tabs{gap:6px}.chat-settings-tabs button{font-size:11px;padding:9px 5px} }
