@@ -1114,10 +1114,9 @@ function showView(viewName) {
     renderStories();
   }
 
-  // Nach dem Rendern übersetzen: Viele Bereiche werden erst beim Öffnen
-  // aufgebaut (Chats, Profil, Entdecken, Erstellen und Einstellungsdialoge).
-  // So werden auch neu erzeugte Texte und Attribute erfasst.
-  if (target) {
+  // Dynamisch erzeugte Ansichten direkt nach dem Rendern übersetzen.
+  if (target && getActiveTranslationLanguage() !== "de") {
+    setTimeout(() => translateInterface(target), 120);
   }
 }
 
@@ -3184,7 +3183,7 @@ let noirTranslationRescanRequested = false;
 let noirTranslationClickTimer = null;
 const NOIR_TRANSLATION_SKIP = [
   "script","style","noscript","code","pre","svg","textarea","input",
-  "[contenteditable='true']","[data-no-translate]",".chat-messages",
+  "[contenteditable='true']","[data-no-translate]",
   ".chat-message",".message-content",".character-card",".character-description",
   ".profile-bio",".user-content"
 ].join(",");
@@ -3609,6 +3608,9 @@ function renderChatSettings() {
     toast("Nachricht angepinnt.");
   });
 
+  if (getActiveTranslationLanguage() !== "de") {
+    setTimeout(() => translateInterface(container), 120);
+  }
   $("pinnedMessagesInfo").textContent = `${(loadJSON("noir_pinned_messages", {})[activeChatId] || []).length} Nachricht(en) angepinnt.`;
   applyChatAppearance(settings);
 
@@ -4486,6 +4488,9 @@ async function openChat(characterId, sessionId = null) {
 
   showView("chatView");
   renderMessages();
+  if (getActiveTranslationLanguage() !== "de") {
+    setTimeout(() => translateInterface($("chatView") || document.body), 180);
+  }
 
   const activeStory = getStoryForSession(session);
   // Bei Story-Chats zuerst die vom Benutzer geschriebene Eröffnung verwenden.
