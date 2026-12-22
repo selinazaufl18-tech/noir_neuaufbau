@@ -2009,3 +2009,28 @@ body:has(#chatsView.active) .topbar { display:none !important; }
   font-size:22px;
   backdrop-filter:blur(10px);
 }
+
+/* Admin: Event-Ankündigungen an alle Nutzer */
+.admin-event-announcement {
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  margin:18px 0 24px;
+  padding:16px;
+  border:1px solid rgba(181,138,255,.35);
+  border-radius:16px;
+  background:linear-gradient(145deg,#1d1429,#120e19);
+}
+.admin-event-announcement h4 { margin:0; color:var(--purple-light); }
+.admin-event-announcement p { margin:0; }
+.admin-event-announcement textarea {
+  width:100%;
+  min-height:110px;
+  padding:12px;
+  border:1px solid var(--border);
+  border-radius:11px;
+  background:var(--surface);
+  color:var(--text);
+  resize:vertical;
+}
+.admin-event-announcement button { align-self:flex-start; }
