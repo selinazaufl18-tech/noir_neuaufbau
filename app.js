@@ -1684,10 +1684,10 @@ function updateAuthUI() {
   }
 
   const signOutButton = $("signOutBtn");
+  const settingsSignOutButton = $("settingsSignOutBtn");
 
-  if (signOutButton) {
-    signOutButton.hidden = !noirUser;
-  }
+  if (signOutButton) signOutButton.hidden = !noirUser;
+  if (settingsSignOutButton) settingsSignOutButton.hidden = !noirUser;
 }
 
 let notificationRealtimeChannel = null;
@@ -1836,6 +1836,7 @@ async function signOut() {
   renderProfile();
 
   $("authDialog")?.close();
+  $("settingsDialog")?.close();
 
   toast("Du wurdest abgemeldet.");
 }
@@ -4446,6 +4447,7 @@ function bindDialogs() {
   $("signUpBtn")?.addEventListener("click", signUp);
   $("googleSignInBtn")?.addEventListener("click", signInWithGoogle);
   $("signOutBtn")?.addEventListener("click", signOut);
+  $("settingsSignOutBtn")?.addEventListener("click", signOut);
 
   $("closeAuthBtn")?.addEventListener("click", () => {
     $("authDialog")?.close();
