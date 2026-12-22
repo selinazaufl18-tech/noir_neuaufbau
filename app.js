@@ -532,22 +532,35 @@ let authInitialized = false;
 let authListenerInitialized = false;
 let authGateActive = false;
 
-function showMandatoryAuthGate() {
+function lockAppForAuth() {
   if (noirUser) return;
   authGateActive = true;
+  $("app")?.classList.add("auth-locked");
+  document.body.classList.add("auth-required");
+  const closeButton = $("closeAuthBtn");
+  if (closeButton) closeButton.hidden = true;
+}
+
+function showMandatoryAuthGate() {
+  if (noirUser) {
+    releaseMandatoryAuthGate();
+    return;
+  }
+  lockAppForAuth();
   const dialog = $("authDialog");
   const status = $("authStatus");
-  const closeButton = $("closeAuthBtn");
   if (status) status.textContent = "Bitte melde dich an oder registriere dich, um NOIR AI zu nutzen.";
-  if (closeButton) closeButton.hidden = true;
   if (dialog && !dialog.open) dialog.showModal();
 }
 
 function releaseMandatoryAuthGate() {
   authGateActive = false;
+  $("app")?.classList.remove("auth-locked");
+  document.body.classList.remove("auth-required");
   const closeButton = $("closeAuthBtn");
   if (closeButton) closeButton.hidden = false;
-  $("authDialog")?.close();
+  const dialog = $("authDialog");
+  if (dialog?.open) dialog.close();
 }
 let editorInitialized = false;
 let chatFormInitialized = false;
@@ -1872,6 +1885,7 @@ async function initializeAuth() {
 
   if (!supabaseClient) {
     updateAuthUI();
+    showMandatoryAuthGate();
     return;
   }
 
@@ -1896,6 +1910,12 @@ async function initializeAuth() {
       async (event, session) => {
         noirUser = session?.user || null;
         updateAuthUI();
+
+        if (noirUser) {
+          releaseMandatoryAuthGate();
+        } else {
+          showMandatoryAuthGate();
+        }
 
         if (event === "SIGNED_IN" && noirUser) {
           await afterLogin();
@@ -3065,6 +3085,8 @@ function buildSystemPrompt(character, session = null) {
     ? getPersonaById(session.personaId)
     : null;
 
+  const responseLanguage = LANGUAGE_NAMES[getActiveTranslationLanguage()] || "Deutsch";
+
   const responseInstructions = {
     short: "Antworte eher kurz und auf den Punkt.",
     normal: "Antworte in einer natürlichen, mittleren Länge.",
@@ -3132,6 +3154,12 @@ Der User verwendet in diesem Chat keine festgelegte Persona.
 
   return `
 Du bist ${character.name}.
+
+VERBINDLICHE ANTWORTSPRACHE:
+- Antworte immer auf ${responseLanguage}.
+- Verwende diese Sprache für jede Chat-Antwort, unabhängig davon, in welcher Sprache der User seine Nachricht schreibt.
+- Wechsle die Antwortsprache nur, wenn der User ausdrücklich darum bittet.
+- Übersetze keine Eigennamen oder festgelegten Charakterbegriffe unnötig.
 
 CHARAKTER:
 Name: ${character.name}
@@ -4488,7 +4516,18 @@ function bindDialogs() {
   $("settingsSignOutBtn")?.addEventListener("click", signOut);
 
   $("authDialog")?.addEventListener("cancel", (event) => {
-    if (authGateActive && !noirUser) event.preventDefault();
+    if (authGateActive && !noirUser) {
+      event.preventDefault();
+      showMandatoryAuthGate();
+    }
+  });
+
+  $("authDialog")?.addEventListener("click", (event) => {
+    if (authGateActive && !noirUser && event.target === $("authDialog")) {
+      event.preventDefault();
+      event.stopPropagation();
+      showMandatoryAuthGate();
+    }
   });
 
   $("authDialog")?.addEventListener("close", () => {
@@ -4564,6 +4603,8 @@ async function initializeNoir() {
   if (appInitialized) return;
 
   appInitialized = true;
+  // Die Oberfläche wird sofort blockiert, bis Supabase den Login-Status bestätigt hat.
+  lockAppForAuth();
   translateInterface();
   startTranslationObserver();
 
@@ -4587,8 +4628,9 @@ renderGlobalSettings();
 
   await initializeAuth();
 
-  // Ohne aktive Anmeldung ist die gesamte App durch das Anmeldefenster gesperrt.
-  if (!noirUser) showMandatoryAuthGate();
+  // Erst nach Prüfung der gespeicherten Supabase-Sitzung wird die App freigegeben.
+  if (noirUser) releaseMandatoryAuthGate();
+  else showMandatoryAuthGate();
 
   // Beim Neuladen die zuletzt geöffnete Seite wiederherstellen.
   // Nur gültige normale Ansichten übernehmen; Chat-Unterhaltungen werden separat geöffnet.
