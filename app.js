@@ -2399,6 +2399,75 @@ async function refreshNoirAdminStatus() {
   return isNoirAdmin;
 }
 
+async function renderAdminReports(panel) {
+  const section = document.createElement("section");
+  section.className = "admin-event-announcement";
+  const title = document.createElement("h4");
+  title.textContent = "Nutzermeldungen";
+  const hint = document.createElement("p");
+  hint.className = "settings-note";
+  hint.textContent = "Hier siehst du zentral eingereichte Meldungen. Nur NOIR-Admins können sie lesen und bearbeiten.";
+  section.append(title, hint);
+  const list = document.createElement("div");
+  list.className = "admin-character-list";
+  list.textContent = "Meldungen werden geladen …";
+  section.appendChild(list);
+  panel.appendChild(section);
+
+  const { data, error } = await supabaseClient
+    .from("noir_reports")
+    .select("id, reporter_user_id, chat_id, character_id, character_name, report_type, details, status, created_at")
+    .order("created_at", { ascending: false })
+    .limit(100);
+  if (error) {
+    console.error("NOIR Meldungen laden:", error);
+    list.textContent = "Meldungen konnten nicht geladen werden. Bitte prüfe die Supabase-Migration und Admin-Berechtigungen.";
+    return;
+  }
+  list.replaceChildren();
+  if (!data?.length) {
+    list.textContent = "Aktuell liegen keine Meldungen vor.";
+    return;
+  }
+  data.forEach(report => {
+    const row = document.createElement("article");
+    row.className = "admin-character-row";
+    row.style.alignItems = "flex-start";
+    row.style.flexDirection = "column";
+    const heading = document.createElement("strong");
+    heading.textContent = report.report_type || "Sonstige Meldung";
+    const meta = document.createElement("small");
+    meta.textContent = (report.character_name ? "Charakter: " + report.character_name + " · " : "") +
+      new Date(report.created_at).toLocaleString() + " · Nutzer-ID: " + report.reporter_user_id;
+    const details = document.createElement("p");
+    details.textContent = report.details || "Keine zusätzliche Beschreibung.";
+    const status = document.createElement("select");
+    [["open","Offen"],["reviewing","In Prüfung"],["resolved","Erledigt"],["rejected","Abgewiesen"]].forEach(([value,label]) => {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = label;
+      status.appendChild(option);
+    });
+    status.value = report.status || "open";
+    status.addEventListener("change", async () => {
+      status.disabled = true;
+      const { error: updateError } = await supabaseClient
+        .from("noir_reports")
+        .update({ status: status.value, reviewed_at: new Date().toISOString(), reviewed_by: noirUser.id })
+        .eq("id", report.id);
+      status.disabled = false;
+      if (updateError) {
+        console.error("NOIR Meldungsstatus:", updateError);
+        toast("Status konnte nicht gespeichert werden.");
+        return;
+      }
+      toast("Meldungsstatus aktualisiert.");
+    });
+    row.append(heading, meta, details, status);
+    list.appendChild(row);
+  });
+}
+
 async function renderAdminPanel() {
   const panel = $("adminSettings");
   if (!panel) return;
@@ -2412,8 +2481,9 @@ async function renderAdminPanel() {
   heading.textContent = "Admin-Verwaltung";
   const hint = document.createElement("p");
   hint.className = "settings-note";
-  hint.textContent = "Du kannst alle Charaktere verwalten und Nutzern private Mitteilungen senden.";
+  hint.textContent = "Du kannst alle Charaktere verwalten, Meldungen prüfen und Nutzern private Mitteilungen senden.";
   panel.append(heading, hint);
+  await renderAdminReports(panel);
 
   const starterTitle = document.createElement("h4");
   starterTitle.textContent = "NOIR-Standardcharaktere";
@@ -3083,19 +3153,31 @@ function renderChatSettings() {
   $("pinnedMessagesInfo").textContent = `${(loadJSON("noir_pinned_messages", {})[activeChatId] || []).length} Nachricht(en) angepinnt.`;
   applyChatAppearance(settings);
 
-  $("submitChatReportBtn")?.addEventListener("click", () => {
-    const reports = loadJSON("noir_reports", []);
-    reports.push({
-      id: makeId(),
-      chatId: activeChatId,
-      characterId: id,
-      type: $("reportType")?.value || "Sonstiges",
-      details: $("reportDetails")?.value.trim() || "",
-      createdAt: new Date().toISOString()
+  $("submitChatReportBtn")?.addEventListener("click", async () => {
+    if (!noirUser || !supabaseClient) return toast("Bitte melde dich an, um eine Meldung zu senden.");
+    const button = $("submitChatReportBtn");
+    const type = $("reportType")?.value || "Sonstiges";
+    const details = $("reportDetails")?.value.trim() || "";
+    if (!details && type === "Sonstiges") return toast("Bitte beschreibe kurz deine Meldung.");
+    button.disabled = true;
+    button.textContent = "Wird gesendet …";
+    const { error } = await supabaseClient.from("noir_reports").insert({
+      reporter_user_id: noirUser.id,
+      chat_id: activeChatId ? String(activeChatId) : null,
+      character_id: String(id),
+      character_name: String(activeCharacter?.name || ""),
+      report_type: type,
+      details
     });
-    saveJSON("noir_reports", reports);
+    button.disabled = false;
+    button.textContent = "Meldung speichern";
+    if (error) {
+      console.error("NOIR Meldung:", error);
+      toast("Meldung konnte nicht zentral gesendet werden. Bitte versuche es erneut.");
+      return;
+    }
     $("reportDetails").value = "";
-    toast("Meldung wurde auf diesem Gerät gespeichert.");
+    toast("Meldung wurde sicher an NOIR übermittelt.");
   });
 }
 
