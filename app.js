@@ -836,7 +836,7 @@ function showView(viewName) {
 
   if (target) {
     target.classList.add("active");
-    translateInterface();
+    translateInterface(target);
 
     // Die zuletzt geöffnete normale Ansicht speichern
     if (viewName !== "chatView") {
@@ -2675,19 +2675,36 @@ function translateInterface(root=document.body){
  if(root.querySelectorAll)root.querySelectorAll("[placeholder],[aria-label],[title],[value]").forEach(translateElementAttributes);
 }
 let translationObserver=null;
+let translationFramePending=false;
+const translationPendingNodes=new Set();
+function queueTranslationNode(node){
+ if(!node)return;
+ translationPendingNodes.add(node);
+ if(translationFramePending)return;
+ translationFramePending=true;
+ requestAnimationFrame(()=>{
+  translationFramePending=false;
+  const pending=Array.from(translationPendingNodes);
+  translationPendingNodes.clear();
+  // Skip descendants when an ancestor is already queued.
+  const roots=pending.filter(node=>!pending.some(other=>other!==node && other.nodeType===Node.ELEMENT_NODE && other.contains?.(node)));
+  for(const node of roots){
+   if(node.nodeType===Node.TEXT_NODE)translateSingleTextNode(node);
+   else if(node.nodeType===Node.ELEMENT_NODE && node.isConnected)translateInterface(node);
+  }
+ });
+}
 function startTranslationObserver(){
  if(translationObserver)translationObserver.disconnect();
  translationObserver=new MutationObserver(records=>{
   for(const record of records){
    if(record.type==="childList"){
-    record.addedNodes.forEach(node=>{
-     if(node.nodeType===Node.ELEMENT_NODE)translateInterface(node);
-     else if(node.nodeType===Node.TEXT_NODE)translateSingleTextNode(node);
-    });
+    record.addedNodes.forEach(node=>queueTranslationNode(node));
    }else if(record.type==="attributes"){
-    translateElementAttributes(record.target);
+    const target=record.target;
+    if(target?.isConnected)translateElementAttributes(target);
    }else if(record.type==="characterData"){
-    translateSingleTextNode(record.target);
+    queueTranslationNode(record.target);
    }
   }
  });
