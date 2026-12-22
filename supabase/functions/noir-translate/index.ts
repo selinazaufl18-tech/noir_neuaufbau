@@ -36,12 +36,13 @@ Deno.serve(async (request: Request) => {
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY");
   const deepLKey = Deno.env.get("DEEPL_API_KEY");
+  const groqKey = Deno.env.get("GROQ_API_KEY");
 
   if (!authorization || !authorization.toLowerCase().startsWith("bearer ")) {
     return jsonResponse({ error: "Sign-in required" }, 401);
   }
-  if (!supabaseUrl || !supabaseAnonKey || !deepLKey) {
-    return jsonResponse({ error: "Translation service is not configured" }, 503);
+  if (!supabaseUrl || !supabaseAnonKey || (!deepLKey && !groqKey)) {
+    return jsonResponse({ error: "Translation service is not configured. Add DEEPL_API_KEY or GROQ_API_KEY to Supabase Secrets." }, 503);
   }
 
   // Verify that the caller has a valid signed-in Supabase session.
@@ -71,28 +72,71 @@ Deno.serve(async (request: Request) => {
     return jsonResponse({ error: "Text limit exceeded" }, 413);
   }
 
-  const endpoint = deepLKey.trim().endsWith(":fx")
-    ? "https://api-free.deepl.com/v2/translate"
-    : "https://api.deepl.com/v2/translate";
+  let translations: string[] = [];
 
-  const deepLResponse = await fetch(endpoint, {
-    method: "POST",
-    headers: {
-      "Authorization": `DeepL-Auth-Key ${deepLKey.trim()}`,
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({ text: texts, target_lang: targetLang })
-  });
+  // DeepL bleibt bevorzugt. Wenn kein DeepL-Key gesetzt ist, nutzt NOIR
+  // denselben Groq-Schlüssel wie die Chat-KI als Übersetzungs-Fallback.
+  if (deepLKey) {
+    const endpoint = deepLKey.trim().endsWith(":fx")
+      ? "https://api-free.deepl.com/v2/translate"
+      : "https://api.deepl.com/v2/translate";
 
-  const result = await deepLResponse.json().catch(() => ({}));
-  if (!deepLResponse.ok) {
-    console.error("DeepL API error:", deepLResponse.status, result);
-    return jsonResponse({ error: "Translation provider rejected the request" }, 502);
+    const deepLResponse = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        "Authorization": `DeepL-Auth-Key ${deepLKey.trim()}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ text: texts, target_lang: targetLang })
+    });
+
+    const result = await deepLResponse.json().catch(() => ({}));
+    if (deepLResponse.ok && Array.isArray(result.translations)) {
+      translations = result.translations.map((item: { text?: string }) => String(item.text || ""));
+    } else {
+      console.error("DeepL API error:", deepLResponse.status, result);
+      if (!groqKey) return jsonResponse({ error: "DeepL rejected the translation request. Check DEEPL_API_KEY." }, 502);
+    }
   }
 
-  const translations = Array.isArray(result.translations)
-    ? result.translations.map((item: { text?: string }) => String(item.text || ""))
-    : [];
+  if (translations.length !== texts.length && groqKey) {
+    const languageNames: Record<string, string> = {
+      EN: "English", ES: "Spanish", FR: "French", IT: "Italian",
+      TR: "Turkish", PL: "Polish", PT: "Portuguese", RU: "Russian"
+    };
+    const groqResponse = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${groqKey}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        model: Deno.env.get("GROQ_MODEL") || "llama-3.3-70b-versatile",
+        temperature: 0.1,
+        response_format: { type: "json_object" },
+        messages: [
+          {
+            role: "system",
+            content: `Translate every item faithfully into ${languageNames[targetLang] || targetLang}. Return ONLY valid JSON in the exact shape {"translations":["..."]}. Keep the same number and order of items. Preserve placeholders, HTML entities, emojis, names, and formatting tokens. Do not summarize or omit anything.`
+          },
+          { role: "user", content: JSON.stringify({ texts }) }
+        ]
+      })
+    });
+    const groqResult = await groqResponse.json().catch(() => ({}));
+    if (!groqResponse.ok) {
+      console.error("Groq translation fallback error:", groqResponse.status, groqResult);
+      return jsonResponse({ error: "Groq translation fallback failed. Check GROQ_API_KEY and GROQ_MODEL." }, 502);
+    }
+    const content = groqResult.choices?.[0]?.message?.content;
+    try {
+      const parsed = JSON.parse(String(content || ""));
+      if (Array.isArray(parsed.translations)) translations = parsed.translations.map((value: unknown) => String(value ?? ""));
+    } catch (error) {
+      console.error("Groq returned invalid translation JSON:", error);
+    }
+  }
+
   if (translations.length !== texts.length) {
     return jsonResponse({ error: "Incomplete translation response" }, 502);
   }
