@@ -2311,9 +2311,10 @@ function startTranslationObserver(){
        else if(node.nodeType===Node.TEXT_NODE)translateInterface(node.parentElement||document.body);
      });
      else if(record.type==="attributes")translateInterface(record.target);
+     else if(record.type==="characterData")translateInterface(record.target.parentElement||document.body);
    }
  });
- translationObserver.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["placeholder","aria-label","title","value"]});
+ translationObserver.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["placeholder","aria-label","title","value"]});
 }
 function getGlobalSettingsHTML() {
   return `
