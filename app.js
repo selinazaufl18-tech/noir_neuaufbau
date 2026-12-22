@@ -2511,23 +2511,146 @@ Object.assign(UI_TRANSLATIONS.ru,{
  "Für dich":"Для вас","Filter":"Фильтры","Benachrichtigungen":"Уведомления","Anmelden":"Войти","Registrieren":"Зарегистрироваться","Abmelden":"Выйти","Speichern":"Сохранить","Löschen":"Удалить","Senden":"Отправить","Zurück":"Назад","Anwenden":"Применить","Zurücksetzen":"Сбросить","Meine Charaktere":"Мои персонажи","Meine Geschichten":"Мои истории","Meine Personas":"Мои персоны","Wasserzeichen":"Водяной знак","Dynamisches Cover":"Динамическая обложка","Geschichte erstellen":"Создать историю","Charakter erstellen":"Создать персонажа","Video teilen":"Поделиться видео","Kommentare":"Комментарии"
 });
 
+/* Gemeinsame Übersetzungen für Navigation und alle zentralen App-Bereiche. */
+const COMMON_UI_TRANSLATIONS = {
+ en: {
+  "Für dich":"For you","Entdecken":"Discover","Erstellen":"Create","Chats":"Chats","Profil":"Profile","Einstellungen":"Settings","Sprache":"Language","Automatisch erkennen":"Detect automatically",
+  "Benachrichtigungen":"Notifications","Nachrichten":"Messages","Alle gelesen":"Mark all as read","Gelesen":"Read","Löschen":"Delete","Zurück":"Back","Schließen":"Close","Abbrechen":"Cancel","Bestätigen":"Confirm","Speichern":"Save","Bearbeiten":"Edit","Erstellen":"Create","Suchen":"Search","Filter":"Filters","Anwenden":"Apply","Zurücksetzen":"Reset",
+  "Meine Charaktere":"My characters","Meine Kreationen":"My creations","Meine Geschichten":"My stories","Meine Personas":"My personas","Charakter erstellen":"Create character","Geschichte erstellen":"Create story","Persona erstellen":"Create persona","Charakter bearbeiten":"Edit character","Profil bearbeiten":"Edit profile",
+  "Name":"Name","Alter":"Age","Geschlecht":"Gender","Persönlichkeit":"Personality","Hintergrund":"Background","Hintergrundgeschichte":"Backstory","Beschreibung":"Description","Einführung":"Introduction","Eröffnung":"Opening scene","Charaktere":"Characters","Kategorie":"Category","Bild":"Image","Profilbild":"Profile picture","Titelbild":"Cover image","Hochladen":"Upload","Bild hochladen":"Upload image","Video hochladen":"Upload video",
+  "Antwortlänge":"Response length","Schreibstil":"Writing style","Kreativität":"Creativity","Kurz":"Short","Normal":"Normal","Lang":"Long","Natürlich":"Natural","Emotional":"Emotional","Beschreibend":"Descriptive","Direkt":"Direct","Literarisch":"Literary",
+  "Chat-Einstellungen":"Chat settings","Chat-Erlebnis":"Chat experience","Darstellung":"Appearance","Sonstiges":"Other","Medien & Assets":"Media & assets","Chat-Archiv":"Chat archive","Charakter-Gedächtnis":"Character memory","Beziehungsfortschritt":"Relationship progress",
+  "Anmelden":"Sign in","Registrieren":"Sign up","Abmelden":"Sign out","Mit Google anmelden":"Continue with Google","Passwort":"Password","E-Mail":"Email","Anzeigename":"Display name","Biografie":"Bio","Follower":"Followers","Folgt":"Following","Gefällt mir":"Like","Kommentare":"Comments","Senden":"Send","Teilen":"Share",
+  "Du hast derzeit keine Benachrichtigungen.":"You have no notifications at the moment.","Benachrichtigungen werden geladen …":"Loading notifications …","Deine Unterhaltungen erscheinen hier.":"Your conversations will appear here.","Keine Charaktere gefunden.":"No characters found.","Keine passenden Inhalte gefunden. Passe deine Filter an.":"No matching content found. Adjust your filters.",
+  "Für spätere Bild- oder Videogenerierung.":"For future image or video generation.","Öffentlich sichtbar machen":"Make publicly visible","Wasserzeichen":"Watermark","Dynamisches Cover":"Dynamic cover","Referenzbild hochladen":"Upload reference image","Intro-Video hochladen":"Upload intro video","Auf der Startseite empfohlen werden":"Recommend on the home page",
+  "Meine Interessen":"My interests","Inhaltstyp":"Content type","Stimme":"Voice","Mit Stimme":"With voice","Ohne Stimme":"Without voice","Identität":"Identity","Beziehung":"Relationship","Stimmung":"Mood","Perspektive":"Point of view","Thema":"Theme","Wöchentliche Auswahl":"Weekly picks","Beliebte Chats":"Popular chats","Neuerscheinungen":"New releases","Magisch":"Magical","Szenario":"Scenario"
+ },
+ es: {
+  "Für dich":"Para ti","Entdecken":"Descubrir","Erstellen":"Crear","Chats":"Chats","Profil":"Perfil","Einstellungen":"Ajustes","Sprache":"Idioma","Automatisch erkennen":"Detectar automáticamente",
+  "Benachrichtigungen":"Notificaciones","Nachrichten":"Mensajes","Alle gelesen":"Marcar todo como leído","Gelesen":"Leído","Löschen":"Eliminar","Zurück":"Atrás","Schließen":"Cerrar","Abbrechen":"Cancelar","Bestätigen":"Confirmar","Speichern":"Guardar","Bearbeiten":"Editar","Suchen":"Buscar","Filter":"Filtros","Anwenden":"Aplicar","Zurücksetzen":"Restablecer",
+  "Meine Charaktere":"Mis personajes","Meine Kreationen":"Mis creaciones","Meine Geschichten":"Mis historias","Meine Personas":"Mis personas","Charakter erstellen":"Crear personaje","Geschichte erstellen":"Crear historia","Persona erstellen":"Crear persona","Charakter bearbeiten":"Editar personaje","Profil bearbeiten":"Editar perfil",
+  "Name":"Nombre","Alter":"Edad","Geschlecht":"Género","Persönlichkeit":"Personalidad","Hintergrund":"Trasfondo","Hintergrundgeschichte":"Historia","Beschreibung":"Descripción","Einführung":"Introducción","Eröffnung":"Escena inicial","Charaktere":"Personajes","Kategorie":"Categoría","Bild":"Imagen","Profilbild":"Foto de perfil","Titelbild":"Imagen de portada","Hochladen":"Subir","Bild hochladen":"Subir imagen","Video hochladen":"Subir vídeo",
+  "Antwortlänge":"Longitud de respuesta","Schreibstil":"Estilo de escritura","Kreativität":"Creatividad","Kurz":"Corto","Normal":"Normal","Lang":"Largo","Natürlich":"Natural","Emotional":"Emocional","Beschreibend":"Descriptivo","Direkt":"Directo","Literarisch":"Literario",
+  "Chat-Einstellungen":"Ajustes del chat","Chat-Erlebnis":"Experiencia de chat","Darstellung":"Apariencia","Sonstiges":"Otros","Medien & Assets":"Medios y recursos","Chat-Archiv":"Archivo de chats","Charakter-Gedächtnis":"Memoria del personaje","Beziehungsfortschritt":"Progreso de la relación",
+  "Anmelden":"Iniciar sesión","Registrieren":"Registrarse","Abmelden":"Cerrar sesión","Mit Google anmelden":"Continuar con Google","Passwort":"Contraseña","E-Mail":"Correo electrónico","Anzeigename":"Nombre visible","Biografie":"Biografía","Follower":"Seguidores","Folgt":"Siguiendo","Gefällt mir":"Me gusta","Kommentare":"Comentarios","Senden":"Enviar","Teilen":"Compartir",
+  "Du hast derzeit keine Benachrichtigungen.":"No tienes notificaciones por ahora.","Benachrichtigungen werden geladen …":"Cargando notificaciones …","Deine Unterhaltungen erscheinen hier.":"Tus conversaciones aparecerán aquí.","Keine Charaktere gefunden.":"No se encontraron personajes.","Keine passenden Inhalte gefunden. Passe deine Filter an.":"No hay contenido coincidente. Ajusta los filtros.",
+  "Öffentlich sichtbar machen":"Hacer público","Wasserzeichen":"Marca de agua","Dynamisches Cover":"Portada dinámica","Referenzbild hochladen":"Subir imagen de referencia","Intro-Video hochladen":"Subir vídeo de introducción","Auf der Startseite empfohlen werden":"Recomendar en la página de inicio",
+  "Meine Interessen":"Mis intereses","Inhaltstyp":"Tipo de contenido","Stimme":"Voz","Mit Stimme":"Con voz","Ohne Stimme":"Sin voz","Identität":"Identidad","Beziehung":"Relación","Stimmung":"Estado de ánimo","Perspektive":"Perspectiva","Thema":"Tema","Wöchentliche Auswahl":"Selección semanal","Beliebte Chats":"Chats populares","Neuerscheinungen":"Novedades","Magisch":"Mágico","Szenario":"Escenario"
+ },
+ fr: {
+  "Für dich":"Pour vous","Entdecken":"Découvrir","Erstellen":"Créer","Chats":"Discussions","Profil":"Profil","Einstellungen":"Paramètres","Sprache":"Langue","Automatisch erkennen":"Détection automatique",
+  "Benachrichtigungen":"Notifications","Nachrichten":"Messages","Alle gelesen":"Tout marquer comme lu","Gelesen":"Lu","Löschen":"Supprimer","Zurück":"Retour","Schließen":"Fermer","Abbrechen":"Annuler","Bestätigen":"Confirmer","Speichern":"Enregistrer","Bearbeiten":"Modifier","Suchen":"Rechercher","Filter":"Filtres","Anwenden":"Appliquer","Zurücksetzen":"Réinitialiser",
+  "Meine Charaktere":"Mes personnages","Meine Kreationen":"Mes créations","Meine Geschichten":"Mes histoires","Meine Personas":"Mes personas","Charakter erstellen":"Créer un personnage","Geschichte erstellen":"Créer une histoire","Persona erstellen":"Créer une persona","Charakter bearbeiten":"Modifier le personnage","Profil bearbeiten":"Modifier le profil",
+  "Name":"Nom","Alter":"Âge","Geschlecht":"Genre","Persönlichkeit":"Personnalité","Hintergrund":"Contexte","Hintergrundgeschichte":"Histoire","Beschreibung":"Description","Einführung":"Introduction","Eröffnung":"Scène d'ouverture","Charaktere":"Personnages","Kategorie":"Catégorie","Bild":"Image","Profilbild":"Photo de profil","Titelbild":"Image de couverture","Hochladen":"Téléverser","Bild hochladen":"Téléverser une image","Video hochladen":"Téléverser une vidéo",
+  "Antwortlänge":"Longueur de réponse","Schreibstil":"Style d’écriture","Kreativität":"Créativité","Kurz":"Court","Normal":"Normal","Lang":"Long","Natürlich":"Naturel","Emotional":"Émotionnel","Beschreibend":"Descriptif","Direkt":"Direct","Literarisch":"Littéraire",
+  "Chat-Einstellungen":"Paramètres du chat","Chat-Erlebnis":"Expérience de chat","Darstellung":"Apparence","Sonstiges":"Autres","Medien & Assets":"Médias et ressources","Chat-Archiv":"Archives du chat","Charakter-Gedächtnis":"Mémoire du personnage","Beziehungsfortschritt":"Progression de la relation",
+  "Anmelden":"Se connecter","Registrieren":"S’inscrire","Abmelden":"Se déconnecter","Mit Google anmelden":"Continuer avec Google","Passwort":"Mot de passe","E-Mail":"E-mail","Anzeigename":"Nom affiché","Biografie":"Biographie","Follower":"Abonnés","Folgt":"Abonnements","Gefällt mir":"J’aime","Kommentare":"Commentaires","Senden":"Envoyer","Teilen":"Partager",
+  "Du hast derzeit keine Benachrichtigungen.":"Vous n’avez aucune notification pour le moment.","Benachrichtigungen werden geladen …":"Chargement des notifications …","Deine Unterhaltungen erscheinen hier.":"Vos conversations apparaîtront ici.","Keine Charaktere gefunden.":"Aucun personnage trouvé.","Keine passenden Inhalte gefunden. Passe deine Filter an.":"Aucun contenu correspondant. Modifiez vos filtres.",
+  "Öffentlich sichtbar machen":"Rendre public","Wasserzeichen":"Filigrane","Dynamisches Cover":"Couverture dynamique","Referenzbild hochladen":"Téléverser une image de référence","Intro-Video hochladen":"Téléverser une vidéo d’introduction","Auf der Startseite empfohlen werden":"Recommander sur la page d’accueil",
+  "Meine Interessen":"Mes centres d’intérêt","Inhaltstyp":"Type de contenu","Stimme":"Voix","Mit Stimme":"Avec voix","Ohne Stimme":"Sans voix","Identität":"Identité","Beziehung":"Relation","Stimmung":"Ambiance","Perspektive":"Point de vue","Thema":"Thème","Wöchentliche Auswahl":"Sélection hebdomadaire","Beliebte Chats":"Discussions populaires","Neuerscheinungen":"Nouveautés","Magisch":"Magique","Szenario":"Scénario"
+ },
+ it: {
+  "Für dich":"Per te","Entdecken":"Scopri","Erstellen":"Crea","Chats":"Chat","Profil":"Profilo","Einstellungen":"Impostazioni","Sprache":"Lingua","Automatisch erkennen":"Rileva automaticamente",
+  "Benachrichtigungen":"Notifiche","Nachrichten":"Messaggi","Alle gelesen":"Segna tutto come letto","Gelesen":"Letto","Löschen":"Elimina","Zurück":"Indietro","Schließen":"Chiudi","Abbrechen":"Annulla","Bestätigen":"Conferma","Speichern":"Salva","Bearbeiten":"Modifica","Suchen":"Cerca","Filter":"Filtri","Anwenden":"Applica","Zurücksetzen":"Reimposta",
+  "Meine Charaktere":"I miei personaggi","Meine Kreationen":"Le mie creazioni","Meine Geschichten":"Le mie storie","Meine Personas":"Le mie personas","Charakter erstellen":"Crea personaggio","Geschichte erstellen":"Crea storia","Persona erstellen":"Crea persona","Charakter bearbeiten":"Modifica personaggio","Profil bearbeiten":"Modifica profilo",
+  "Name":"Nome","Alter":"Età","Geschlecht":"Genere","Persönlichkeit":"Personalità","Hintergrund":"Contesto","Hintergrundgeschichte":"Storia","Beschreibung":"Descrizione","Einführung":"Introduzione","Eröffnung":"Scena iniziale","Charaktere":"Personaggi","Kategorie":"Categoria","Bild":"Immagine","Profilbild":"Immagine del profilo","Titelbild":"Immagine di copertina","Hochladen":"Carica","Bild hochladen":"Carica immagine","Video hochladen":"Carica video",
+  "Antwortlänge":"Lunghezza della risposta","Schreibstil":"Stile di scrittura","Kreativität":"Creatività","Kurz":"Breve","Normal":"Normale","Lang":"Lunga","Natürlich":"Naturale","Emotional":"Emotivo","Beschreibend":"Descrittivo","Direkt":"Diretto","Literarisch":"Letterario",
+  "Chat-Einstellungen":"Impostazioni chat","Chat-Erlebnis":"Esperienza chat","Darstellung":"Aspetto","Sonstiges":"Altro","Medien & Assets":"Media e risorse","Chat-Archiv":"Archivio chat","Charakter-Gedächtnis":"Memoria del personaggio","Beziehungsfortschritt":"Progressi della relazione",
+  "Anmelden":"Accedi","Registrieren":"Registrati","Abmelden":"Esci","Mit Google anmelden":"Continua con Google","Passwort":"Password","E-Mail":"E-mail","Anzeigename":"Nome visualizzato","Biografie":"Biografia","Biografie":"Biografia","Follower":"Follower","Folgt":"Seguiti","Gefällt mir":"Mi piace","Kommentare":"Commenti","Senden":"Invia","Teilen":"Condividi",
+  "Du hast derzeit keine Benachrichtigungen.":"Al momento non hai notifiche.","Benachrichtigungen werden geladen …":"Caricamento notifiche …","Deine Unterhaltungen erscheinen hier.":"Le tue conversazioni appariranno qui.","Keine Charaktere gefunden.":"Nessun personaggio trovato.","Keine passenden Inhalte gefunden. Passe deine Filter an.":"Nessun contenuto corrispondente. Modifica i filtri.",
+  "Öffentlich sichtbar machen":"Rendi pubblico","Wasserzeichen":"Filigrana","Dynamisches Cover":"Copertina dinamica","Referenzbild hochladen":"Carica immagine di riferimento","Intro-Video hochladen":"Carica video introduttivo","Auf der Startseite empfohlen werden":"Consiglia nella home page",
+  "Meine Interessen":"I miei interessi","Inhaltstyp":"Tipo di contenuto","Stimme":"Voce","Mit Stimme":"Con voce","Ohne Stimme":"Senza voce","Identität":"Identità","Beziehung":"Relazione","Stimmung":"Atmosfera","Perspektive":"Prospettiva","Thema":"Tema","Wöchentliche Auswahl":"Selezione settimanale","Beliebte Chats":"Chat popolari","Neuerscheinungen":"Novità","Magisch":"Magico","Szenario":"Scenario"
+ },
+ tr: {
+  "Für dich":"Senin için","Entdecken":"Keşfet","Erstellen":"Oluştur","Chats":"Sohbetler","Profil":"Profil","Einstellungen":"Ayarlar","Sprache":"Dil","Automatisch erkennen":"Otomatik algıla",
+  "Benachrichtigungen":"Bildirimler","Nachrichten":"Mesajlar","Alle gelesen":"Tümünü okundu işaretle","Gelesen":"Okundu","Löschen":"Sil","Zurück":"Geri","Schließen":"Kapat","Abbrechen":"İptal","Bestätigen":"Onayla","Speichern":"Kaydet","Bearbeiten":"Düzenle","Suchen":"Ara","Filter":"Filtreler","Anwenden":"Uygula","Zurücksetzen":"Sıfırla",
+  "Meine Charaktere":"Karakterlerim","Meine Kreationen":"Oluşturduklarım","Meine Geschichten":"Hikâyelerim","Meine Personas":"Personalarım","Charakter erstellen":"Karakter oluştur","Geschichte erstellen":"Hikâye oluştur","Persona erstellen":"Persona oluştur","Charakter bearbeiten":"Karakteri düzenle","Profil bearbeiten":"Profili düzenle",
+  "Name":"Ad","Alter":"Yaş","Geschlecht":"Cinsiyet","Persönlichkeit":"Kişilik","Hintergrund":"Arka plan","Hintergrundgeschichte":"Geçmiş hikâyesi","Beschreibung":"Açıklama","Einführung":"Tanıtım","Eröffnung":"Açılış sahnesi","Charaktere":"Karakterler","Kategorie":"Kategori","Bild":"Görsel","Profilbild":"Profil fotoğrafı","Titelbild":"Kapak görseli","Hochladen":"Yükle","Bild hochladen":"Görsel yükle","Video hochladen":"Video yükle",
+  "Antwortlänge":"Yanıt uzunluğu","Schreibstil":"Yazım tarzı","Kreativität":"Yaratıcılık","Kurz":"Kısa","Normal":"Normal","Lang":"Uzun","Natürlich":"Doğal","Emotional":"Duygusal","Beschreibend":"Betimleyici","Direkt":"Doğrudan","Literarisch":"Edebi",
+  "Chat-Einstellungen":"Sohbet ayarları","Chat-Erlebnis":"Sohbet deneyimi","Darstellung":"Görünüm","Sonstiges":"Diğer","Medien & Assets":"Medya ve varlıklar","Chat-Archiv":"Sohbet arşivi","Charakter-Gedächtnis":"Karakter hafızası","Beziehungsfortschritt":"İlişki ilerlemesi",
+  "Anmelden":"Giriş yap","Registrieren":"Kaydol","Abmelden":"Çıkış yap","Mit Google anmelden":"Google ile devam et","Passwort":"Şifre","E-Mail":"E-posta","Anzeigename":"Görünen ad","Biografie":"Biyografi","Follower":"Takipçiler","Folgt":"Takip edilenler","Gefällt mir":"Beğen","Kommentare":"Yorumlar","Senden":"Gönder","Teilen":"Paylaş",
+  "Du hast derzeit keine Benachrichtigungen.":"Şu anda bildirimin yok.","Benachrichtigungen werden geladen …":"Bildirimler yükleniyor …","Deine Unterhaltungen erscheinen hier.":"Sohbetlerin burada görünecek.","Keine Charaktere gefunden.":"Karakter bulunamadı.","Keine passenden Inhalte gefunden. Passe deine Filter an.":"Eşleşen içerik bulunamadı. Filtrelerini ayarla.",
+  "Öffentlich sichtbar machen":"Herkese açık yap","Wasserzeichen":"Filigran","Dynamisches Cover":"Dinamik kapak","Referenzbild hochladen":"Referans görseli yükle","Intro-Video hochladen":"Tanıtım videosu yükle","Auf der Startseite empfohlen werden":"Ana sayfada öner",
+  "Meine Interessen":"İlgi alanlarım","Inhaltstyp":"İçerik türü","Stimme":"Ses","Mit Stimme":"Sesli","Ohne Stimme":"Sessiz","Identität":"Kimlik","Beziehung":"İlişki","Stimmung":"Ruh hâli","Perspektive":"Bakış açısı","Thema":"Tema","Wöchentliche Auswahl":"Haftanın seçimi","Beliebte Chats":"Popüler sohbetler","Neuerscheinungen":"Yeni çıkanlar","Magisch":"Büyülü","Szenario":"Senaryo"
+ },
+ pl: {
+  "Für dich":"Dla Ciebie","Entdecken":"Odkrywaj","Erstellen":"Utwórz","Chats":"Czaty","Profil":"Profil","Einstellungen":"Ustawienia","Sprache":"Język","Automatisch erkennen":"Wykryj automatycznie",
+  "Benachrichtigungen":"Powiadomienia","Nachrichten":"Wiadomości","Alle gelesen":"Oznacz wszystko jako przeczytane","Gelesen":"Przeczytane","Löschen":"Usuń","Zurück":"Wstecz","Schließen":"Zamknij","Abbrechen":"Anuluj","Bestätigen":"Potwierdź","Speichern":"Zapisz","Bearbeiten":"Edytuj","Suchen":"Szukaj","Filter":"Filtry","Anwenden":"Zastosuj","Zurücksetzen":"Resetuj",
+  "Meine Charaktere":"Moje postacie","Meine Kreationen":"Moje kreacje","Meine Geschichten":"Moje historie","Meine Personas":"Moje persony","Charakter erstellen":"Utwórz postać","Geschichte erstellen":"Utwórz historię","Persona erstellen":"Utwórz personę","Charakter bearbeiten":"Edytuj postać","Profil bearbeiten":"Edytuj profil",
+  "Name":"Nazwa","Alter":"Wiek","Geschlecht":"Płeć","Persönlichkeit":"Osobowość","Hintergrund":"Tło","Hintergrundgeschichte":"Historia postaci","Beschreibung":"Opis","Einführung":"Wprowadzenie","Eröffnung":"Scena otwierająca","Charaktere":"Postacie","Kategorie":"Kategoria","Bild":"Obraz","Profilbild":"Zdjęcie profilowe","Titelbild":"Zdjęcie w tle","Hochladen":"Prześlij","Bild hochladen":"Prześlij obraz","Video hochladen":"Prześlij film",
+  "Antwortlänge":"Długość odpowiedzi","Schreibstil":"Styl pisania","Kreativität":"Kreatywność","Kurz":"Krótka","Normal":"Normalna","Lang":"Długa","Natürlich":"Naturalny","Emotional":"Emocjonalny","Beschreibend":"Opisowy","Direkt":"Bezpośredni","Literarisch":"Literacki",
+  "Chat-Einstellungen":"Ustawienia czatu","Chat-Erlebnis":"Doświadczenie czatu","Darstellung":"Wygląd","Sonstiges":"Inne","Medien & Assets":"Media i zasoby","Chat-Archiv":"Archiwum czatu","Charakter-Gedächtnis":"Pamięć postaci","Beziehungsfortschritt":"Postęp relacji",
+  "Anmelden":"Zaloguj się","Registrieren":"Zarejestruj się","Abmelden":"Wyloguj się","Mit Google anmelden":"Kontynuuj z Google","Passwort":"Hasło","E-Mail":"E-mail","Anzeigename":"Nazwa wyświetlana","Biografie":"Biografia","Biografie":"Biografia","Follower":"Obserwujący","Folgt":"Obserwowani","Gefällt mir":"Lubię to","Kommentare":"Komentarze","Senden":"Wyślij","Teilen":"Udostępnij",
+  "Du hast derzeit keine Benachrichtigungen.":"Nie masz obecnie powiadomień.","Benachrichtigungen werden geladen …":"Ładowanie powiadomień …","Deine Unterhaltungen erscheinen hier.":"Tutaj pojawią się Twoje rozmowy.","Keine Charaktere gefunden.":"Nie znaleziono postaci.","Keine passenden Inhalte gefunden. Passe deine Filter an.":"Brak pasujących treści. Zmień filtry.",
+  "Öffentlich sichtbar machen":"Ustaw jako publiczne","Wasserzeichen":"Znak wodny","Dynamisches Cover":"Dynamiczna okładka","Referenzbild hochladen":"Prześlij obraz referencyjny","Intro-Video hochladen":"Prześlij film wprowadzający","Auf der Startseite empfohlen werden":"Polecaj na stronie głównej",
+  "Meine Interessen":"Moje zainteresowania","Inhaltstyp":"Typ treści","Stimme":"Głos","Mit Stimme":"Z głosem","Ohne Stimme":"Bez głosu","Identität":"Tożsamość","Beziehung":"Relacja","Stimmung":"Nastrój","Perspektive":"Perspektywa","Thema":"Temat","Wöchentliche Auswahl":"Wybór tygodnia","Beliebte Chats":"Popularne czaty","Neuerscheinungen":"Nowości","Magisch":"Magiczny","Szenario":"Scenariusz"
+ },
+ pt: {
+  "Für dich":"Para ti","Entdecken":"Descobrir","Erstellen":"Criar","Chats":"Conversas","Profil":"Perfil","Einstellungen":"Definições","Sprache":"Idioma","Automatisch erkennen":"Detetar automaticamente",
+  "Benachrichtigungen":"Notificações","Nachrichten":"Mensagens","Alle gelesen":"Marcar tudo como lido","Gelesen":"Lido","Löschen":"Eliminar","Zurück":"Voltar","Schließen":"Fechar","Abbrechen":"Cancelar","Bestätigen":"Confirmar","Speichern":"Guardar","Bearbeiten":"Editar","Suchen":"Pesquisar","Filter":"Filtros","Anwenden":"Aplicar","Zurücksetzen":"Repor",
+  "Meine Charaktere":"As minhas personagens","Meine Kreationen":"As minhas criações","Meine Geschichten":"As minhas histórias","Meine Personas":"As minhas personas","Charakter erstellen":"Criar personagem","Geschichte erstellen":"Criar história","Persona erstellen":"Criar persona","Charakter bearbeiten":"Editar personagem","Profil bearbeiten":"Editar perfil",
+  "Name":"Nome","Alter":"Idade","Geschlecht":"Género","Persönlichkeit":"Personalidade","Hintergrund":"Contexto","Hintergrundgeschichte":"História","Beschreibung":"Descrição","Einführung":"Introdução","Eröffnung":"Cena inicial","Charaktere":"Personagens","Kategorie":"Categoria","Bild":"Imagem","Profilbild":"Fotografia de perfil","Titelbild":"Imagem de capa","Hochladen":"Carregar","Bild hochladen":"Carregar imagem","Video hochladen":"Carregar vídeo",
+  "Antwortlänge":"Tamanho da resposta","Schreibstil":"Estilo de escrita","Kreativität":"Criatividade","Kurz":"Curta","Normal":"Normal","Lang":"Longa","Natürlich":"Natural","Emotional":"Emocional","Beschreibend":"Descritivo","Direkt":"Direto","Literarisch":"Literário",
+  "Chat-Einstellungen":"Definições do chat","Chat-Erlebnis":"Experiência de chat","Darstellung":"Aspeto","Sonstiges":"Outros","Medien & Assets":"Multimédia e recursos","Chat-Archiv":"Arquivo de chats","Charakter-Gedächtnis":"Memória da personagem","Beziehungsfortschritt":"Progresso da relação",
+  "Anmelden":"Entrar","Registrieren":"Registar","Abmelden":"Sair","Mit Google anmelden":"Continuar com Google","Passwort":"Palavra-passe","E-Mail":"E-mail","Anzeigename":"Nome apresentado","Biografie":"Biografia","Follower":"Seguidores","Folgt":"A seguir","Gefällt mir":"Gosto","Kommentare":"Comentários","Senden":"Enviar","Teilen":"Partilhar",
+  "Du hast derzeit keine Benachrichtigungen.":"Não tens notificações neste momento.","Benachrichtigungen werden geladen …":"A carregar notificações …","Deine Unterhaltungen erscheinen hier.":"As tuas conversas aparecerão aqui.","Keine Charaktere gefunden.":"Não foram encontradas personagens.","Keine passenden Inhalte gefunden. Passe deine Filter an.":"Não existem conteúdos correspondentes. Ajusta os filtros.",
+  "Öffentlich sichtbar machen":"Tornar público","Wasserzeichen":"Marca de água","Dynamisches Cover":"Capa dinâmica","Referenzbild hochladen":"Carregar imagem de referência","Intro-Video hochladen":"Carregar vídeo de introdução","Auf der Startseite empfohlen werden":"Recomendar na página inicial",
+  "Meine Interessen":"Os meus interesses","Inhaltstyp":"Tipo de conteúdo","Stimme":"Voz","Mit Stimme":"Com voz","Ohne Stimme":"Sem voz","Identität":"Identidade","Beziehung":"Relação","Stimmung":"Ambiente","Perspektive":"Perspetiva","Thema":"Tema","Wöchentliche Auswahl":"Seleção semanal","Beliebte Chats":"Conversas populares","Neuerscheinungen":"Novidades","Magisch":"Mágico","Szenario":"Cenário"
+ },
+ ru: {
+  "Für dich":"Для вас","Entdecken":"Обзор","Erstellen":"Создать","Chats":"Чаты","Profil":"Профиль","Einstellungen":"Настройки","Sprache":"Язык","Automatisch erkennen":"Определять автоматически",
+  "Benachrichtigungen":"Уведомления","Nachrichten":"Сообщения","Alle gelesen":"Отметить всё как прочитанное","Gelesen":"Прочитано","Löschen":"Удалить","Zurück":"Назад","Schließen":"Закрыть","Abbrechen":"Отмена","Bestätigen":"Подтвердить","Speichern":"Сохранить","Bearbeiten":"Изменить","Suchen":"Поиск","Filter":"Фильтры","Anwenden":"Применить","Zurücksetzen":"Сбросить",
+  "Meine Charaktere":"Мои персонажи","Meine Kreationen":"Мои работы","Meine Geschichten":"Мои истории","Meine Personas":"Мои персоны","Charakter erstellen":"Создать персонажа","Geschichte erstellen":"Создать историю","Persona erstellen":"Создать персону","Charakter bearbeiten":"Редактировать персонажа","Profil bearbeiten":"Редактировать профиль",
+  "Name":"Имя","Alter":"Возраст","Geschlecht":"Пол","Persönlichkeit":"Личность","Hintergrund":"Предыстория","Hintergrundgeschichte":"История персонажа","Beschreibung":"Описание","Einführung":"Введение","Eröffnung":"Начальная сцена","Charaktere":"Персонажи","Kategorie":"Категория","Bild":"Изображение","Profilbild":"Фото профиля","Titelbild":"Обложка профиля","Hochladen":"Загрузить","Bild hochladen":"Загрузить изображение","Video hochladen":"Загрузить видео",
+  "Antwortlänge":"Длина ответа","Schreibstil":"Стиль письма","Kreativität":"Креативность","Kurz":"Короткий","Normal":"Обычный","Lang":"Длинный","Natürlich":"Естественный","Emotional":"Эмоциональный","Beschreibend":"Описательный","Direkt":"Прямой","Literarisch":"Литературный",
+  "Chat-Einstellungen":"Настройки чата","Chat-Erlebnis":"Общение","Darstellung":"Внешний вид","Sonstiges":"Прочее","Medien & Assets":"Медиа и ресурсы","Chat-Archiv":"Архив чатов","Charakter-Gedächtnis":"Память персонажа","Beziehungsfortschritt":"Развитие отношений",
+  "Anmelden":"Войти","Registrieren":"Зарегистрироваться","Abmelden":"Выйти","Mit Google anmelden":"Продолжить с Google","Passwort":"Пароль","E-Mail":"Электронная почта","Anzeigename":"Отображаемое имя","Biografie":"Биография","Follower":"Подписчики","Folgt":"Подписки","Gefällt mir":"Нравится","Kommentare":"Комментарии","Senden":"Отправить","Teilen":"Поделиться",
+  "Du hast derzeit keine Benachrichtigungen.":"Сейчас у вас нет уведомлений.","Benachrichtigungen werden geladen …":"Загрузка уведомлений …","Deine Unterhaltungen erscheinen hier.":"Здесь появятся ваши беседы.","Keine Charaktere gefunden.":"Персонажи не найдены.","Keine passenden Inhalte gefunden. Passe deine Filter an.":"Подходящий контент не найден. Измените фильтры.",
+  "Öffentlich sichtbar machen":"Сделать общедоступным","Wasserzeichen":"Водяной знак","Dynamisches Cover":"Динамическая обложка","Referenzbild hochladen":"Загрузить референсное изображение","Intro-Video hochladen":"Загрузить вступительное видео","Auf der Startseite empfohlen werden":"Рекомендовать на главной странице",
+  "Meine Interessen":"Мои интересы","Inhaltstyp":"Тип контента","Stimme":"Голос","Mit Stimme":"С голосом","Ohne Stimme":"Без голоса","Identität":"Идентичность","Beziehung":"Отношения","Stimmung":"Настроение","Perspektive":"Точка зрения","Thema":"Тема","Wöchentliche Auswahl":"Выбор недели","Beliebte Chats":"Популярные чаты","Neuerscheinungen":"Новинки","Magisch":"Магия","Szenario":"Сценарий"
+ }
+};
+for (const [language, entries] of Object.entries(COMMON_UI_TRANSLATIONS)) {
+ UI_TRANSLATIONS[language] = Object.assign({}, UI_TRANSLATIONS[language] || {}, entries);
+}
+
 let activeLanguage = loadJSON("noir_language", null) || (SUPPORTED_LANGUAGES.includes((navigator.language||"de").slice(0,2)) ? (navigator.language||"de").slice(0,2) : "de");
 function getActiveTranslationLanguage(){
  const browserLang=(navigator.language||"de").slice(0,2);
  return activeLanguage==="auto"?(SUPPORTED_LANGUAGES.includes(browserLang)?browserLang:"de"):activeLanguage;
 }
+const translationOriginalText = new WeakMap();
+const translationLastOutput = new WeakMap();
 function translateSingleTextNode(node){
  if(!node||node.nodeType!==Node.TEXT_NODE)return;
  const lang=getActiveTranslationLanguage();
- if(lang==="de")return;
+ const current=node.nodeValue || "";
+ if(!translationOriginalText.has(node) || (translationLastOutput.has(node) && current!==translationLastOutput.get(node))){
+  translationOriginalText.set(node,current);
+ }
+ const original=translationOriginalText.get(node);
+ if(lang==="de"){
+  if(current!==original)node.nodeValue=original;
+  translationLastOutput.set(node,original);
+  return;
+ }
  const dict=UI_TRANSLATIONS[lang]||{};
- const original=node.nodeValue;
  const key=original.trim();
- if(!key||!Object.prototype.hasOwnProperty.call(dict,key))return;
+ if(!key)return;
+ let translated=dict[key];
+ // Labels mit angehängter Interpunktion (z. B. „Sprache:“) ebenfalls erkennen.
+ if(translated===undefined){
+  const match=key.match(/^(.+?)(\\s*[:：!?…])$/);
+  if(match && Object.prototype.hasOwnProperty.call(dict,match[1])){
+   translated=dict[match[1]]+match[2];
+  }
+ }
+ if(translated===undefined)translated=key;
  const leading=original.match(/^\\s*/)?.[0]||"";
  const trailing=original.match(/\\s*$/)?.[0]||"";
- const translated=dict[key];
- if(translated!==key)node.nodeValue=leading+translated+trailing;
+ const output=leading+translated+trailing;
+ if(current!==output)node.nodeValue=output;
+ translationLastOutput.set(node,output);
 }
 function translateElementAttributes(root){
  if(!root||root.nodeType!==Node.ELEMENT_NODE)return;
