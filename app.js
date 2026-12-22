@@ -2640,14 +2640,14 @@ function translateSingleTextNode(node){
  let translated=dict[key];
  // Labels mit angehängter Interpunktion (z. B. „Sprache:“) ebenfalls erkennen.
  if(translated===undefined){
-  const match=key.match(/^(.+?)(\\s*[:：!?…])$/);
+  const match=key.match(/^(.+?)(\s*[:：!?…])$/);
   if(match && Object.prototype.hasOwnProperty.call(dict,match[1])){
    translated=dict[match[1]]+match[2];
   }
  }
  if(translated===undefined)translated=key;
- const leading=original.match(/^\\s*/)?.[0]||"";
- const trailing=original.match(/\\s*$/)?.[0]||"";
+ const leading=original.match(/^\s*/)?.[0]||"";
+ const trailing=original.match(/\s*$/)?.[0]||"";
  const output=leading+translated+trailing;
  if(current!==output)node.nodeValue=output;
  translationLastOutput.set(node,output);
