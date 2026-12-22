@@ -4800,7 +4800,23 @@ function renderChatList() {
       if (activeChatId === session.id) { activeChatId = null; activeCharacter = null; }
       saveSessions(); saveChats(); renderChatList();
     });
-    actions.append(pin, remove);
+    const rename = document.createElement("button");
+    rename.type = "button";
+    rename.className = "chat-action-rename";
+    rename.textContent = "Umbenennen";
+    rename.addEventListener("click", () => {
+      const currentTitle = session.title || character?.name || session.characterName || "Chat";
+      const nextTitle = prompt("Name des gespeicherten Chats:", currentTitle);
+      if (nextTitle === null) return;
+      const cleanTitle = nextTitle.trim().slice(0, 60);
+      if (!cleanTitle) return toast("Bitte gib einen Chatnamen ein.");
+      session.title = cleanTitle;
+      session.updatedAt = new Date().toISOString();
+      saveSessions();
+      renderChatList();
+      toast("Chatname gespeichert.");
+    });
+    actions.append(pin, rename, remove);
 
     const content = document.createElement("div");
     content.className = "chat-list-content";
