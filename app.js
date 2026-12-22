@@ -3212,19 +3212,34 @@ let noirTranslationCache = loadJSON(noirTranslationCacheKey, {}) || {};
 let noirTranslationRun = false;
 let noirTranslationRescanRequested = false;
 let noirTranslationClickTimer = null;
+const NOIR_TRANSLATION_DEBOUNCE_MS = 130;
 const NOIR_TRANSLATION_SKIP = [
   "script","style","noscript","code","pre","svg","textarea","input",
   
 ].join(",");
+const noirTranslationDictionaryIndexes = new WeakMap();
 function getTranslationEntry(source, dictionary) {
   const key = String(source ?? "").trim();
   if (!key) return undefined;
   if (Object.prototype.hasOwnProperty.call(dictionary, key)) return dictionary[key];
+
+  // Vorbereiteter Kleinschreibungs-Index vermeidet wiederholtes Durchsuchen
+  // sämtlicher Wörterbucheinträge bei jedem einzelnen UI-Text.
+  let index = noirTranslationDictionaryIndexes.get(dictionary);
+  if (!index) {
+    index = new Map(Object.entries(dictionary).map(([label, value]) => [label.toLocaleLowerCase(), value]));
+    noirTranslationDictionaryIndexes.set(dictionary, index);
+  }
+
   const punctuation = key.match(/^(.+?)(\s*[:：!?…])$/);
-  if (punctuation && Object.prototype.hasOwnProperty.call(dictionary, punctuation[1])) return dictionary[punctuation[1]] + punctuation[2];
-  const lower = key.toLocaleLowerCase();
-  const match = Object.keys(dictionary).find(item => item.toLocaleLowerCase() === lower);
-  return match === undefined ? undefined : dictionary[match];
+  if (punctuation) {
+    if (Object.prototype.hasOwnProperty.call(dictionary, punctuation[1])) {
+      return dictionary[punctuation[1]] + punctuation[2];
+    }
+    const base = index.get(punctuation[1].toLocaleLowerCase());
+    if (base !== undefined) return base + punctuation[2];
+  }
+  return index.get(key.toLocaleLowerCase());
 }
 function translationIsVisible(element) {
   if (!element || !element.isConnected) return false;
@@ -3434,7 +3449,7 @@ function bindLanguageTranslationEvents() {
   const scheduleFullTranslation = () => {
     if (!getActiveTranslationLanguage()) return;
     clearTimeout(noirTranslationClickTimer);
-    noirTranslationClickTimer = setTimeout(() => translateInterface(document.body), 220);
+    noirTranslationClickTimer = setTimeout(() => translateInterface(document.body), NOIR_TRANSLATION_DEBOUNCE_MS);
   };
 
   // Interaktionen, Dialoge und dynamisch erzeugte Inhalte erneut scannen.
@@ -3452,7 +3467,10 @@ function bindLanguageTranslationEvents() {
         if (record.type === "childList") {
           return record.addedNodes.length > 0 || record.removedNodes.length > 0;
         }
-        if (record.type === "characterData") return true;
+        if (record.type === "characterData") {
+          // Eigene Übersetzungsänderungen lösen keinen weiteren Scan aus.
+          return noirTranslationOutputs.get(record.target) !== record.target.nodeValue;
+        }
         if (record.type === "attributes") {
           return ["open", "hidden", "placeholder", "aria-label", "title"].includes(record.attributeName);
         }
