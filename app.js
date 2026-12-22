@@ -3185,7 +3185,7 @@ function getTranslationEntry(source, dictionary) {
   const key = String(source ?? "").trim();
   if (!key) return undefined;
   if (Object.prototype.hasOwnProperty.call(dictionary, key)) return dictionary[key];
-  const punctuation = key.match(/^(.+?)(\\s*[:：!?…])$/);
+  const punctuation = key.match(/^(.+?)(\s*[:：!?…])$/);
   if (punctuation && Object.prototype.hasOwnProperty.call(dictionary, punctuation[1])) return dictionary[punctuation[1]] + punctuation[2];
   const lower = key.toLocaleLowerCase();
   const match = Object.keys(dictionary).find(item => item.toLocaleLowerCase() === lower);
@@ -3202,7 +3202,7 @@ function translateInterface(root = document.body) {
   const pending = new Map();
   const addPending = (source, target) => {
     const trimmed = String(source || "").trim();
-    if (!trimmed || trimmed.length > 220 || /\\n{2,}/.test(trimmed)) return;
+    if (!trimmed || trimmed.length > 220 || /\n{2,}/.test(trimmed)) return;
     const cacheKey = lang + "|" + trimmed;
     if (typeof noirTranslationCache[cacheKey] === "string") {
       target.apply(noirTranslationCache[cacheKey]); return;
@@ -3228,8 +3228,8 @@ function translateInterface(root = document.body) {
       original = current; noirTranslationOriginals.set(node, original);
     }
     if (!original.trim()) continue;
-    const leading = original.match(/^\\s*/)?.[0] || "";
-    const trailing = original.match(/\\s*$/)?.[0] || "";
+    const leading = original.match(/^\s*/)?.[0] || "";
+    const trailing = original.match(/\s*$/)?.[0] || "";
     addPending(original, { apply(translated) {
       if (!node.isConnected) return;
       const now = node.nodeValue || "";
