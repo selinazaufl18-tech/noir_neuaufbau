@@ -3171,6 +3171,7 @@ const noirTranslationAttributeOriginals = new WeakMap();
 const noirTranslationCacheKey = "noir_ui_translation_cache_v2";
 let noirTranslationCache = loadJSON(noirTranslationCacheKey, {}) || {};
 let noirTranslationRun = false;
+let noirTranslationRescanRequested = false;
 let noirTranslationClickTimer = null;
 const NOIR_TRANSLATION_SKIP = [
   "script","style","noscript","code","pre","svg","textarea","input",
@@ -3192,186 +3193,164 @@ function translationIsVisible(element) {
   return Boolean(element && element.isConnected && element.getClientRects().length);
 }
 function translateInterface(root = document.body) {
-  if (!root || noirTranslationRun) return;
+  if (!root) return;
+
+  // Während einer laufenden Anfrage einen erneuten Scan vormerken,
+  // statt den Aufruf stillschweigend zu verlieren.
+  if (noirTranslationRun) {
+    noirTranslationRescanRequested = true;
+    return;
+  }
+
   const lang = getActiveTranslationLanguage();
   document.documentElement.lang = lang;
   const dictionary = UI_TRANSLATIONS[lang] || {};
   const pending = new Map();
+
   const addPending = (source, target) => {
     const trimmed = String(source || "").trim();
     if (!trimmed || trimmed.length > 220 || /\n{2,}/.test(trimmed)) return;
+
     const cacheKey = lang + "|" + trimmed;
     if (typeof noirTranslationCache[cacheKey] === "string") {
-      target.apply(noirTranslationCache[cacheKey]); return;
+      target.apply(noirTranslationCache[cacheKey]);
+      return;
     }
+
     const known = getTranslationEntry(trimmed, dictionary);
-    if (known !== undefined) { target.apply(known); return; }
+    if (known !== undefined) {
+      target.apply(known);
+      return;
+    }
+
     if (!pending.has(trimmed)) pending.set(trimmed, []);
     pending.get(trimmed).push(target);
   };
+
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
     acceptNode(node) {
       const parent = node.parentElement;
-      if (!parent || parent.closest(NOIR_TRANSLATION_SKIP) || !translationIsVisible(parent)) return NodeFilter.FILTER_REJECT;
+      if (!parent || parent.closest(NOIR_TRANSLATION_SKIP) || !translationIsVisible(parent)) {
+        return NodeFilter.FILTER_REJECT;
+      }
       return NodeFilter.FILTER_ACCEPT;
     }
   });
+
   while (walker.nextNode()) {
     const node = walker.currentNode;
     const current = node.nodeValue || "";
     let original = noirTranslationOriginals.get(node);
     const previousOutput = noirTranslationOutputs.get(node);
+
     if (original === undefined || (previousOutput !== undefined && current !== previousOutput)) {
-      original = current; noirTranslationOriginals.set(node, original);
+      original = current;
+      noirTranslationOriginals.set(node, original);
     }
     if (!original.trim()) continue;
+
     const leading = original.match(/^\s*/)?.[0] || "";
     const trailing = original.match(/\s*$/)?.[0] || "";
-    addPending(original, { apply(translated) {
-      if (!node.isConnected) return;
-      const now = node.nodeValue || "";
-      if (now !== original && now !== previousOutput) return;
-      const output = lang === "de" ? original : leading + translated + trailing;
-      node.nodeValue = output; noirTranslationOutputs.set(node, output);
-    }});
+
+    addPending(original, {
+      apply(translated) {
+        if (!node.isConnected) return;
+        const now = node.nodeValue || "";
+        if (now !== original && now !== previousOutput) return;
+        const output = leading + translated + trailing;
+        node.nodeValue = output;
+        noirTranslationOutputs.set(node, output);
+      }
+    });
   }
-  const elements = root.querySelectorAll ? root.querySelectorAll("[placeholder],[aria-label],[title]") : [];
+
+  const elements = root.querySelectorAll
+    ? root.querySelectorAll("[placeholder],[aria-label],[title]")
+    : [];
+
   elements.forEach(element => {
     if (element.closest(NOIR_TRANSLATION_SKIP) || !translationIsVisible(element)) return;
-    for (const attribute of ["placeholder","aria-label","title"]) {
+
+    for (const attribute of ["placeholder", "aria-label", "title"]) {
       if (!element.hasAttribute(attribute)) continue;
+
       let originals = noirTranslationAttributeOriginals.get(element);
-      if (!originals) { originals = {}; noirTranslationAttributeOriginals.set(element, originals); }
+      if (!originals) {
+        originals = {};
+        noirTranslationAttributeOriginals.set(element, originals);
+      }
+
       const current = element.getAttribute(attribute) || "";
       if (originals[attribute] === undefined) originals[attribute] = current;
       const original = originals[attribute];
-      addPending(original, { apply(translated) {
-        if (!element.isConnected) return;
-        const now = element.getAttribute(attribute) || "";
-        if (now !== original && now !== translated) return;
-        element.setAttribute(attribute, lang === "de" ? original : translated);
-      }});
+
+      addPending(original, {
+        apply(translated) {
+          if (!element.isConnected) return;
+          const now = element.getAttribute(attribute) || "";
+          if (now !== original && now !== translated) return;
+          element.setAttribute(attribute, translated);
+        }
+      });
     }
   });
- 
-if (
-  lang === "de" ||
-  !noirUser ||
-  !supabaseClient ||
-  !pending.size ||
-  noirTranslationRun
-) return;
 
-noirTranslationRun = true;
+  if (lang === "de" || !noirUser || !supabaseClient || pending.size === 0) return;
 
-(async () => {
-  const maxItems = 120;
-  const batchSize = 30;
+  noirTranslationRun = true;
 
-  try {
-    // Texte sammeln und doppelte Einträge vermeiden
-    const entries = Array.from(pending.entries())
-      .filter(([text, targets]) =>
-        typeof text === "string" &&
-        text.trim().length > 0 &&
-        Array.isArray(targets) &&
-        targets.length > 0
-      )
-      .slice(0, maxItems);
+  (async () => {
+    const entries = Array.from(pending.entries()).slice(0, 120);
+    const batchSize = 30;
 
-    for (let offset = 0; offset < entries.length; offset += batchSize) {
-      // Bei abgelaufener Sitzung keine weiteren Anfragen senden
-      if (!noirUser || !supabaseClient) break;
+    try {
+      for (let offset = 0; offset < entries.length; offset += batchSize) {
+        if (!noirUser || !supabaseClient) break;
 
-      const batch = entries.slice(offset, offset + batchSize);
-
-      try {
-        const { data, error } =
-          await supabaseClient.functions.invoke(
-            "noir-translate",
-            {
-              body: {
-                texts: batch.map(([text]) => text),
-                target_lang: lang.toUpperCase()
-              }
-            }
-          );
+        const batch = entries.slice(offset, offset + batchSize);
+        const { data, error } = await supabaseClient.functions.invoke("noir-translate", {
+          body: {
+            texts: batch.map(([source]) => source),
+            target_lang: lang.toUpperCase()
+          }
+        });
 
         if (error) throw error;
 
         const translations = data?.translations;
-
-        if (
-          !Array.isArray(translations) ||
-          translations.length !== batch.length
-        ) {
+        if (!Array.isArray(translations) || translations.length !== batch.length) {
           throw new Error("Unvollständige Übersetzungsantwort");
         }
 
         batch.forEach(([source, targets], index) => {
           const translated = String(translations[index] ?? "").trim();
-
           if (!translated) return;
 
-          const cacheKey = lang + "|" + source;
-
-          // Übersetzung zwischenspeichern
-          noirTranslationCache[cacheKey] = translated;
-
-          // Nur gültige Ziele aktualisieren
+          noirTranslationCache[lang + "|" + source] = translated;
           targets.forEach(target => {
             try {
-              if (target && typeof target.apply === "function") {
-                target.apply(translated);
-              }
+              if (target && typeof target.apply === "function") target.apply(translated);
             } catch (applyError) {
-              console.warn(
-                "NOIR: Übersetzung konnte nicht angewendet werden:",
-                applyError
-              );
+              console.warn("NOIR: Übersetzung konnte nicht angewendet werden:", applyError);
             }
           });
-
-          // Nur den verarbeiteten Eintrag entfernen,
-          // falls inzwischen kein neuer Eintrag hinzugekommen ist.
-          if (pending.get(source) === targets) {
-            pending.delete(source);
-          }
         });
-
-      } catch (batchError) {
-        console.warn(
-          "NOIR: Übersetzungspaket fehlgeschlagen:",
-          batchError
-        );
-
-        // Bei einem Fehler verbleiben die nicht übersetzten
-        // Einträge in pending und können erneut verarbeitet werden.
-        break;
       }
-    }
-
-    // Übersetzungscache speichern
-    saveJSON(
-      "noir_ui_translation_cache_v2",
-      noirTranslationCache
-    );
-
-  } catch (error) {
-    console.error("NOIR Übersetzungsfehler:", error);
-
-  } finally {
-    // Sperre immer freigeben
-    noirTranslationRun = false;
-  }
-})();
-
-      const cacheEntries = Object.entries(noirTranslationCache);
-      if (cacheEntries.length > 900) noirTranslationCache = Object.fromEntries(cacheEntries.slice(-700));
-      saveJSON(noirTranslationCacheKey, noirTranslationCache);
     } catch (error) {
       console.warn("NOIR Sprachübersetzung vorübergehend nicht verfügbar:", error);
-    } finally { noirTranslationRun = false; }
+    } finally {
+      const cacheEntries = Object.entries(noirTranslationCache);
+      if (cacheEntries.length > 900) {
+        noirTranslationCache = Object.fromEntries(cacheEntries.slice(-700));
+      }
+      saveJSON(noirTranslationCacheKey, noirTranslationCache);
+      noirTranslationRun = false;
+
+      if (noirTranslationRescanRequested) {
+        noirTranslationRescanRequested = false;
+        setTimeout(() => translateInterface(document.body), 120);
+      }
+    }
   })();
 }
 function bindLanguageTranslationEvents() {
