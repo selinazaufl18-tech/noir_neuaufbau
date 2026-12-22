@@ -3705,7 +3705,6 @@ async function renderChatNotifications() {
   if (!list) return;
 
   list.replaceChildren();
-
   if (!noirUser || !supabaseClient) {
     list.textContent = "Melde dich an, um deine Benachrichtigungen zu sehen.";
     if (count) count.hidden = true;
@@ -3719,13 +3718,12 @@ async function renderChatNotifications() {
 
   const { data: messages, error } = await supabaseClient
     .from("noir_admin_messages")
-    .select("body, created_at")
+    .select("id, body, created_at")
     .eq("recipient_user_id", noirUser.id)
     .order("created_at", { ascending: false })
-    .limit(20);
+    .limit(50);
 
   list.replaceChildren();
-
   if (error) {
     console.error("NOIR Benachrichtigungen:", error);
     list.textContent = "Benachrichtigungen konnten nicht geladen werden.";
@@ -3733,57 +3731,118 @@ async function renderChatNotifications() {
     return;
   }
 
+  const readKey = "noir_read_notifications_" + noirUser.id;
+  const readIds = new Set(loadJSON(readKey, []));
+  const unread = (messages || []).filter(message => !readIds.has(String(message.id)));
+
+  if (count) {
+    count.textContent = "•";
+    count.hidden = unread.length === 0;
+    count.classList.toggle("has-unread", unread.length > 0);
+    count.setAttribute("aria-label", unread.length + " ungelesene Benachrichtigungen");
+  }
+
+  const toolbar = document.createElement("div");
+  toolbar.className = "notification-toolbar";
+  const markAll = document.createElement("button");
+  markAll.type = "button";
+  markAll.className = "notification-action";
+  markAll.textContent = "Alle gelesen";
+  markAll.disabled = unread.length === 0;
+  markAll.addEventListener("click", () => {
+    (messages || []).forEach(message => readIds.add(String(message.id)));
+    saveJSON(readKey, Array.from(readIds));
+    renderChatNotifications();
+  });
+  toolbar.appendChild(markAll);
+  list.appendChild(toolbar);
+
   if (!messages?.length) {
-    list.textContent = "Du hast derzeit keine neuen Benachrichtigungen.";
-    if (count) count.hidden = true;
+    const empty = document.createElement("p");
+    empty.className = "empty-state";
+    empty.textContent = "Du hast derzeit keine Benachrichtigungen.";
+    list.appendChild(empty);
     return;
   }
 
-  if (count) {
-    count.textContent = String(messages.length);
-    count.hidden = false;
-  }
-
-  messages.forEach((message) => {
-    const item = document.createElement("article");
-    item.className = "chat-notification-item";
-
-    const icon = document.createElement("span");
-    icon.className = "chat-notification-icon";
-    icon.textContent = String(message.body || "").startsWith("[NOIR_EVENT_NOTIFICATION]") || String(message.body || "").startsWith("🎉 EVENT-ANKÜNDIGUNG")
-      ? "🎉"
-      : "✦";
-
-    const content = document.createElement("div");
-    content.className = "chat-notification-content";
-
-    const title = document.createElement("strong");
+  messages.forEach(message => {
     const rawBody = String(message.body || "");
     const isEvent = rawBody.startsWith("[NOIR_EVENT_NOTIFICATION]") || rawBody.startsWith("🎉 EVENT-ANKÜNDIGUNG");
     const isAppNotice = rawBody.startsWith("[📢 APP-BENACHRICHTIGUNG] ");
+    let titleText = "Nachricht vom NOIR-Team";
     let visibleBody = rawBody;
+
     if (isEvent) {
-      title.textContent = "🎉 Event-Benachrichtigung";
-      visibleBody = rawBody.replace(/^(?:\\[NOIR_EVENT_NOTIFICATION\\]|🎉 EVENT-ANKÜNDIGUNG)\\n/, "");
+      titleText = "🎉 Event-Benachrichtigung";
+      visibleBody = rawBody
+        .replace(/^\[NOIR_EVENT_NOTIFICATION\]\n?/, "")
+        .replace(/^🎉 EVENT-ANKÜNDIGUNG\n?/, "");
     } else if (isAppNotice) {
-      const firstLine = rawBody.split("\\n", 1)[0];
-      title.textContent = "📢 " + firstLine.replace("[📢 APP-BENACHRICHTIGUNG] ", "");
-      visibleBody = rawBody.slice(firstLine.length).replace(/^\\n/, "");
-    } else {
-      title.textContent = "Nachricht vom NOIR-Team";
+      const firstLine = rawBody.split("\n", 1)[0];
+      titleText = "📢 " + firstLine.replace("[📢 APP-BENACHRICHTIGUNG] ", "");
+      visibleBody = rawBody.slice(firstLine.length).replace(/^\n/, "");
     }
 
+    const item = document.createElement("article");
+    item.className = "chat-notification-item";
+    if (!readIds.has(String(message.id))) item.classList.add("is-unread");
+
+    const icon = document.createElement("span");
+    icon.className = "chat-notification-icon";
+    icon.textContent = isEvent ? "🎉" : isAppNotice ? "📢" : "✦";
+
+    const content = document.createElement("div");
+    content.className = "chat-notification-content";
+    const title = document.createElement("strong");
+    title.textContent = titleText;
     const body = document.createElement("p");
     body.textContent = visibleBody;
-
     const date = document.createElement("time");
     date.dateTime = message.created_at || "";
     date.textContent = message.created_at
       ? new Date(message.created_at).toLocaleString("de-DE")
       : "";
-
     content.append(title, body, date);
-    item.append(icon, content);
+
+    const actions = document.createElement("div");
+    actions.className = "notification-item-actions";
+    if (!readIds.has(String(message.id))) {
+      const markRead = document.createElement("button");
+      markRead.type = "button";
+      markRead.className = "notification-action";
+      markRead.textContent = "Gelesen";
+      markRead.addEventListener("click", () => {
+        readIds.add(String(message.id));
+        saveJSON(readKey, Array.from(readIds));
+        renderChatNotifications();
+      });
+      actions.appendChild(markRead);
+    }
+
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "notification-action danger";
+    remove.textContent = "Löschen";
+    remove.addEventListener("click", async () => {
+      remove.disabled = true;
+      const { error: deleteError } = await supabaseClient
+        .from("noir_admin_messages")
+        .delete()
+        .eq("id", message.id)
+        .eq("recipient_user_id", noirUser.id);
+      if (deleteError) {
+        console.error("NOIR Benachrichtigung löschen:", deleteError);
+        toast("Benachrichtigung konnte nicht gelöscht werden.");
+        remove.disabled = false;
+        return;
+      }
+      readIds.delete(String(message.id));
+      saveJSON(readKey, Array.from(readIds));
+      renderChatNotifications();
+    });
+    actions.appendChild(remove);
+
+    item.append(icon, content, actions);
     list.appendChild(item);
   });
 }
