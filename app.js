@@ -2062,35 +2062,46 @@ async function afterLogin() {
 }
 
 async function signIn() {
-  if (!supabaseClient) {
-    toast("Supabase ist nicht verfügbar.");
-    return;
+  const status = $("authStatus");
+  const showStatus = (message, isError = false) => {
+    if (status) {
+      status.textContent = message;
+      status.style.color = isError ? "#ff9baf" : "#d8c5ff";
+    }
+  };
+
+  try {
+    showStatus("Anmeldung wird geprüft …");
+    const email = $("authEmail")?.value.trim();
+    const password = $("authPassword")?.value;
+
+    if (!email || !password) {
+      showStatus("Bitte gib deine E-Mail-Adresse und dein Passwort ein.", true);
+      return;
+    }
+    if (!supabaseClient) {
+      showStatus("Die Verbindung zum Anmeldeserver fehlt. Bitte lade NOIR neu.", true);
+      return;
+    }
+
+    const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+    if (error) {
+      showStatus(error.message || "Anmeldung fehlgeschlagen.", true);
+      return;
+    }
+    if (!data?.user) {
+      showStatus("Es wurde kein Benutzerkonto zurückgegeben. Bitte erneut versuchen.", true);
+      return;
+    }
+
+    noirUser = data.user;
+    releaseMandatoryAuthGate();
+    await afterLogin();
+    toast("Du bist angemeldet.");
+  } catch (error) {
+    console.error("NOIR Anmeldung:", error);
+    showStatus("Anmeldefehler: " + (error?.message || String(error)), true);
   }
-
-  const email = $("authEmail")?.value.trim();
-  const password = $("authPassword")?.value;
-
-  if (!email || !password) {
-    toast("Bitte E-Mail und Passwort eingeben.");
-    return;
-  }
-
-  const { data, error } = await supabaseClient.auth.signInWithPassword({
-    email,
-    password
-  });
-
-  if (error) {
-    toast(error.message);
-    return;
-  }
-
-  noirUser = data.user;
-  releaseMandatoryAuthGate();
-
-  await afterLogin();
-
-  toast("Du bist angemeldet.");
 }
 
 async function signUp() {
@@ -2147,6 +2158,12 @@ async function signInWithGoogle() {
 
   if (error) toast(error.message);
 }
+
+// Funktionen explizit global bereitstellen, damit die Login-Schaltflächen sie
+// auch dann erreichen, wenn die übrige Oberfläche noch nicht initialisiert ist.
+window.signIn = signIn;
+window.signUp = signUp;
+window.signInWithGoogle = signInWithGoogle;
 
 async function signOut() {
   if (!supabaseClient) return;
