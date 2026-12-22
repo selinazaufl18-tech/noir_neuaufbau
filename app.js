@@ -848,7 +848,8 @@ function saveChats() {
 }
 
 function saveSessions() {
-  saveJSON(STORAGE_KEYS.sessions, chatSessions);
+  // Unbegonnene Entwürfe bleiben nur während des geöffneten Chats im Speicher.
+  saveJSON(STORAGE_KEYS.sessions, chatSessions.filter(session => !session.pending));
 }
 
 function saveMemories() {
@@ -4718,17 +4719,19 @@ function renderChatList() {
   const container = $("chatList");
   if (!container) return;
   container.replaceChildren();
-  if (!chatSessions.length) {
+
+  const visibleSessions = chatSessions.filter(session => {
+    if (session.pending) return false;
+    const history = chats[session.id] || [];
+    return history.some(message => message.role === "user" && String(message.content || "").trim());
+  });
+
+  if (!visibleSessions.length) {
     container.innerHTML = `<p class="empty-state">Deine Unterhaltungen erscheinen hier.</p>`;
     return;
   }
 
-  chatSessions
-  .filter(session => {
-    if (session.pending) return false;
-    const history = chats[session.id] || [];
-    return history.some(message => message.role === "user" && String(message.content || "").trim());
-  })
+  visibleSessions
   .slice().sort((a, b) => {
     if (Boolean(a.pinned) !== Boolean(b.pinned)) return a.pinned ? -1 : 1;
     return String(b.updatedAt || b.createdAt || "").localeCompare(String(a.updatedAt || a.createdAt || ""));
