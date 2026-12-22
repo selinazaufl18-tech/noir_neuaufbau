@@ -1057,6 +1057,14 @@ function showView(viewName) {
     renderMyCharacters();
     renderStories();
   }
+
+  // Nach dem Rendern übersetzen: Viele Bereiche werden erst beim Öffnen
+  // aufgebaut (Chats, Profil, Entdecken, Erstellen und Einstellungsdialoge).
+  // So werden auch neu erzeugte Texte und Attribute erfasst.
+  if (target) {
+    translateInterface(target);
+    flushDeepLTranslationQueue();
+  }
 }
 
 
