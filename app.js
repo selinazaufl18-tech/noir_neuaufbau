@@ -4837,6 +4837,8 @@ function renderChatList() {
 
   if (!visibleSessions.length) {
     container.innerHTML = `<p class="empty-state">Deine Unterhaltungen erscheinen hier.</p>`;
+    translateInterface(container);
+    flushDeepLTranslationQueue();
     return;
   }
 
@@ -4953,6 +4955,11 @@ function renderChatList() {
     item.addEventListener("pointercancel", () => { startPoint = null; });
     container.appendChild(item);
   });
+
+  // Die Chatliste wird vollständig dynamisch aufgebaut. Deshalb direkt nach
+  // dem Rendern übersetzen und unbekannte Texte an den Übersetzungsdienst geben.
+  translateInterface(container);
+  flushDeepLTranslationQueue();
 }
 
 /* ---------- 37. NEUEN CHAT STARTEN ---------- */
