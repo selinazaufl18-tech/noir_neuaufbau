@@ -2640,3 +2640,79 @@ body.privacy-required { overflow: hidden; }
 .noir-model-toggles input { width:auto; }
 .noir-model-admin h5 { margin:18px 0 8px; }
 .noir-model-admin > input { margin:5px 0; }
+
+
+/* NOIR Wallet – mobile Kachelansicht nach der Profilvorlage */
+.noir-wallet-card {
+  display:block;
+  margin:20px 0 22px;
+  padding:0;
+  overflow:hidden;
+  border:0;
+  border-radius:20px;
+  background:transparent;
+}
+.noir-wallet-heading {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  margin:0 2px 12px;
+}
+.noir-wallet-heading .eyebrow { margin:0; color:#c8a7ff; letter-spacing:.16em; font-size:11px; font-weight:800; }
+.noir-wallet-mark { color:#a99bb8; font-size:11px; letter-spacing:.08em; }
+.noir-wallet-tiles {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:9px;
+}
+.noir-wallet-tile {
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  justify-content:flex-start;
+  min-width:0;
+  min-height:128px;
+  padding:13px 11px;
+  border:1px solid rgba(181,138,255,.13);
+  border-radius:16px;
+  background:linear-gradient(145deg,#211927,#17121d);
+}
+.noir-wallet-tile.noir-wallet-primary {
+  border-color:rgba(222,143,190,.25);
+  background:linear-gradient(145deg,#30202d,#1b141d);
+}
+.noir-wallet-icon { color:#d5a5ff; font-size:20px; line-height:1; margin-bottom:9px; }
+.noir-wallet-primary .noir-wallet-icon { color:#f08db7; }
+.noir-wallet-label { color:#b9adbf; font-size:11px; line-height:1.3; }
+.noir-wallet-tile strong {
+  display:block;
+  max-width:100%;
+  margin:6px 0 3px;
+  color:#f3d9e8;
+  font-size:clamp(16px,4.6vw,22px);
+  line-height:1.15;
+  overflow-wrap:anywhere;
+  font-variant-numeric:tabular-nums;
+}
+.noir-wallet-tile:not(.noir-wallet-primary) strong { color:#e4d7f4; font-size:clamp(14px,3.8vw,18px); }
+.noir-wallet-tile small { color:#94889d; font-size:10px; line-height:1.35; }
+.noir-wallet-note {
+  margin:11px 2px 0;
+  color:#9d91a7;
+  font-size:11px;
+  line-height:1.5;
+}
+.noir-coin-history {
+  margin-top:14px;
+  padding:14px;
+  border:1px solid rgba(181,138,255,.13);
+  border-radius:15px;
+  background:#15111b;
+}
+.noir-coin-history > strong { display:block; margin-bottom:9px; color:#d9c6ed; font-size:13px; }
+.noir-shop-preview { display:none; }
+@media(max-width:360px) {
+  .noir-wallet-tiles { gap:6px; }
+  .noir-wallet-tile { min-height:120px; padding:11px 8px; }
+  .noir-wallet-label { font-size:10px; }
+}
