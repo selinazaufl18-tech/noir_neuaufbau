@@ -21,10 +21,10 @@
   <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png">
 
   <link rel="manifest" href="./manifest.json">
-  <link rel="stylesheet" href="./style.css?v=20261222-14">
+  <link rel="stylesheet" href="./style.css?v=20261222-15">
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="./app.js?v=20261222-24" defer></script>
+  <script src="./app.js?v=20261222-25" defer></script>
 </head>
 
 <body>
@@ -466,6 +466,12 @@
 
       <div id="generalSettings"></div>
       <div id="adminSettings"></div>
+
+      <div class="settings-account-actions">
+        <button type="button" id="settingsSignOutBtn" class="settings-signout-btn" hidden>
+          Abmelden
+        </button>
+      </div>
 
     </div>
   </dialog>
