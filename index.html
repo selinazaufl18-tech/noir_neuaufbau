@@ -62,10 +62,10 @@
       }, 12000);
     })();
   </script>
-  <link rel="stylesheet" href="./style.css?v=20261223-74">
+  <link rel="stylesheet" href="./style.css?v=20261223-75">
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-  <script src="./app.js?v=20261223-108" defer></script>
+  <script src="./app.js?v=20261223-109" defer></script>
 </head>
 
 <body class="auth-required">
@@ -205,12 +205,12 @@
             <strong id="noirWalletBalance">— ✦</strong>
             <small>Guthaben und Transaktionen öffnen ›</small>
           </button>
-          <div class="noir-wallet-tile noir-wallet-shop">
+          <button type="button" id="openShopBtn" class="noir-wallet-tile noir-wallet-shop">
             <span class="noir-wallet-icon">＋</span>
             <span class="noir-wallet-label">NOIR SHOP</span>
-            <strong>Bald verfügbar</strong>
-            <small>Coin-Pakete und Extras</small>
-          </div>
+            <strong>Coins kaufen</strong>
+            <small>Coin-Pakete ansehen ›</small>
+          </button>
         </section>
 
         <div class="profile-stats">
@@ -247,6 +247,14 @@
         <p>NOIR COINS</p>
         <strong id="noirWalletPageBalance">— ✦</strong>
         <small>Dein aktuelles Guthaben</small>
+      </section>
+      <section class="noir-shop-section" aria-label="NOIR Coin-Shop">
+        <div class="noir-wallet-transactions-heading">
+          <div><span class="eyebrow">NOIR SHOP</span><h2>Coin-Pakete</h2></div>
+        </div>
+        <p id="noirShopStatus" class="noir-shop-status">Coin-Pakete werden geladen …</p>
+        <div id="noirShopProducts" class="noir-shop-products"></div>
+        <p class="noir-shop-legal">Sichere Zahlung über Stripe. Coins werden nach erfolgreicher Zahlungsbestätigung gutgeschrieben.</p>
       </section>
       <section class="noir-wallet-transactions">
         <div class="noir-wallet-transactions-heading">
