@@ -2756,17 +2756,17 @@ body.privacy-required { overflow: hidden; }
 /* Profil: Coins- und Shop-Kachel etwas kompakter */
 .noir-wallet-open,
 .noir-wallet-card .noir-wallet-shop {
-  min-height: 126px;
-  padding: 12px 9px;
+  min-height: 118px;
+  padding: 10px 9px;
 }
 .noir-wallet-open .noir-wallet-icon,
 .noir-wallet-card .noir-wallet-shop .noir-wallet-icon {
   margin-bottom: 6px;
-  font-size: 25px;
+  font-size: 23px;
 }
 .noir-wallet-open strong {
   margin: 3px 0 2px;
-  font-size: clamp(23px,6.2vw,30px);
+  font-size: clamp(22px,6vw,28px);
 }
 .noir-wallet-open small,
 .noir-wallet-card .noir-wallet-shop small {
@@ -2774,5 +2774,5 @@ body.privacy-required { overflow: hidden; }
 }
 @media(max-width:360px) {
   .noir-wallet-open,
-  .noir-wallet-card .noir-wallet-shop { min-height: 118px; }
+  .noir-wallet-card .noir-wallet-shop { min-height: 112px; }
 }
