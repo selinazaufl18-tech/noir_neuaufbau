@@ -2797,3 +2797,20 @@ body.privacy-required { overflow: hidden; }
 .noir-shop-buy:disabled { opacity: .6; cursor: wait; }
 .noir-shop-legal { color: #8f849b; font-size: 11px; line-height: 1.5; margin: 14px 0 0; }
 @media(max-width:380px) { .noir-shop-products { grid-template-columns: 1fr; } }
+
+
+/* NOIR Abonnements */
+.noir-membership-section { margin-top: 20px; }
+.noir-subscription-plans { display: grid; grid-template-columns: 1fr; gap: 14px; }
+.noir-subscription-card { padding: 18px; border: 1px solid rgba(181,138,255,.25); border-radius: 18px; background: linear-gradient(145deg,#21172e,#100d17); }
+.noir-subscription-card.featured { border-color: #b58aff; box-shadow: 0 0 22px rgba(181,138,255,.14); }
+.noir-subscription-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.noir-subscription-heading h3 { margin:0; color:#f1e7ff; font-size:19px; }
+.noir-subscription-tag { padding:5px 10px; border-radius:99px; background:rgba(181,138,255,.18); color:#d7baff; font-size:11px; font-weight:800; }
+.noir-subscription-price { margin-top:12px; color:#fff; font-size:26px; font-weight:850; }
+.noir-subscription-bonus { color:#d2b8ff; font-size:13px; font-weight:700; }
+.noir-subscription-benefits { padding-left:20px; color:#c8bdd4; font-size:13px; line-height:1.75; }
+.noir-subscription-benefits li::marker { color:#bd8cff; }
+.noir-subscription-buy { width:100%; margin-top:8px; }
+.noir-subscription-buy:disabled { opacity:.65; cursor:default; }
+.noir-subscription-current { margin-top:12px; padding:11px; border-radius:12px; color:#c7b2e6; background:rgba(181,138,255,.1); text-align:center; font-size:13px; }
