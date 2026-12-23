@@ -2856,9 +2856,9 @@ function renderNoirModelPicker() {
   noirAvailableModels.forEach(model => {
     const option = document.createElement("option");
     option.value = model.slug;
-    const cost = Number(model.min_cost) === Number(model.max_cost)
-      ? Number(model.min_cost) + " Coins"
-      : Number(model.min_cost) + "–" + Number(model.max_cost) + " Coins";
+    const cost = model.price_mode === "token_usage"
+      ? Number(model.min_cost) + " Coins / 10.000 Tokens"
+      : (Number(model.min_cost) === Number(model.max_cost) ? Number(model.min_cost) + " Coins" : Number(model.min_cost) + "–" + Number(model.max_cost) + " Coins");
     option.textContent = model.display_name + " · " + cost;
     select.appendChild(option);
   });
@@ -2873,9 +2873,9 @@ function renderNoirModelPicker() {
     const model = getSelectedNoirModel();
     if (model) {
       noirCurrentModelName = model.display_name;
-      noirCurrentModelCostText = Number(model.min_cost) === Number(model.max_cost)
-        ? Number(model.min_cost) + " Coins je Antwort"
-        : Number(model.min_cost) + "–" + Number(model.max_cost) + " Coins je Antwort";
+      noirCurrentModelCostText = model.price_mode === "token_usage"
+        ? Number(model.min_cost) + " Coins je 10.000 Tokens"
+        : (Number(model.min_cost) === Number(model.max_cost) ? Number(model.min_cost) + " Coins je Antwort" : Number(model.min_cost) + "–" + Number(model.max_cost) + " Coins je Antwort");
       updateNoirWalletUI();
     }
   };
@@ -3189,9 +3189,9 @@ async function refreshNoirModelInfo() {
   const selected = getSelectedNoirModel();
   if (selected) {
     noirCurrentModelName = selected.display_name || "NOIR KI";
-    noirCurrentModelCostText = Number(selected.min_cost) === Number(selected.max_cost)
-      ? Number(selected.min_cost) + " Coins je Antwort"
-      : Number(selected.min_cost) + "–" + Number(selected.max_cost) + " Coins je Antwort";
+    noirCurrentModelCostText = selected.price_mode === "token_usage"
+      ? Number(selected.min_cost) + " Coins je 10.000 Tokens"
+      : (Number(selected.min_cost) === Number(selected.max_cost) ? Number(selected.min_cost) + " Coins je Antwort" : Number(selected.min_cost) + "–" + Number(selected.max_cost) + " Coins je Antwort");
   }
   renderNoirModelPicker();
   updateNoirWalletUI();
@@ -3204,7 +3204,7 @@ async function renderAdminModels(panel) {
   heading.textContent = "KI-Modelle & Coin-Preise";
   const hint = document.createElement("p");
   hint.className = "settings-note";
-  hint.textContent = "Nur der Admin bestimmt, welche Modelle Nutzer verwenden können. Verwende ausschließlich aktive Groq-Modellkennungen; die Auswahl im Chat wird serverseitig geprüft und abgerechnet.";
+  hint.textContent = "Nur der Admin bestimmt aktive Groq-Modelle und Coin-Raten. Bei Token-Modellen gilt die Rate je 10.000 tatsächlich verbrauchter Tokens; Bilder und Videos erhalten später eigene Festpreise."
   const list = document.createElement("div");
   list.className = "admin-character-list";
   list.textContent = "Modelle werden geladen …";
@@ -3241,14 +3241,14 @@ async function renderAdminModels(panel) {
     const costRow = document.createElement("div");
     costRow.className = "noir-model-cost-row";
     const min = document.createElement("input");
-    min.type = "number"; min.min = "2"; min.max = "100"; min.value = String(model.min_cost);
-    min.setAttribute("aria-label", "Mindestkosten in Coins");
+    min.type = "number"; min.min = "1"; min.max = "100"; min.value = String(model.min_cost);
+    min.setAttribute("aria-label", "Coin-Rate je 10.000 Tokens oder Mindestpreis");
     const max = document.createElement("input");
     max.type = "number"; max.min = "0"; max.max = "100"; max.value = String(model.max_cost);
-    max.setAttribute("aria-label", "Maximalkosten in Coins");
+    max.setAttribute("aria-label", "Maximalpreis (bei Tokenmodellen gleich der Rate)");
     costRow.append(min, max);
     const mode = document.createElement("select");
-    [["fixed","Fester Preis"],["response_length","Preis nach Antwortlänge"]].forEach(([v,l]) => {
+    [["fixed","Fester Preis"],["response_length","Preis nach Antwortlänge"],["token_usage","Tokens: Coins je 10.000 Tokens"]].forEach(([v,l]) => {
       const option = document.createElement("option"); option.value=v; option.textContent=l; mode.appendChild(option);
     });
     mode.value = model.price_mode || "fixed";
@@ -3265,7 +3265,7 @@ async function renderAdminModels(panel) {
     save.type="button"; save.className="primary-btn"; save.textContent="Speichern";
     save.addEventListener("click", async () => {
       const minCost = Number(min.value), maxCost = Number(max.value);
-      if (!name.value.trim() || !providerModel.value.trim() || !Number.isInteger(minCost) || !Number.isInteger(maxCost) || minCost < 2 || maxCost < minCost || maxCost > 100) {
+      if (!name.value.trim() || !providerModel.value.trim() || !Number.isInteger(minCost) || !Number.isInteger(maxCost) || minCost < 1 || maxCost < minCost || maxCost > 100) {
         toast("Bitte prüfe Modellname, Groq-Modellkennung und Coin-Preise.");
         return;
       }
@@ -3301,7 +3301,7 @@ async function renderAdminModels(panel) {
   const addName = document.createElement("input"); addName.placeholder="Anzeigename, z. B. NOIR Pro"; addName.maxLength=60;
   const addSlug = document.createElement("input"); addSlug.placeholder="Eindeutige Kennung, z. B. noir-pro"; addSlug.maxLength=60;
   const addProvider = document.createElement("input"); addProvider.placeholder="Groq-Modellkennung, z. B. llama-…";
-  const addMin = document.createElement("input"); addMin.type="number"; addMin.min="2"; addMin.max="100"; addMin.value="2"; addMin.placeholder="Mindestkosten";
+  const addMin = document.createElement("input"); addMin.type="number"; addMin.min="1"; addMin.max="100"; addMin.value="2"; addMin.placeholder="Mindestkosten";
   const addMax = document.createElement("input"); addMax.type="number"; addMax.min="0"; addMax.max="100"; addMax.value="2"; addMax.placeholder="Maximalkosten";
   const addButton = document.createElement("button"); addButton.type="button"; addButton.className="secondary-btn"; addButton.textContent="Modell anlegen";
   addButton.addEventListener("click", async () => {
@@ -5295,7 +5295,7 @@ async function sendMessage(event) {
 
   if (!text) return;
   const chosenModel = getSelectedNoirModel();
-  const minimumCost = Number(chosenModel?.min_cost || 2);
+  const minimumCost = chosenModel?.price_mode === "token_usage" ? 1 : Number(chosenModel?.min_cost || 2);
   if (noirWalletBalance !== null && noirWalletBalance < minimumCost) {
     toast("Für dieses Modell benötigst du mindestens " + minimumCost + " NOIR Coins. Öffne den Shop und lade dein Guthaben auf.");
     return;
