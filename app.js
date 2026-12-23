@@ -2359,6 +2359,10 @@ async function renderProfile() {
     return;
   }
 
+  // Adminstatus vor der Mitgliedschaftsanzeige sicher aus Supabase laden.
+  // Dadurch kann ein früher Profil-Render nicht den vorläufigen Nutzerstatus anzeigen.
+  await refreshNoirAdminStatus();
+
   $("profileName").textContent =
     profile.display_name || noirUser.email || "NOIR Nutzer";
 
