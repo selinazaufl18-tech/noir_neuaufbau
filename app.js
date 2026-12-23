@@ -3019,6 +3019,14 @@ async function renderNoirSubscriptions() {
     if (status) status.textContent = active
       ? "Aktuelle Mitgliedschaft: NOIR " + active.plan_slug.toUpperCase() + " · " + active.status
       : "Wähle deine Mitgliedschaft. Die Zahlung und Verlängerung laufen sicher über Stripe.";
+    if (active) {
+      const manage = document.createElement("button");
+      manage.type = "button";
+      manage.className = "secondary-btn noir-subscription-manage";
+      manage.textContent = "Abonnement verwalten / kündigen";
+      manage.addEventListener("click", startNoirCustomerPortal);
+      container.append(manage);
+    }
     (plans || []).forEach(plan => {
       const card = document.createElement("article");
       card.className = "noir-subscription-card noir-sub-" + plan.slug;
@@ -3080,6 +3088,20 @@ async function renderNoirSubscriptions() {
   }
 }
 
+async function startNoirCustomerPortal() {
+  try {
+    const { data, error } = await supabaseClient.functions.invoke("noir-create-customer-portal", { body: {} });
+    if (error) throw error;
+    const url = data?.url;
+    if (typeof url !== "string") throw new Error(data?.error || "Stripe hat keinen Verwaltungslink zurückgegeben.");
+    const parsed = new URL(url);
+    if (parsed.protocol !== "https:" || parsed.hostname !== "billing.stripe.com") throw new Error("Ungültiger Stripe-Verwaltungslink.");
+    window.location.assign(parsed.href);
+  } catch (error) {
+    console.error("NOIR Abo-Verwaltung:", error);
+    toast(error?.message || "Die Abo-Verwaltung konnte nicht geöffnet werden.");
+  }
+}
 async function startNoirSubscriptionCheckout(planSlug, button) {
   if (!noirUser || !supabaseClient) {
     showMandatoryAuthGate();
