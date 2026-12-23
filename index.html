@@ -65,7 +65,7 @@
   <link rel="stylesheet" href="./style.css?v=20261223-76">
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-  <script src="./app.js?v=20261223-tokenbilling1" defer></script>
+  <script src="./app.js?v=20261223-chatmodelui1" defer></script>
 </head>
 
 <body class="auth-required">
@@ -288,14 +288,11 @@
           <div>
             <h2 id="chatName">LV 0 · Allein</h2>
             <p id="chatStatus">0 Nachrichten · noch 20 bis LV 1</p>
-            <p id="chatModelInfo" class="chat-model-info">NOIR Standard · 2 Coins je Antwort</p>
-            <label class="noir-model-picker-label" for="noirModelSelect">KI-Modell auswählen</label>
-            <select id="noirModelSelect" class="noir-model-picker" aria-label="KI-Modell auswählen">
-              <option value="noir-standard">NOIR Standard · 2 Coins</option>
-            </select>
+            <p id="chatModelInfo" class="chat-model-info" hidden>NOIR Standard</p>
           </div>
         </div>
 
+        <button type="button" id="openNoirModelDialogBtn" class="noir-model-icon-btn" aria-label="KI-Modell auswählen" title="KI-Modell auswählen">N</button>
         <button type="button" id="chatSettingsBtn" aria-label="Chat-Einstellungen">
           ⚙️
         </button>
@@ -308,7 +305,7 @@
         <button type="button" id="relationshipRewardsBtn">🎁 Belohnungen (0)</button>
       </div>
 
-      <div class="chat-tools noir-chat-wallet-row"><span>Guthaben: <strong id="chatCoinBalance">— ✦</strong></span><button type="button" id="chatHistoryBtn">
+      <div class="chat-tools noir-chat-wallet-row"><button type="button" id="chatCoinBalance" class="chat-low-balance-btn" aria-label="Guthaben aufladen" onclick="showView('walletView')">Guthaben: — ✦</button><button type="button" id="chatHistoryBtn">
           Verlauf
         </button>
       </div>
@@ -338,6 +335,15 @@
       </form>
 
     </section>
+
+    <dialog id="noirModelDialog" class="noir-model-dialog">
+      <div class="dialog-content">
+        <button type="button" class="close" id="closeNoirModelDialog" aria-label="Schließen">×</button>
+        <h2>NOIR KI-Modell</h2><p>Wähle das Modell für diesen Chat.</p>
+        <label class="noir-model-picker-label" for="noirModelSelect">Verfügbares Modell</label>
+        <select id="noirModelSelect" class="noir-model-picker" aria-label="KI-Modell auswählen"><option value="noir-standard">NOIR Standard</option></select>
+      </div>
+    </dialog>
 
   </main>
 
