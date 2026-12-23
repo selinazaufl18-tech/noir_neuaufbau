@@ -2708,19 +2708,61 @@ function getSettingsForCharacter(characterId) {
   return chatSettings[id];
 }
 
+let noirAdminCheckPromise = null;
+
 async function refreshNoirAdminStatus() {
-  isNoirAdmin = false;
-  if (!noirUser || !supabaseClient) return false;
-  try {
-    const { data, error } = await supabaseClient.rpc("is_noir_admin");
-    if (error) throw error;
-    isNoirAdmin = data === true;
-  } catch (error) {
-    console.error("NOIR Adminstatus:", error);
+  if (!noirUser || !supabaseClient) {
     isNoirAdmin = false;
+    return false;
   }
-  updateAuthUI();
-  return isNoirAdmin;
+
+  const checkedUserId = noirUser.id;
+
+  // Gleichzeitige Profil-/Login-Aufrufe teilen sich dieselbe Prüfung,
+  // damit sich Adminstatus-Abfragen nicht gegenseitig überschreiben.
+  if (noirAdminCheckPromise) return noirAdminCheckPromise;
+
+  noirAdminCheckPromise = (async () => {
+    let verifiedAdmin = false;
+
+    try {
+      // Primärprüfung direkt über den eigenen Admin-Datensatz.
+      // Die SELECT-RLS-Policy erlaubt einem Nutzer nur den eigenen Eintrag.
+      const { data, error } = await supabaseClient
+        .from("noir_admins")
+        .select("user_id")
+        .eq("user_id", checkedUserId)
+        .maybeSingle();
+
+      if (error) throw error;
+      verifiedAdmin = Boolean(data && String(data.user_id) === String(checkedUserId));
+    } catch (tableError) {
+      console.warn("NOIR Admin-Tabelle nicht direkt lesbar; RPC-Fallback:", tableError);
+
+      try {
+        const { data, error } = await supabaseClient.rpc("is_noir_admin");
+        if (error) throw error;
+        verifiedAdmin = data === true;
+      } catch (rpcError) {
+        console.error("NOIR Adminstatus konnte nicht geprüft werden:", rpcError);
+        verifiedAdmin = false;
+      }
+    }
+
+    // Keine Antwort einer alten Sitzung auf eine inzwischen andere Anmeldung anwenden.
+    if (noirUser && String(noirUser.id) === String(checkedUserId)) {
+      isNoirAdmin = verifiedAdmin;
+      updateAuthUI();
+    }
+
+    return verifiedAdmin;
+  })();
+
+  try {
+    return await noirAdminCheckPromise;
+  } finally {
+    noirAdminCheckPromise = null;
+  }
 }
 
 async function renderAdminReports(panel) {
