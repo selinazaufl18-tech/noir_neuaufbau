@@ -6159,11 +6159,12 @@ renderGlobalSettings();
     "searchView",
     "createView",
     "chatsView",
-    "profileView"
+    "profileView",
+    "walletView"
   ]);
-  const startView = validViews.has(savedView) && $(savedView)
-    ? savedView
-    : "homeView";
+  const startView = paymentResult
+    ? "walletView"
+    : (validViews.has(savedView) && $(savedView) ? savedView : "homeView");
   showView(startView);
 
   window.__NOIR_APP_READY = true;
