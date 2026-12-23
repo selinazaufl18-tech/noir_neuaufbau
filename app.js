@@ -1109,7 +1109,7 @@ function showView(viewName) {
     renderChatNotifications();
   }
   if (viewName === "profileView") renderProfile();
-  if (viewName === "walletView") refreshNoirWallet();
+  if (viewName === "walletView") { refreshNoirWallet(); renderNoirShop(); }
   if (viewName === "createView") {
     renderMyCharacters();
     renderStories();
@@ -2907,6 +2907,89 @@ async function refreshNoirWallet() {
   if (walletPageBalance) walletPageBalance.textContent = String(noirWalletBalance) + " ✦";
   updateNoirWalletUI();
   return noirWalletBalance;
+}
+
+
+function formatNoirEuro(cents) {
+  return new Intl.NumberFormat("de-AT", { style: "currency", currency: "EUR" }).format(Number(cents || 0) / 100);
+}
+
+async function renderNoirShop() {
+  const container = $("noirShopProducts");
+  const status = $("noirShopStatus");
+  if (!container) return;
+  container.replaceChildren();
+  if (!noirUser || !supabaseClient) {
+    if (status) status.textContent = "Bitte melde dich an, um Coin-Pakete zu kaufen.";
+    return;
+  }
+  if (status) status.textContent = "Coin-Pakete werden geladen …";
+  const { data, error } = await supabaseClient
+    .from("noir_shop_products")
+    .select("sku,title,description,price_cents,coin_amount,sort_order")
+    .eq("is_active", true)
+    .order("sort_order", { ascending: true });
+  if (error) {
+    console.error("NOIR Shop:", error);
+    if (status) status.textContent = "Der Shop konnte gerade nicht geladen werden. Bitte versuche es später erneut.";
+    return;
+  }
+  if (!data?.length) {
+    if (status) status.textContent = "Aktuell sind keine Coin-Pakete verfügbar.";
+    return;
+  }
+  if (status) status.textContent = "Wähle ein Coin-Paket. Die Zahlung wird sicher über Stripe abgewickelt.";
+  data.forEach(product => {
+    const card = document.createElement("article");
+    card.className = "noir-shop-product";
+    if (product.sku === "coins_700") card.classList.add("featured");
+    const name = document.createElement("h3");
+    name.textContent = product.title || "NOIR Coins";
+    const coins = document.createElement("strong");
+    coins.className = "noir-shop-coins";
+    coins.textContent = Number(product.coin_amount).toLocaleString("de-AT") + " Coins";
+    const description = document.createElement("p");
+    description.textContent = product.description || "NOIR Coin-Guthaben";
+    const price = document.createElement("div");
+    price.className = "noir-shop-price";
+    price.textContent = formatNoirEuro(product.price_cents);
+    const buy = document.createElement("button");
+    buy.type = "button";
+    buy.className = "primary-btn noir-shop-buy";
+    buy.textContent = "Jetzt kaufen";
+    buy.addEventListener("click", () => startNoirCheckout(product.sku, buy));
+    card.append(name, coins, description, price, buy);
+    container.appendChild(card);
+  });
+}
+
+async function startNoirCheckout(sku, button) {
+  if (!noirUser || !supabaseClient) {
+    showMandatoryAuthGate();
+    return;
+  }
+  const original = button?.textContent || "Jetzt kaufen";
+  if (button) { button.disabled = true; button.textContent = "Weiter zu Stripe …"; }
+  const status = $("noirShopStatus");
+  if (status) status.textContent = "Sichere Verbindung zu Stripe wird hergestellt …";
+  try {
+    const { data, error } = await supabaseClient.functions.invoke("noir-create-checkout", {
+      body: { sku }
+    });
+    if (error) throw error;
+    const checkoutUrl = data?.url || data?.checkout_url;
+    if (typeof checkoutUrl !== "string") throw new Error("Stripe hat keinen Checkout-Link zurückgegeben.");
+    const parsed = new URL(checkoutUrl);
+    if (parsed.protocol !== "https:" || parsed.hostname !== "checkout.stripe.com") {
+      throw new Error("Ungültiger Stripe-Checkout-Link.");
+    }
+    window.location.assign(parsed.href);
+  } catch (error) {
+    console.error("NOIR Stripe Checkout:", error);
+    toast(error?.message || "Der Kauf konnte nicht gestartet werden.");
+    if (status) status.textContent = "Der Checkout konnte nicht gestartet werden. Bitte versuche es erneut.";
+    if (button) { button.disabled = false; button.textContent = original; }
+  }
 }
 
 async function refreshNoirModelInfo() {
@@ -5710,7 +5793,7 @@ function bindNavigation() {
     }
   );
 
-  $("openWalletBtn")?.addEventListener("click", () => {
+  $("openShopBtn")?.addEventListener("click", () => {\n    showView("walletView");\n    renderNoirShop();\n  });\n\n  $("openWalletBtn")?.addEventListener("click", () => {
     showView("walletView");
     refreshNoirWallet();
   });
@@ -6049,6 +6132,24 @@ renderGlobalSettings();
   // Erst nach Prüfung der gespeicherten Supabase-Sitzung wird die App freigegeben.
   if (noirUser) releaseMandatoryAuthGate();
   else showMandatoryAuthGate();
+
+  const paymentResult = new URLSearchParams(window.location.search).get("payment");
+  if (paymentResult === "success" || paymentResult === "cancelled") {
+    window.history.replaceState({}, document.title, window.location.pathname + window.location.hash);
+    showView("walletView");
+    if (paymentResult === "success") {
+      toast("Zahlung eingegangen. Deine Coins werden nach der Stripe-Bestätigung gutgeschrieben.");
+      let checks = 0;
+      const checkPayment = async () => {
+        await refreshNoirWallet();
+        checks += 1;
+        if (checks < 8 && paymentResult === "success") setTimeout(checkPayment, 2500);
+      };
+      setTimeout(checkPayment, 1800);
+    } else {
+      toast("Der Zahlungsvorgang wurde abgebrochen. Es wurde nichts abgebucht.");
+    }
+  }
 
   // Beim Neuladen die zuletzt geöffnete Seite wiederherstellen.
   // Nur gültige normale Ansichten übernehmen; Chat-Unterhaltungen werden separat geöffnet.
