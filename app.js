@@ -2888,7 +2888,10 @@ function updateNoirWalletUI() {
   if (profileBalance) profileBalance.textContent = value + " ✦";
   const walletPageBalance = $("noirWalletPageBalance");
   if (walletPageBalance) walletPageBalance.textContent = value + " ✦";
-  if (chatBalance) chatBalance.textContent = value + " ✦";
+  if (chatBalance) {
+    chatBalance.textContent = "Guthaben: " + value + " ✦";
+    chatBalance.closest(".noir-chat-wallet-row")?.classList.toggle("is-low", noirWalletBalance !== null && noirWalletBalance <= 20);
+  }
   const modelInfo = $("chatModelInfo");
   if (modelInfo) modelInfo.textContent = noirCurrentModelName + " · " + noirCurrentModelCostText;
 }
@@ -6194,6 +6197,8 @@ function bindNavigation() {
 /* ---------- 39. DIALOG-EVENTS ---------- */
 
 function bindDialogs() {
+  $("openNoirModelDialogBtn")?.addEventListener("click", () => $("noirModelDialog")?.showModal());
+  $("closeNoirModelDialog")?.addEventListener("click", () => $("noirModelDialog")?.close());
   $("newChatDialog")?.addEventListener("cancel", () => {
     pendingStoryId = null;
   });
