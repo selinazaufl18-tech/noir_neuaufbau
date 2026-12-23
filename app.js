@@ -2839,6 +2839,47 @@ async function renderAdminReports(panel) {
 let noirWalletBalance = null;
 let noirCurrentModelName = "NOIR Standard";
 let noirCurrentModelCostText = "2 Coins je Antwort";
+let noirAvailableModels = [];
+let noirSelectedModelSlug = loadJSON("noir_selected_model", "noir-standard");
+
+function getSelectedNoirModel() {
+  return noirAvailableModels.find(model => model.slug === noirSelectedModelSlug)
+    || noirAvailableModels.find(model => model.is_default)
+    || null;
+}
+
+function renderNoirModelPicker() {
+  const select = $("noirModelSelect");
+  if (!select) return;
+  const selected = getSelectedNoirModel();
+  select.replaceChildren();
+  noirAvailableModels.forEach(model => {
+    const option = document.createElement("option");
+    option.value = model.slug;
+    const cost = Number(model.min_cost) === Number(model.max_cost)
+      ? Number(model.min_cost) + " Coins"
+      : Number(model.min_cost) + "–" + Number(model.max_cost) + " Coins";
+    option.textContent = model.display_name + " · " + cost;
+    select.appendChild(option);
+  });
+  if (selected) {
+    select.value = selected.slug;
+    noirSelectedModelSlug = selected.slug;
+  }
+  select.disabled = noirAvailableModels.length < 2;
+  select.onchange = () => {
+    noirSelectedModelSlug = select.value;
+    saveJSON("noir_selected_model", noirSelectedModelSlug);
+    const model = getSelectedNoirModel();
+    if (model) {
+      noirCurrentModelName = model.display_name;
+      noirCurrentModelCostText = Number(model.min_cost) === Number(model.max_cost)
+        ? Number(model.min_cost) + " Coins je Antwort"
+        : Number(model.min_cost) + "–" + Number(model.max_cost) + " Coins je Antwort";
+      updateNoirWalletUI();
+    }
+  };
+}
 
 function updateNoirWalletUI() {
   const value = noirWalletBalance === null ? "—" : String(noirWalletBalance);
@@ -3132,15 +3173,27 @@ async function refreshNoirModelInfo() {
   if (!noirUser || !supabaseClient) return;
   const { data, error } = await supabaseClient
     .from("noir_ai_models")
-    .select("display_name,min_cost,max_cost")
+    .select("slug,display_name,description,min_cost,max_cost,price_mode,is_active,is_default,sort_order")
     .eq("is_active", true)
-    .eq("is_default", true)
-    .maybeSingle();
-  if (error || !data) return;
-  noirCurrentModelName = data.display_name || "NOIR KI";
-  noirCurrentModelCostText = Number(data.min_cost) === Number(data.max_cost)
-    ? Number(data.min_cost) + " Coins je Antwort"
-    : Number(data.min_cost) + "–" + Number(data.max_cost) + " Coins je Antwort";
+    .order("sort_order", { ascending: true });
+  if (error) {
+    console.error("NOIR Modellliste:", error);
+    return;
+  }
+  noirAvailableModels = Array.isArray(data) ? data : [];
+  if (!noirAvailableModels.length) return;
+  if (!noirAvailableModels.some(model => model.slug === noirSelectedModelSlug)) {
+    noirSelectedModelSlug = noirAvailableModels.find(model => model.is_default)?.slug || noirAvailableModels[0].slug;
+    saveJSON("noir_selected_model", noirSelectedModelSlug);
+  }
+  const selected = getSelectedNoirModel();
+  if (selected) {
+    noirCurrentModelName = selected.display_name || "NOIR KI";
+    noirCurrentModelCostText = Number(selected.min_cost) === Number(selected.max_cost)
+      ? Number(selected.min_cost) + " Coins je Antwort"
+      : Number(selected.min_cost) + "–" + Number(selected.max_cost) + " Coins je Antwort";
+  }
+  renderNoirModelPicker();
   updateNoirWalletUI();
 }
 
@@ -3151,7 +3204,7 @@ async function renderAdminModels(panel) {
   heading.textContent = "KI-Modelle & Coin-Preise";
   const hint = document.createElement("p");
   hint.className = "settings-note";
-  hint.textContent = "Nur der Admin bestimmt, welche Modelle Nutzer verwenden können. Blue V2 benötigt eine gültige Groq-Modellkennung, bevor es aktiviert werden kann.";
+  hint.textContent = "Nur der Admin bestimmt, welche Modelle Nutzer verwenden können. Verwende ausschließlich aktive Groq-Modellkennungen; die Auswahl im Chat wird serverseitig geprüft und abgerechnet.";
   const list = document.createElement("div");
   list.className = "admin-character-list";
   list.textContent = "Modelle werden geladen …";
@@ -4540,7 +4593,7 @@ Antworte direkt als ${character.name}.
 
 /* ---------- 28. KI-VERBINDUNG ---------- */
 
-async function noirAI(messages, temperature = 0.85) {
+async function noirAI(messages, temperature = 0.85, modelSlug = null) {
   if (!supabaseClient) {
     throw new Error("Supabase ist nicht verfügbar.");
   }
@@ -4550,7 +4603,8 @@ async function noirAI(messages, temperature = 0.85) {
     {
       body: {
         messages,
-        temperature: Math.min(2, Math.max(0, Number(temperature)))
+        temperature: Math.min(2, Math.max(0, Number(temperature))),
+        model_slug: modelSlug || null
       }
     }
   );
@@ -5240,8 +5294,10 @@ async function sendMessage(event) {
   const text = input?.value.trim();
 
   if (!text) return;
-  if (noirWalletBalance !== null && noirWalletBalance < 2) {
-    toast("Du hast nicht genügend NOIR Coins. Öffne dein Profil und lade dein Guthaben auf.");
+  const chosenModel = getSelectedNoirModel();
+  const minimumCost = Number(chosenModel?.min_cost || 2);
+  if (noirWalletBalance !== null && noirWalletBalance < minimumCost) {
+    toast("Für dieses Modell benötigst du mindestens " + minimumCost + " NOIR Coins. Öffne den Shop und lade dein Guthaben auf.");
     return;
   }
 
@@ -5299,7 +5355,8 @@ async function sendMessage(event) {
 
     const answer = await noirAI(
       messages,
-      Number(settings.creativity) / 100
+      Number(settings.creativity) / 100,
+      noirSelectedModelSlug
     );
 const assistantMessage = addMessage("assistant", answer);
 
@@ -6261,6 +6318,7 @@ renderStories();
 renderGlobalSettings();
 
   await initializeAuth();
+  await refreshNoirModelInfo();
 
   // Übersetzung nach bestätigter Anmeldung sicher starten, falls eine andere
   // Sprache gewählt oder über die Gerätesprache erkannt wurde.
