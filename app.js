@@ -1109,7 +1109,7 @@ function showView(viewName) {
     renderChatNotifications();
   }
   if (viewName === "profileView") renderProfile();
-  if (viewName === "walletView") { refreshNoirWallet(); renderNoirShop(); }
+  if (viewName === "walletView") { refreshNoirWallet(); renderNoirShop(); renderNoirSubscriptions(); }
   if (viewName === "createView") {
     renderMyCharacters();
     renderStories();
@@ -2989,6 +2989,120 @@ async function startNoirCheckout(sku, button) {
     toast(error?.message || "Der Kauf konnte nicht gestartet werden.");
     if (status) status.textContent = "Der Checkout konnte nicht gestartet werden. Bitte versuche es erneut.";
     if (button) { button.disabled = false; button.textContent = original; }
+  }
+}
+
+
+async function renderNoirSubscriptions() {
+  const container = $("noirSubscriptionPlans");
+  const status = $("noirSubscriptionStatus");
+  if (!container) return;
+  container.replaceChildren();
+  if (!noirUser || !supabaseClient) {
+    if (status) status.textContent = "Bitte melde dich an, um Mitgliedschaften anzusehen.";
+    return;
+  }
+  if (status) status.textContent = "Mitgliedschaften werden geladen …";
+  try {
+    const [{ data: plans, error: planError }, { data: activeRows, error: subError }] = await Promise.all([
+      supabaseClient.from("noir_subscription_plans")
+        .select("slug,name,description,monthly_price_cents,monthly_bonus_coins,benefits,sort_order")
+        .eq("is_active", true).order("sort_order", { ascending: true }),
+      supabaseClient.from("noir_subscriptions")
+        .select("plan_slug,status,current_period_end,cancel_at_period_end")
+        .in("status", ["active", "trialing", "past_due"])
+        .order("created_at", { ascending: false }).limit(1)
+    ]);
+    if (planError) throw planError;
+    if (subError) throw subError;
+    const active = activeRows?.[0] || null;
+    if (status) status.textContent = active
+      ? "Aktuelle Mitgliedschaft: NOIR " + active.plan_slug.toUpperCase() + " · " + active.status
+      : "Wähle deine Mitgliedschaft. Die Zahlung und Verlängerung laufen sicher über Stripe.";
+    (plans || []).forEach(plan => {
+      const card = document.createElement("article");
+      card.className = "noir-subscription-card noir-sub-" + plan.slug;
+      if (plan.slug === "plus") card.classList.add("featured");
+      const heading = document.createElement("div");
+      heading.className = "noir-subscription-heading";
+      const name = document.createElement("h3");
+      name.textContent = plan.name;
+      heading.append(name);
+      if (plan.slug === "plus") {
+        const tag = document.createElement("span");
+        tag.className = "noir-subscription-tag";
+        tag.textContent = "Beliebt";
+        heading.append(tag);
+      } else if (plan.slug === "ultimate") {
+        const tag = document.createElement("span");
+        tag.className = "noir-subscription-tag";
+        tag.textContent = "Exklusiv";
+        heading.append(tag);
+      }
+      const price = document.createElement("div");
+      price.className = "noir-subscription-price";
+      price.textContent = plan.monthly_price_cents === 0
+        ? "0 €"
+        : formatNoirEuro(plan.monthly_price_cents) + " / Monat";
+      const bonus = document.createElement("p");
+      bonus.className = "noir-subscription-bonus";
+      bonus.textContent = plan.monthly_bonus_coins
+        ? Number(plan.monthly_bonus_coins).toLocaleString("de-AT") + " Bonus-Coins jeden Monat"
+        : "100 Start-Coins einmalig";
+      const list = document.createElement("ul");
+      list.className = "noir-subscription-benefits";
+      (Array.isArray(plan.benefits) ? plan.benefits : []).forEach(item => {
+        const li = document.createElement("li");
+        li.textContent = item;
+        list.append(li);
+      });
+      card.append(heading, price, bonus, list);
+      if (plan.slug !== "free") {
+        const buy = document.createElement("button");
+        buy.type = "button";
+        buy.className = "primary-btn noir-subscription-buy";
+        buy.textContent = active?.plan_slug === plan.slug ? "Dein aktuelles Abo" : "Abo auswählen";
+        buy.disabled = Boolean(active);
+        buy.addEventListener("click", () => startNoirSubscriptionCheckout(plan.slug, buy));
+        card.append(buy);
+      } else {
+        const free = document.createElement("div");
+        free.className = "noir-subscription-current";
+        free.textContent = active ? "Kostenlose Stufe" : "Kostenlos verfügbar";
+        card.append(free);
+      }
+      container.append(card);
+    });
+    if (status && !plans?.length) status.textContent = "Aktuell sind keine Mitgliedschaften verfügbar.";
+  } catch (error) {
+    console.error("NOIR Mitgliedschaften:", error);
+    if (status) status.textContent = "Mitgliedschaften konnten nicht geladen werden. Bitte später erneut versuchen.";
+  }
+}
+
+async function startNoirSubscriptionCheckout(planSlug, button) {
+  if (!noirUser || !supabaseClient) {
+    showMandatoryAuthGate();
+    return;
+  }
+  const oldText = button?.textContent || "Abo auswählen";
+  if (button) { button.disabled = true; button.textContent = "Weiter zu Stripe …"; }
+  try {
+    const { data, error } = await supabaseClient.functions.invoke("noir-create-subscription-checkout", {
+      body: { plan_slug: planSlug }
+    });
+    if (error) throw error;
+    const checkoutUrl = data?.url;
+    if (typeof checkoutUrl !== "string") throw new Error(data?.error || "Stripe hat keinen Checkout-Link zurückgegeben.");
+    const parsed = new URL(checkoutUrl);
+    if (parsed.protocol !== "https:" || parsed.hostname !== "checkout.stripe.com") {
+      throw new Error("Ungültiger Stripe-Checkout-Link.");
+    }
+    window.location.assign(parsed.href);
+  } catch (error) {
+    console.error("NOIR Abo Checkout:", error);
+    toast(error?.message || "Das Abonnement konnte nicht gestartet werden.");
+    if (button) { button.disabled = false; button.textContent = oldText; }
   }
 }
 
@@ -6133,11 +6247,11 @@ renderGlobalSettings();
   if (noirUser) releaseMandatoryAuthGate();
   else showMandatoryAuthGate();
 
-  const paymentResult = new URLSearchParams(window.location.search).get("payment");
-  if (paymentResult === "success" || paymentResult === "cancelled") {
+  const paymentResult = new URLSearchParams(window.location.search).get("payment");\n  const subscriptionResult = new URLSearchParams(window.location.search).get("subscription");
+  if (paymentResult === "success" || paymentResult === "cancelled" || subscriptionResult === "success" || subscriptionResult === "cancelled") {
     window.history.replaceState({}, document.title, window.location.pathname + window.location.hash);
     showView("walletView");
-    if (paymentResult === "success") {
+    if (subscriptionResult === "success") {\n      toast("Dein Abo wurde bezahlt. NOIR aktiviert deine Mitgliedschaft nach der Stripe-Bestätigung.");\n      let checks = 0;\n      const checkSubscription = async () => {\n        await renderNoirSubscriptions();\n        checks += 1;\n        if (checks < 8) setTimeout(checkSubscription, 2500);\n      };\n      setTimeout(checkSubscription, 1800);\n    } else if (subscriptionResult === "cancelled") {\n      toast("Der Abo-Abschluss wurde abgebrochen. Es wurde nichts berechnet.");\n    } else if (paymentResult === "success") {
       toast("Zahlung eingegangen. Deine Coins werden nach der Stripe-Bestätigung gutgeschrieben.");
       let checks = 0;
       const checkPayment = async () => {
