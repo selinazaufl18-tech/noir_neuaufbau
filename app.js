@@ -5929,7 +5929,12 @@ function bindNavigation() {
     }
   );
 
-  $("openShopBtn")?.addEventListener("click", () => {\n    showView("walletView");\n    renderNoirShop();\n  });\n\n  $("openWalletBtn")?.addEventListener("click", () => {
+  $("openShopBtn")?.addEventListener("click", () => {
+    showView("walletView");
+    renderNoirShop();
+  });
+
+  $("openWalletBtn")?.addEventListener("click", () => {
     showView("walletView");
     refreshNoirWallet();
   });
@@ -6269,11 +6274,21 @@ renderGlobalSettings();
   if (noirUser) releaseMandatoryAuthGate();
   else showMandatoryAuthGate();
 
-  const paymentResult = new URLSearchParams(window.location.search).get("payment");\n  const subscriptionResult = new URLSearchParams(window.location.search).get("subscription");
+  const paymentResult = new URLSearchParams(window.location.search).get("payment");
+  const subscriptionResult = new URLSearchParams(window.location.search).get("subscription");
   if (paymentResult === "success" || paymentResult === "cancelled" || subscriptionResult === "success" || subscriptionResult === "cancelled") {
     window.history.replaceState({}, document.title, window.location.pathname + window.location.hash);
     showView("walletView");
-    if (subscriptionResult === "success") {\n      toast("Dein Abo wurde bezahlt. NOIR aktiviert deine Mitgliedschaft nach der Stripe-Bestätigung.");\n      let checks = 0;\n      const checkSubscription = async () => {\n        await renderNoirSubscriptions();\n        checks += 1;\n        if (checks < 8) setTimeout(checkSubscription, 2500);\n      };\n      setTimeout(checkSubscription, 1800);\n    } else if (subscriptionResult === "cancelled") {\n      toast("Der Abo-Abschluss wurde abgebrochen. Es wurde nichts berechnet.");\n    } else if (paymentResult === "success") {
+    if (subscriptionResult === "success") {
+      toast("Dein Abo wurde bezahlt. NOIR aktiviert deine Mitgliedschaft nach der Stripe-Bestätigung.");
+      let checks = 0;
+      const checkSubscription = async () => {
+        await renderNoirSubscriptions();
+        checks += 1;
+        if (checks < 8) setTimeout(checkSubscription, 2500);
+      };
+      setTimeout(checkSubscription, 1800);
+    } else if (subscriptionResult === "cancelled") {\n      toast("Der Abo-Abschluss wurde abgebrochen. Es wurde nichts berechnet.");\n    } else if (paymentResult === "success") {
       toast("Zahlung eingegangen. Deine Coins werden nach der Stripe-Bestätigung gutgeschrieben.");
       let checks = 0;
       const checkPayment = async () => {
