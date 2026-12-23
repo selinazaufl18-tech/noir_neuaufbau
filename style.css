@@ -2814,3 +2814,30 @@ body.privacy-required { overflow: hidden; }
 .noir-subscription-buy { width:100%; margin-top:8px; }
 .noir-subscription-buy:disabled { opacity:.65; cursor:default; }
 .noir-subscription-current { margin-top:12px; padding:11px; border-radius:12px; color:#c7b2e6; background:rgba(181,138,255,.1); text-align:center; font-size:13px; }
+
+
+/* NOIR KI-Modellauswahl im Chat */
+.noir-model-picker-label {
+  display: block;
+  margin-top: 7px;
+  color: #b9a9c8;
+  font-size: 11px;
+  font-weight: 700;
+}
+.noir-model-picker {
+  display: block;
+  width: min(230px, 58vw);
+  min-height: 34px;
+  margin-top: 4px;
+  padding: 6px 9px;
+  border: 1px solid rgba(181,138,255,.42);
+  border-radius: 10px;
+  background: #17111f;
+  color: #f4eaff;
+  font: inherit;
+  font-size: 12px;
+}
+.noir-model-picker:disabled { opacity: .7; }
+@media(max-width:480px) {
+  .noir-model-picker { width: min(205px, 55vw); }
+}
