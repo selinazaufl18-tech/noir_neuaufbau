@@ -2362,6 +2362,27 @@ async function renderProfile() {
   $("profileName").textContent =
     profile.display_name || noirUser.email || "NOIR Nutzer";
 
+  // Profilstatus: Admin hat Vorrang; zahlende Mitgliedschaften werden
+  // nur bei einem ausdrücklich aktiven Abo als NOIR MITGLIED angezeigt.
+  const membershipLabel = $("profileMembershipLabel");
+  if (membershipLabel) {
+    const meta = noirUser.user_metadata || {};
+    const statusValues = [
+      profile.subscription_status, profile.membership_status, profile.plan_status,
+      meta.subscription_status, meta.membership_status, meta.noir_subscription_status
+    ].map(value => String(value || "").toLowerCase());
+    const activeFlags = [
+      profile.subscription_active, profile.is_subscribed, profile.noir_member,
+      meta.subscription_active, meta.is_subscribed, meta.noir_member
+    ];
+    const hasActiveSubscription =
+      activeFlags.some(value => value === true || value === "true") ||
+      statusValues.some(value => ["active", "trialing", "premium", "member", "aktiv"].includes(value));
+    membershipLabel.textContent = isNoirAdmin
+      ? "NOIR ADMIN"
+      : hasActiveSubscription ? "NOIR MITGLIED" : "NOIR";
+  }
+
   $("profileBio").textContent =
     profile.bio || "Noch keine Biografie vorhanden.";
 
