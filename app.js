@@ -6288,7 +6288,9 @@ renderGlobalSettings();
         if (checks < 8) setTimeout(checkSubscription, 2500);
       };
       setTimeout(checkSubscription, 1800);
-    } else if (subscriptionResult === "cancelled") {\n      toast("Der Abo-Abschluss wurde abgebrochen. Es wurde nichts berechnet.");\n    } else if (paymentResult === "success") {
+    } else if (subscriptionResult === "cancelled") {
+      toast("Der Abo-Abschluss wurde abgebrochen. Es wurde nichts berechnet.");
+    } else if (paymentResult === "success") {
       toast("Zahlung eingegangen. Deine Coins werden nach der Stripe-Bestätigung gutgeschrieben.");
       let checks = 0;
       const checkPayment = async () => {
