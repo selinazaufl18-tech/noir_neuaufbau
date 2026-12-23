@@ -2384,7 +2384,7 @@ async function renderProfile() {
       statusValues.some(value => ["active", "trialing", "premium", "member", "aktiv"].includes(value));
     membershipLabel.textContent = isNoirAdmin
       ? "NOIR ADMIN"
-      : hasActiveSubscription ? "NOIR MITGLIED" : "NOIR";
+      : hasActiveSubscription ? "NOIR MITGLIED" : "";
   }
 
   $("profileBio").textContent =
